@@ -21,14 +21,16 @@ Future<void> pumpApp(WidgetTester tester) async {
       database: AppDatabase(NativeDatabase.memory()),
       today: () => dec,
     );
-    await getIt<BaseStore>().saveRecurring(
-      const RecurringItem(
-        id: 0,
-        kind: FlowKind.income,
-        name: 'Salário',
-        amountCents: 500000,
-        day: 5,
-      ),
+    await getIt<BaseStore>().completeOnboarding(
+      recurring: const [
+        RecurringItem(
+          id: 0,
+          kind: FlowKind.income,
+          name: 'Salário',
+          amountCents: 500000,
+          day: 5,
+        ),
+      ],
     );
     await Future<void>.delayed(const Duration(milliseconds: 50));
   });

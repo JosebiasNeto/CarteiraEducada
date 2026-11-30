@@ -4,20 +4,26 @@ import 'package:signals/signals_flutter.dart';
 import '../../../app/setup.dart';
 import '../../../core/money/money.dart';
 import '../../../core/month/month_key.dart';
+import '../../../data/backup/backup_service.dart';
 import '../../../domain/models/models.dart';
+import '../../../domain/rules/backup_codec.dart';
+import '../../../domain/rules/base_versioning.dart';
+import '../../investments/store/investment_store.dart';
 import '../../shared/widgets/entry_tile.dart';
 import '../../shared/widgets/form_fields.dart';
 import '../store/base_store.dart';
 import '../widgets/base_item_sheets.dart';
 
-/// Configurações: mês base, cartões, anuais, investimento inicial e
-/// primeiro mês.
+/// Configurações: mês base, cartões, anuais, investimento inicial,
+/// primeiro mês e backup JSON.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final store = getIt<BaseStore>();
+    final investment = getIt<InvestmentStore>();
+    final backup = getIt<BackupService>();
     return Scaffold(
       appBar: AppBar(title: const Text('Configurações')),
       body: Watch((context) {
@@ -27,81 +33,61 @@ class SettingsScreen extends StatelessWidget {
         final cards = store.activeCards.value;
         final annual = store.activeAnnual.value;
         final settings = store.settings.value;
+        final applyChoices = applyFromOptions(
+          today: store.today,
+          months: investment.months.value,
+        );
+        final canAddAnyCard = applyChoices.any(store.canAddCardIn);
+
         return ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             const SectionHeader('Receitas fixas (mês base)'),
-            for (final i in incomes)
-              ListTile(
-                title: Text(i.name),
-                subtitle: Text(
-                  [
-                    if (i.day != null) 'dia ${i.day}',
-                    if (i.isInvestmentMove) 'saque do investimento',
-                  ].join(' · '),
-                ),
-                trailing: Text(formatCents(i.amountCents)),
-                onTap: () =>
-                    showRecurringSheet(context, store, kind: i.kind, item: i),
-              ),
+            for (final i in incomes) _recurringTile(context, store, i, applyChoices),
             _AddTile(
               key: const Key('add-income'),
               label: 'Adicionar receita fixa',
-              onTap: () =>
-                  showRecurringSheet(context, store, kind: FlowKind.income),
+              onTap: () => showRecurringSheet(
+                context,
+                store,
+                kind: FlowKind.income,
+                applyFromChoices: applyChoices,
+              ),
             ),
             const SectionHeader('Despesas fixas (mês base)'),
             for (final i in expenses)
-              ListTile(
-                title: Text(i.name),
-                subtitle: Text(
-                  [
-                    if (i.day != null) 'dia ${i.day}',
-                    if (i.paidWithCardId != null)
-                      'no cartão ${store.cardName(i.paidWithCardId) ?? ''}',
-                    if (i.isInvestmentMove) 'depósito no investimento',
-                  ].join(' · '),
-                ),
-                trailing: Text(formatCents(i.amountCents)),
-                onTap: () =>
-                    showRecurringSheet(context, store, kind: i.kind, item: i),
-              ),
+              _recurringTile(context, store, i, applyChoices),
             _AddTile(
               key: const Key('add-expense'),
               label: 'Adicionar despesa fixa',
-              onTap: () =>
-                  showRecurringSheet(context, store, kind: FlowKind.expense),
+              onTap: () => showRecurringSheet(
+                context,
+                store,
+                kind: FlowKind.expense,
+                applyFromChoices: applyChoices,
+              ),
             ),
             SectionHeader('Cartões (${cards.length} de 5)'),
-            for (final c in cards)
-              ListTile(
-                leading: const Icon(Icons.credit_card),
-                title: Text(c.label),
-                subtitle: Text(
-                  'meta ${formatCents(c.goalCents)} · paga dia ${c.paymentDay}',
-                ),
-                onTap: () => showCardEditSheet(context, store, card: c),
-              ),
-            if (store.canAddCard.value)
+            for (final c in cards) _cardTile(context, store, c, applyChoices),
+            if (canAddAnyCard)
               _AddTile(
                 key: const Key('add-card'),
                 label: 'Adicionar cartão',
-                onTap: () => showCardEditSheet(context, store),
+                onTap: () => showCardEditSheet(
+                  context,
+                  store,
+                  applyFromChoices: applyChoices,
+                ),
               ),
             const SectionHeader('Itens anuais'),
-            for (final a in annual)
-              ListTile(
-                title: Text(a.name),
-                subtitle: Text(
-                  '${MonthKey.monthNames[a.monthOfYear - 1]} · '
-                  '${a.kind == FlowKind.income ? 'receita' : 'despesa'}',
-                ),
-                trailing: Text(formatCents(a.amountCents)),
-                onTap: () => showAnnualSheet(context, store, item: a),
-              ),
+            for (final a in annual) _annualTile(context, store, a, applyChoices),
             _AddTile(
               label: 'Adicionar item anual',
-              onTap: () => showAnnualSheet(context, store),
+              onTap: () => showAnnualSheet(
+                context,
+                store,
+                applyFromChoices: applyChoices,
+              ),
             ),
             const SectionHeader('Investimento'),
             ListTile(
@@ -121,17 +107,226 @@ class SettingsScreen extends StatelessWidget {
               trailing: Text(settings.firstMonth.label),
               onTap: () => _editFirstMonth(context, store, settings),
             ),
-            const SectionHeader('Backup'),
-            const ListTile(
-              leading: Icon(Icons.backup_outlined),
-              title: Text('Exportar e restaurar'),
-              subtitle: Text('Em breve'),
-              enabled: false,
+            const SectionHeader('Backup (JSON)'),
+            ListTile(
+              key: const Key('backup-export'),
+              leading: const Icon(Icons.ios_share),
+              title: const Text('Exportar backup'),
+              subtitle: Text(
+                settings.lastBackupAt == null
+                    ? 'Nenhum backup feito ainda · salve no Arquivos ou Drive'
+                    : 'Último backup: ${_formatDate(settings.lastBackupAt!)}',
+              ),
+              onTap: () => _exportBackup(context, store, backup),
+            ),
+            ListTile(
+              key: const Key('backup-restore'),
+              leading: const Icon(Icons.restore),
+              title: const Text('Restaurar de arquivo'),
+              subtitle: const Text(
+                'Valida o JSON e pede confirmação antes de sobrescrever',
+              ),
+              onTap: () => _restoreBackup(context, store, backup),
             ),
           ],
         );
       }),
     );
+  }
+
+  Widget _recurringTile(
+    BuildContext context,
+    BaseStore store,
+    RecurringItem item,
+    List<MonthKey> applyChoices,
+  ) {
+    final shown = item.currentOrNext(store.today);
+    final activeNow = item.at(store.today) != null;
+    final nextChange = activeNow ? item.nextChangeAfter(store.today) : null;
+    final parts = [
+      if (shown.day != null) 'dia ${shown.day}',
+      if (shown.paidWithCardId != null)
+        'no cartão ${store.cardName(shown.paidWithCardId) ?? ''}',
+      if (shown.isInvestmentMove)
+        shown.kind == FlowKind.income
+            ? 'saque do investimento'
+            : 'depósito no investimento',
+      if (!activeNow && shown.validFrom != null)
+        'a partir de ${shown.validFrom!.label}',
+      if (nextChange != null)
+        'muda em ${nextChange.validFrom!.label} para ${formatCents(nextChange.amountCents)}',
+    ];
+    return ListTile(
+      title: Text(shown.name),
+      subtitle: parts.isEmpty ? null : Text(parts.join(' · ')),
+      trailing: Text(formatCents(shown.amountCents)),
+      onTap: () => showRecurringSheet(
+        context,
+        store,
+        kind: item.kind,
+        item: item,
+        applyFromChoices: applyChoices,
+      ),
+    );
+  }
+
+  Widget _cardTile(
+    BuildContext context,
+    BaseStore store,
+    CreditCard card,
+    List<MonthKey> applyChoices,
+  ) {
+    final shown = card.currentOrNext(store.today);
+    final activeNow = card.at(store.today) != null;
+    final nextChange = activeNow ? card.nextChangeAfter(store.today) : null;
+    final parts = [
+      'meta ${formatCents(shown.goalCents)}',
+      'paga dia ${shown.paymentDay}',
+      if (!activeNow && shown.validFrom != null)
+        'a partir de ${shown.validFrom!.label}',
+      if (nextChange != null)
+        'muda em ${nextChange.validFrom!.label} (meta ${formatCents(nextChange.goalCents)})',
+    ];
+    return ListTile(
+      leading: const Icon(Icons.credit_card),
+      title: Text(shown.label),
+      subtitle: Text(parts.join(' · ')),
+      onTap: () => showCardEditSheet(
+        context,
+        store,
+        card: card,
+        applyFromChoices: applyChoices,
+      ),
+    );
+  }
+
+  Widget _annualTile(
+    BuildContext context,
+    BaseStore store,
+    AnnualItem item,
+    List<MonthKey> applyChoices,
+  ) {
+    final shown = item.currentOrNext(store.today);
+    final activeNow = item.at(store.today) != null;
+    final parts = [
+      MonthKey.monthNames[shown.monthOfYear - 1],
+      shown.kind == FlowKind.income ? 'receita' : 'despesa',
+      if (!activeNow && shown.validFrom != null)
+        'a partir de ${shown.validFrom!.label}',
+    ];
+    return ListTile(
+      title: Text(shown.name),
+      subtitle: Text(parts.join(' · ')),
+      trailing: Text(formatCents(shown.amountCents)),
+      onTap: () => showAnnualSheet(
+        context,
+        store,
+        item: item,
+        applyFromChoices: applyChoices,
+      ),
+    );
+  }
+
+  Future<void> _exportBackup(
+    BuildContext context,
+    BaseStore store,
+    BackupService backup,
+  ) async {
+    try {
+      final shared = await backup.exportAndShare();
+      if (shared) {
+        store.notice.value = 'Backup exportado com sucesso.';
+      }
+    } catch (e) {
+      if (!context.mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Não foi possível exportar'),
+          content: Text('$e'),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    }
+  }
+
+  Future<void> _restoreBackup(
+    BuildContext context,
+    BaseStore store,
+    BackupService backup,
+  ) async {
+    BackupParseResult? result;
+    try {
+      result = await backup.pickAndValidate();
+    } catch (e) {
+      if (!context.mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Erro ao ler o arquivo'),
+          content: Text('$e'),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+    if (result == null || !context.mounted) return;
+
+    switch (result) {
+      case BackupParseFailure(:final message):
+        await showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Backup inválido'),
+            content: Text(message),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      case BackupParseSuccess(:final data, :final summary):
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Restaurar backup?'),
+            content: Text(
+              'Backup de ${_formatDate(summary.exportedAt)} '
+              '(versão ${summary.appVersion}):\n'
+              '${summary.description}.\n\n'
+              'Os dados atuais serão substituídos. Uma cópia de segurança '
+              'automática do estado atual será salva antes.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                key: const Key('confirm-restore'),
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Restaurar'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed == true) {
+          await backup.restoreConfirmed(data);
+          store.notice.value = 'Backup restaurado com sucesso.';
+        }
+    }
   }
 
   Future<void> _editInitial(
@@ -206,6 +401,10 @@ class SettingsScreen extends StatelessWidget {
       await store.setFirstMonth(chosen);
     }
   }
+
+  String _formatDate(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}/'
+      '${d.month.toString().padLeft(2, '0')}/${d.year}';
 }
 
 class _AddTile extends StatelessWidget {

@@ -25,7 +25,7 @@ class _AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     final base = getIt<BaseStore>();
-    // Avisos das stores (ex.: meses reabertos) viram SnackBar.
+    // Avisos das stores (ex.: meses reabertos, item movido) viram SnackBar.
     _noticeCleanup = effect(() {
       final message = base.notice.value;
       if (message == null) return;
@@ -50,12 +50,12 @@ class _AppShellState extends State<AppShell> {
     return Scaffold(
       body: IndexedStack(
         index: _index,
-        children: const [
-          HomeScreen(),
-          IncomesScreen(),
-          ExpensesScreen(),
-          InvestmentsScreen(),
-          SettingsScreen(),
+        children: [
+          HomeScreen(onOpenSettings: () => setState(() => _index = 4)),
+          const IncomesScreen(),
+          const ExpensesScreen(),
+          const InvestmentsScreen(),
+          const SettingsScreen(),
         ],
       ),
       bottomNavigationBar: NavigationBar(

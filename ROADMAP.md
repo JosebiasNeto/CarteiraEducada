@@ -18,41 +18,40 @@ Legenda: `[ ]` a fazer · `[x]` feito · 🔶 **decisão em aberto** · 🟦 **p
 - [x] Atualizar a "Visão do projeto" do `AGENTS.md` para as cinco abas
 - [x] Identificador provisório igual no Android e no iOS (`com.example.carteiraeducada`)
 - [x] Neto responder às perguntas D12 a D15 e decidir D1 (signals) e D2 (Drift)
-- [ ] Neto aprovar (ou trocar) D4, D5, D6 e D8 e definir D9
+- [x] Decidir D4 (sem parcelas no MVP), D5 (virada de mês), D6 ("aplicar a partir de") e D8 (backup JSON)
+- [ ] Neto definir D9 (domínio e identificador definitivo antes de registrar nas lojas)
 
-## Fase 2 — Fundação (domínio e banco) · 0.2.0
+## Fase 2 — Fundação (domínio e banco) · 0.2.0 / 0.3.0
 
 - [x] Dinheiro em centavos e `MonthKey` (`yyyymm`), com formatação em R$ e pt-BR
 - [x] Regras em Dart puro, com testes: geração do mês, estados dos lançamentos, reconciliação de edições do mês base (só lançamentos intocados), resumo do mês (sem duplicar o que é pago no cartão), fechamento com travas lógicas e ajuste sugerido, reabertura em cascata e saldo do investimento
 - [x] Banco Drift com o esquema v1, repositório, geração idempotente do mês e projeção editável (a primeira edição grava o mês)
 - [x] Estado com signals (`BaseStore`, `InvestmentStore`, `MonthStore`) e GetIt, como no dpa
 - [x] Shell com as 5 abas e o seletor de mês (Início abre no mês atual)
-- [ ] Versões do mês base por vigência e "aplicar a partir de" um mês escolhido (D6). Hoje vale a partir do mês atual, sem histórico de versões
-- [ ] Teste de migração do esquema (a partir da primeira versão publicada)
+- [x] Versões do mês base por vigência e "aplicar a partir de" um mês escolhido (D6), sem alterar meses anteriores (esquema v2)
+- [x] Teste de migração do esquema (v1 → v2)
 
-## Fase 3 — MVP das cinco abas
+## Fase 3 — MVP das cinco abas · 0.2.0 / 0.3.0
 
-- [ ] **Onboarding:** receitas fixas, cartões, despesas fixas, anuais e valor investido inicial
-- [x] **Configurações (versão simples):** receitas e despesas fixas, cartões (até 5 ativos, apelido, final, dia de pagamento e meta), "paga no cartão X", itens anuais (inteiros no mês), valor investido inicial e primeiro mês
-- [ ] **Configurações:** "aplicar a partir de" (D6), reordenar itens, cor do cartão, troca da forma de pagamento ao encerrar um cartão e tela Sobre
+- [x] **Onboarding:** saldo inicial do investimento, receitas fixas, cartões com meta e dia, e despesas fixas (com "paga no cartão X")
+- [x] **Configurações:** receitas e despesas fixas, cartões (até 5 ativos, apelido, final, dia de pagamento e meta), "paga no cartão X", itens anuais (inteiros no mês), "aplicar a partir de" (D6), valor investido inicial, primeiro mês e backup JSON
+- [ ] **Configurações (acabamento):** reordenar itens, cor do cartão, troca da forma de pagamento ao encerrar um cartão e tela Sobre (política de privacidade offline e ajuda rápida)
 - [x] **Receitas:** confirmar, ajustar, alterar o previsto, "não ocorreu", desfazer, receita avulsa e saque do investimento
 - [x] **Despesas:** contas com o mesmo fluxo, cada uma com seu dia; faturas com meta, real, saldo, dia de pagamento e "+ Somar compra"; detalhe "pago no cartão"; depósito no investimento; seção "Não previstas"
-- [ ] **Receitas e Despesas:** deslizar para confirmar, escolher a data completa e pagamento que passa para outro mês
-- [x] **Investimentos:** saldo, previsão do mês, extrato e "Adicionar rendimento"
-- [ ] **Investimentos:** excluir rendimento pela interface
-- [x] **Início:** resumo do mês, barras fatura vs. meta, investimento, contagem de pendências e navegação entre meses passados e futuros (todos editáveis)
-- [ ] **Início:** lista de pendências com data passada, aviso de meses anteriores não fechados e deslize lateral entre meses
+- [x] **Receitas e Despesas:** deslizar para confirmar e pagamento que passa para outro mês (mover para o mês seguinte / voltar para a origem)
+- [x] **Investimentos:** saldo, previsão do mês, extrato, "Adicionar rendimento" e excluir rendimento pela interface
+- [x] **Início:** resumo do mês, barras fatura vs. meta, investimento, lista de pendências do mês (com destaque para data passada), aviso de meses anteriores não fechados (D5), navegação e deslize lateral entre meses (todos editáveis)
 - [x] **Fechar mês:** travas lógicas, conferência do saldo real, ajuste sugerido (receita ou despesa extra; perda como despesa), sobra e déficit no investimento, reabrir qualquer mês
 - [x] Abertura no mês atual e geração dos meses sem uso desde o primeiro mês
-- [ ] Widget tests dos fluxos de fatura, fechamento e Configurações
+- [x] Widget tests dos fluxos principais (onboarding, abas, pendências, deslizar para confirmar, mover pagamento, D6 em Configurações, fatura, fechamento, exclusão de rendimento e backup JSON)
 
 Pronto quando o usuário configura o mês base, confirma e fecha o mês, vê o investimento atualizado e acompanha as metas em modo avião, sem perder dados ao fechar o app.
 
-## Fase 4 — Segurança dos dados
+## Fase 4 — Segurança dos dados · 0.3.0
 
-- [ ] **Backup** em JSON pela folha de compartilhamento do sistema e **restauração** com backup automático antes
-- [ ] Lembrete de backup (mais de 30 dias)
-- [ ] Testar a migração de dados entre versões do app
+- [x] **Backup** em JSON pela folha de compartilhamento do sistema e **restauração** a partir de arquivo, com validação, resumo, confirmação e backup automático local antes de sobrescrever (D8)
+- [x] Lembrete de backup (mais de 30 dias) no Início
+- [x] Testar a migração de dados entre versões do esquema (v1 → v2; repetir a cada nova versão publicada)
 
 ## Fase 5 — Publicação nas lojas
 
@@ -68,7 +67,7 @@ Todo envio depende de aprovação do Neto.
 
 ## Fase 6 — Pós-MVP
 
-- [ ] Compromissos parcelados por cartão (v1.1)
+- [ ] Compromissos parcelados por cartão (v1.1, D4)
 - [ ] Notificações locais (dias de pagamento, itens a confirmar, mês a fechar)
 - [ ] Exportação CSV e relatório anual
 - [ ] Projeções de patrimônio de 1 a 30 anos, com taxa anual
@@ -85,8 +84,12 @@ Todo envio depende de aprovação do Neto.
 | D1 ✅ | Gerenciamento de estado com **signals** (`package:signals`, stores com `Signal`/`computed`/`effect`, widgets com `Watch`) e **GetIt** para injeção de dependência, **igual ao dpa**. Substitui a proposta de Riverpod |
 | D2 ✅ | Banco local **Drift (SQLite)** |
 | D3 ✅ | A fatura é um pagamento como qualquer outro: paga 1 vez no mês, na data que o usuário escolhe, e **conta no mês em que é paga**. **Cada cartão e cada despesa tem seu próprio dia** |
+| D4 ✅ | **Compras parceladas fora do MVP:** o usuário informa o total da fatura (que já inclui as parcelas do mês). Na v1.1, "compromissos parcelados" por cartão apenas para mostrar quanto da meta já está comprometido |
+| D5 ✅ | **Virada de mês:** o app abre sempre no mês atual, gera os meses sem uso desde o primeiro mês e avisa no Início sobre meses anteriores não fechados. Fechamento é sempre manual e em ordem |
 | D5a ✅ | Existe **fechamento do mês**. Se algo não bate, o app não deixa fechar e **sugere uma receita ou despesa extra de ajuste** |
+| D6 ✅ | **Mudanças no mês base:** perguntam **"Aplicar a partir de:"** (padrão: mês atual, ou primeiro mês aberto se o atual já estiver fechado), com vigência por versão. Meses anteriores e meses fechados nunca mudam; meses abertos já gerados a partir do mês escolhido atualizam apenas lançamentos intocados |
 | D7 ✅ | App **pago direto** (~R$ 19,90), **sem teste grátis e sem compras no app** |
+| D8 ✅ | **Backup e exportação em JSON completo**, sem criptografia, pela folha de compartilhamento do sistema; restauração a partir de arquivo com validação, resumo, confirmação e cópia automática de segurança antes de sobrescrever; lembrete após 30 dias. CSV fica no pós-MVP |
 | D10 ✅ | Toda **sobra** vai para o investimento e todo **déficit** sai dele |
 | D11 ✅ | Itens anuais entram **inteiros** no mês deles |
 | D12 ✅ | Um **saldo único chamado "Investimento"**. **Não existe reserva de emergência** (nem como subdivisão) |
@@ -99,8 +102,4 @@ Todo envio depende de aprovação do Neto.
 
 | ID | Decisão | Status | Proposta / opções | Prazo |
 |----|---------|--------|-------------------|-------|
-| D4 | Compras parceladas | 🟦 proposta | **Fora do MVP**: o usuário informa o total da fatura. Na v1.1, "compromissos parcelados" só para mostrar quanto da meta já está comprometido | antes da v1.1 |
-| D5 | Virada de mês | 🟦 proposta | O app abre no mês atual, gera os meses sem uso e avisa sobre meses não fechados. Fechamento manual e em ordem (já implementado assim na 0.2.0) | Fase 3 |
-| D6 | Mudanças no mês base | 🟦 proposta | Valem **a partir do mês escolhido** (padrão: o atual), com vigência. Meses fechados nunca mudam. Nos meses já gerados, só mudam os itens ainda previstos e não alterados. Na 0.2.0, vale sempre a partir do mês atual | Fase 3 |
-| D8 | Formato de backup e exportação | 🟦 proposta | **JSON completo**, sem criptografia, pela folha de compartilhamento. CSV no pós-MVP | Fase 4 |
 | D9 | Identificador do app (bundle ID) | 🔶 pendente | Provisório nas duas plataformas: `com.example.carteiraeducada` (o Google Play não aceita `com.example`). Ainda não há domínio. O definitivo não muda depois de publicado | antes de criar o app nas lojas |

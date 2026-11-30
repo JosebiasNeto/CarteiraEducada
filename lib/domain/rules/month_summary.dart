@@ -48,7 +48,7 @@ class MonthSummary {
     var received = 0;
     var paid = 0;
     var pending = 0;
-    final detailByCard = <int, int>{};
+    final detailByCard = <(int, int), int>{};
 
     for (final e in entries) {
       if (e.isSkipped) continue;
@@ -60,8 +60,9 @@ class MonthSummary {
           if (e.status == EntryStatus.done) received += e.valueCents;
         case EntryKind.expense:
           if (e.isCardDetail) {
+            final key = (e.paidWithCardId!, e.effectiveReferenceMonth.value);
             detailByCard.update(
-              e.paidWithCardId!,
+              key,
               (v) => v + e.valueCents,
               ifAbsent: () => e.valueCents,
             );
@@ -80,7 +81,13 @@ class MonthSummary {
     final cards = [
       for (final e in entries)
         if (e.kind == EntryKind.card && !e.isSkipped)
-          CardStatus(entry: e, detailCents: detailByCard[e.sourceId] ?? 0),
+          CardStatus(
+            entry: e,
+            detailCents: e.sourceId == null
+                ? 0
+                : detailByCard[(e.sourceId!, e.effectiveReferenceMonth.value)] ??
+                      0,
+          ),
     ];
 
     return MonthSummary(

@@ -6,7 +6,23 @@ import '../db/app_database.dart';
 
 MonthKey? _mk(int? v) => v == null ? null : MonthKey.fromInt(v);
 
-RecurringItem recurringFromRow(RecurringItemRow r) => RecurringItem(
+RecurringVersion recurringVersionFromRow(RecurringVersionRow r) =>
+    RecurringVersion(
+      id: r.id,
+      itemId: r.itemId,
+      name: r.name,
+      amountCents: r.amountCents,
+      day: r.day,
+      paidWithCardId: r.paidWithCardId,
+      isInvestmentMove: r.isInvestmentMove,
+      validFrom: _mk(r.validFrom),
+      validTo: _mk(r.validTo),
+    );
+
+RecurringItem recurringFromRow(
+  RecurringItemRow r, [
+  List<RecurringVersion> versions = const [],
+]) => RecurringItem(
   id: r.id,
   kind: r.kind,
   name: r.name,
@@ -17,9 +33,27 @@ RecurringItem recurringFromRow(RecurringItemRow r) => RecurringItem(
   validFrom: _mk(r.validFrom),
   validTo: _mk(r.validTo),
   sortOrder: r.sortOrder,
+  versions: versions,
 );
 
-AnnualItem annualFromRow(AnnualItemRow r) => AnnualItem(
+AnnualVersion annualVersionFromRow(AnnualVersionRow r) => AnnualVersion(
+  id: r.id,
+  itemId: r.itemId,
+  kind: r.kind,
+  name: r.name,
+  monthOfYear: r.monthOfYear,
+  amountCents: r.amountCents,
+  day: r.day,
+  paidWithCardId: r.paidWithCardId,
+  isInvestmentMove: r.isInvestmentMove,
+  validFrom: _mk(r.validFrom),
+  validTo: _mk(r.validTo),
+);
+
+AnnualItem annualFromRow(
+  AnnualItemRow r, [
+  List<AnnualVersion> versions = const [],
+]) => AnnualItem(
   id: r.id,
   kind: r.kind,
   name: r.name,
@@ -30,21 +64,36 @@ AnnualItem annualFromRow(AnnualItemRow r) => AnnualItem(
   isInvestmentMove: r.isInvestmentMove,
   validFrom: _mk(r.validFrom),
   validTo: _mk(r.validTo),
+  versions: versions,
 );
 
-CreditCard cardFromRow(CardRow r) => CreditCard(
+CardVersion cardVersionFromRow(CardVersionRow r) => CardVersion(
   id: r.id,
+  cardId: r.cardId,
   nickname: r.nickname,
   lastDigits: r.lastDigits,
   goalCents: r.goalCents,
   paymentDay: r.paymentDay,
   validFrom: _mk(r.validFrom),
   validTo: _mk(r.validTo),
-  sortOrder: r.sortOrder,
 );
+
+CreditCard cardFromRow(CardRow r, [List<CardVersion> versions = const []]) =>
+    CreditCard(
+      id: r.id,
+      nickname: r.nickname,
+      lastDigits: r.lastDigits,
+      goalCents: r.goalCents,
+      paymentDay: r.paymentDay,
+      validFrom: _mk(r.validFrom),
+      validTo: _mk(r.validTo),
+      sortOrder: r.sortOrder,
+      versions: versions,
+    );
 
 MonthRecord monthFromRow(MonthRow r) => MonthRecord(
   monthKey: MonthKey.fromInt(r.monthKey),
+  generatedAt: r.generatedAt,
   closedAt: r.closedAt,
   investmentDeltaCents: r.investmentDeltaCents,
   closingBalanceCents: r.closingBalanceCents,
@@ -53,6 +102,9 @@ MonthRecord monthFromRow(MonthRow r) => MonthRecord(
 MonthEntry entryFromRow(MonthEntryRow r) => MonthEntry(
   id: r.id,
   monthKey: MonthKey.fromInt(r.monthKey),
+  referenceMonthKey: r.referenceMonthKey == r.monthKey
+      ? null
+      : MonthKey.fromInt(r.referenceMonthKey),
   kind: r.kind,
   source: r.source,
   sourceId: r.sourceId,
@@ -79,6 +131,7 @@ InvestmentMove moveFromRow(InvestmentMoveRow r) => InvestmentMove(
 MonthEntriesCompanion entryToCompanion(MonthEntry e, DateTime now) =>
     MonthEntriesCompanion(
       monthKey: Value(e.monthKey.value),
+      referenceMonthKey: Value(e.effectiveReferenceMonth.value),
       kind: Value(e.kind),
       source: Value(e.source),
       sourceId: Value(e.sourceId),

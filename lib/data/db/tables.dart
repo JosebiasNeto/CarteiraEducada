@@ -20,10 +20,50 @@ class RecurringItems extends Table {
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
 }
 
+/// Versões por vigência de itens recorrentes (D6).
+@DataClassName('RecurringVersionRow')
+class RecurringVersions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get itemId => integer().references(
+    RecurringItems,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  TextColumn get name => text()();
+  IntColumn get amountCents => integer()();
+  IntColumn get day => integer().nullable()();
+  IntColumn get paidWithCardId => integer().nullable()();
+  BoolColumn get isInvestmentMove =>
+      boolean().withDefault(const Constant(false))();
+  IntColumn get validFrom => integer().nullable()();
+  IntColumn get validTo => integer().nullable()();
+}
+
 /// Itens anuais: entram inteiros no mês deles.
 @DataClassName('AnnualItemRow')
 class AnnualItems extends Table {
   IntColumn get id => integer().autoIncrement()();
+  TextColumn get kind => textEnum<FlowKind>()();
+  TextColumn get name => text()();
+  IntColumn get monthOfYear => integer()();
+  IntColumn get day => integer().nullable()();
+  IntColumn get amountCents => integer()();
+  IntColumn get paidWithCardId => integer().nullable()();
+  BoolColumn get isInvestmentMove =>
+      boolean().withDefault(const Constant(false))();
+  IntColumn get validFrom => integer().nullable()();
+  IntColumn get validTo => integer().nullable()();
+}
+
+/// Versões por vigência de itens anuais (D6).
+@DataClassName('AnnualVersionRow')
+class AnnualVersions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get itemId => integer().references(
+    AnnualItems,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   TextColumn get kind => textEnum<FlowKind>()();
   TextColumn get name => text()();
   IntColumn get monthOfYear => integer()();
@@ -49,6 +89,20 @@ class Cards extends Table {
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
 }
 
+/// Versões por vigência de cartões de crédito (D6).
+@DataClassName('CardVersionRow')
+class CardVersions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get cardId =>
+      integer().references(Cards, #id, onDelete: KeyAction.cascade)();
+  TextColumn get nickname => text()();
+  TextColumn get lastDigits => text().withLength(max: 4).nullable()();
+  IntColumn get goalCents => integer()();
+  IntColumn get paymentDay => integer()();
+  IntColumn get validFrom => integer().nullable()();
+  IntColumn get validTo => integer().nullable()();
+}
+
 /// Meses gravados. Mês sem linha aqui é projeção (calculado na hora).
 @DataClassName('MonthRow')
 class Months extends Table {
@@ -63,15 +117,23 @@ class Months extends Table {
 }
 
 /// Lançamentos de cada mês gravado.
+///
+/// O índice único usa `(source, sourceId, referenceMonthKey)` para impedir
+/// duplicação ao gerar o mês duas vezes e, ao mesmo tempo, permitir que um
+/// pagamento movido de outro mês coexista com o pagamento do mês de destino.
 @TableIndex(
   name: 'month_entries_origin',
-  columns: {#monthKey, #source, #sourceId},
+  columns: {#source, #sourceId, #referenceMonthKey},
   unique: true,
 )
+@TableIndex(name: 'month_entries_month', columns: {#monthKey})
 @DataClassName('MonthEntryRow')
 class MonthEntries extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get monthKey => integer().references(Months, #monthKey)();
+
+  /// Mês de origem do item (igual a `monthKey` quando não foi movido).
+  IntColumn get referenceMonthKey => integer()();
   TextColumn get kind => textEnum<EntryKind>()();
   TextColumn get source => textEnum<EntrySource>()();
 

@@ -6,7 +6,7 @@ import '../../home/store/month_store.dart';
 import 'form_fields.dart';
 
 /// Painel de uma receita ou despesa: confirmar, ajustar, alterar o
-/// previsto, "não ocorreu", desfazer e excluir (avulsos).
+/// previsto, mover para outro mês, "não ocorreu", desfazer e excluir (avulsos).
 Future<void> showEntrySheet(
   BuildContext context,
   MonthStore store,
@@ -32,6 +32,8 @@ Future<void> showEntrySheet(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text('Valor do mês base: ${formatCents(entry.baseCents)}'),
+            if (entry.isMoved)
+              Text('Origem: ${entry.referenceMonthKey!.label}'),
             const SizedBox(height: 8),
             MoneyField(controller: value),
             DayField(controller: day),
@@ -67,6 +69,33 @@ Future<void> showEntrySheet(
                 );
               },
             ),
+            OutlinedButton.icon(
+              key: const Key('entry-move-next'),
+              icon: const Icon(Icons.arrow_forward),
+              label: Text('Mover para ${entry.monthKey.next.label}'),
+              onPressed: () {
+                if (!valid()) return;
+                run(
+                  () => store.moveToNextMonth(
+                    entry,
+                    day: parseDay(day.text),
+                  ),
+                );
+              },
+            ),
+            if (entry.isMoved)
+              TextButton.icon(
+                key: const Key('entry-move-back'),
+                icon: const Icon(Icons.undo),
+                label: Text('Voltar para ${entry.referenceMonthKey!.label}'),
+                onPressed: () => run(
+                  () => store.moveToMonth(
+                    entry,
+                    entry.referenceMonthKey!,
+                    day: parseDay(day.text),
+                  ),
+                ),
+              ),
             Row(
               children: [
                 Expanded(
@@ -97,7 +126,7 @@ Future<void> showEntrySheet(
   );
 }
 
-/// Painel da fatura: meta, total real, "+ Somar compra", dia e pagamento.
+/// Painel da fatura: meta, total real, "+ Somar compra", dia, mover e pagamento.
 Future<void> showCardSheet(
   BuildContext context,
   MonthStore store,
@@ -128,8 +157,10 @@ Future<void> showCardSheet(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text('Meta: ${formatCents(goal)}'),
-            Text('Sem o real, a fatura vale a meta.'),
+            if (card.isMoved) Text('Origem: ${card.referenceMonthKey!.label}'),
+            const Text('Sem o real, a fatura vale a meta.'),
             MoneyField(
+              key: const Key('card-actual-field'),
               controller: actual,
               label: 'Total real da fatura',
               allowEmpty: true,
@@ -139,12 +170,14 @@ Future<void> showCardSheet(
               children: [
                 Expanded(
                   child: MoneyField(
+                    key: const Key('card-purchase-field'),
                     controller: purchase,
                     label: 'Somar compra',
                     allowEmpty: true,
                   ),
                 ),
                 IconButton.filledTonal(
+                  key: const Key('card-add-purchase'),
                   tooltip: 'Somar compra',
                   icon: const Icon(Icons.add),
                   onPressed: () {
@@ -157,6 +190,7 @@ Future<void> showCardSheet(
             ),
             const SizedBox(height: 16),
             FilledButton(
+              key: const Key('card-save-actual'),
               child: const Text('Salvar total real'),
               onPressed: () {
                 if (!formKey.currentState!.validate()) return;
@@ -170,6 +204,7 @@ Future<void> showCardSheet(
               },
             ),
             OutlinedButton.icon(
+              key: const Key('card-confirm-paid'),
               icon: const Icon(Icons.check),
               label: const Text('Marcar fatura como paga'),
               onPressed: () {
@@ -183,6 +218,30 @@ Future<void> showCardSheet(
                 );
               },
             ),
+            OutlinedButton.icon(
+              key: const Key('card-move-next'),
+              icon: const Icon(Icons.arrow_forward),
+              label: Text('Mover fatura para ${card.monthKey.next.label}'),
+              onPressed: () {
+                if (!formKey.currentState!.validate()) return;
+                run(
+                  () => store.moveToNextMonth(card, day: parseDay(day.text)),
+                );
+              },
+            ),
+            if (card.isMoved)
+              TextButton.icon(
+                key: const Key('card-move-back'),
+                icon: const Icon(Icons.undo),
+                label: Text('Voltar para ${card.referenceMonthKey!.label}'),
+                onPressed: () => run(
+                  () => store.moveToMonth(
+                    card,
+                    card.referenceMonthKey!,
+                    day: parseDay(day.text),
+                  ),
+                ),
+              ),
             Row(
               children: [
                 Expanded(

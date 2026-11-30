@@ -7,6 +7,7 @@ import '../../../data/repositories/finance_repository.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/rules/month_closing.dart';
 import '../../../domain/rules/month_generator.dart';
+import '../../../domain/rules/month_pendencies.dart';
 import '../../../domain/rules/month_summary.dart';
 import '../../investments/store/investment_store.dart';
 import '../../settings/store/base_store.dart';
@@ -38,6 +39,7 @@ class MonthStore {
   void Function()? _cleanup;
 
   MonthKey get today => _repository.today;
+  DateTime get now => _repository.now;
 
   late final record = computed(() {
     final month = selectedMonth.value;
@@ -66,6 +68,27 @@ class MonthStore {
   });
 
   late final summary = computed(() => MonthSummary.of(entries.value));
+
+  late final pendencies = computed(
+    () => pendingItemsOf(
+      month: selectedMonth.value,
+      entries: entries.value,
+      today: today,
+      todayDay: now.day,
+    ),
+  );
+
+  /// Meses anteriores (até o mês anterior ao atual/selecionado) ainda abertos (D5).
+  late final unclosedPrevious = computed(() {
+    final limit = selectedMonth.value.isAfter(today)
+        ? today
+        : selectedMonth.value;
+    return unclosedPreviousMonths(
+      currentMonth: limit,
+      firstMonth: _base.settings.value.firstMonth,
+      months: _investment.months.value,
+    );
+  });
 
   late final incomes = computed(
     () => entries.value.where((e) => e.kind == EntryKind.income).toList(),
@@ -98,6 +121,7 @@ class MonthStore {
 
   // ------------------------------------------------------------ navegação
 
+  void selectMonth(MonthKey month) => selectedMonth.value = month;
   void goPrevious() => selectedMonth.value = selectedMonth.value.previous;
   void goNext() => selectedMonth.value = selectedMonth.value.next;
   void goToday() => selectedMonth.value = today;
@@ -139,6 +163,20 @@ class MonthStore {
   /// Fatura: "+ Somar compra" soma ao total real sem guardar a compra.
   Future<void> addToCard(MonthEntry card, int cents) =>
       setCardActual(card, (card.actualCents ?? 0) + cents);
+
+  /// Passa um pagamento para o mês seguinte.
+  Future<void> moveToNextMonth(MonthEntry e, {int? day}) =>
+      moveToMonth(e, e.monthKey.next, day: day);
+
+  /// Passa um pagamento para `target` (mantendo o mês de origem).
+  Future<void> moveToMonth(MonthEntry e, MonthKey target, {int? day}) async {
+    final reopened = await _repository.moveEntry(e, target, day: day);
+    if (reopened.isNotEmpty) {
+      _announce(reopened);
+    } else {
+      _base.notice.value = '${e.name} movido para ${target.label}.';
+    }
+  }
 
   Future<void> addOneOff({
     required EntryKind kind,
@@ -197,7 +235,7 @@ class MonthStore {
           plannedCents: adjustment.amountCents,
           actualCents: adjustment.amountCents,
           status: EntryStatus.done,
-          day: month.clampDay(DateTime.now().day),
+          day: month.clampDay(now.day),
         ),
       ),
     );

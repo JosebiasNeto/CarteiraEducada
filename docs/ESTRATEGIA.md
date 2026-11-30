@@ -78,7 +78,7 @@ Cada lançamento guarda o **valor do mês base** (`baseCents`), o **valor previs
 - **Meses futuros (✅ D15):** aparecem calculados a partir do mês base e **podem ser editados** como qualquer outro. A pessoa pode programar receitas e despesas futuras (ex.: "em março o curso sobe", "em julho tem a viagem"). Um mês futuro editado **passa a ser gravado**; até lá, segue o mês base.
 - **Primeiro mês:** é o mês da instalação (ou o que o usuário escolher nas Configurações). O valor investido inicial é o saldo no começo dele. Meses anteriores podem ser vistos e editados, mas não contam no investimento nem fecham.
 
-**Virada de mês (🟦 D5):** o app abre sempre no mês atual, mesmo com meses anteriores abertos, e avisa no Início ("novembro ainda não foi fechado"). A virada **não fecha** o mês: fechar é uma ação do usuário (seção 3.5).
+**Virada de mês (✅ D5):** o app abre sempre no mês atual, mesmo com meses anteriores abertos, e avisa no Início ("novembro ainda não foi fechado"). A virada **não fecha** o mês: fechar é uma ação do usuário (seção 3.5).
 
 ### 3.2 Estados de um lançamento
 
@@ -100,7 +100,7 @@ O **valor de um lançamento** é sempre `actualCents ?? plannedCents`. No banco 
 
 **Mês em que conta (✅ para a fatura; vale igual para as outras despesas):** o pagamento conta no **mês em que é pago**. Se a data confirmada cair em outro mês, o lançamento passa para esse mês. Ele guarda o mês de origem (`referenceMonthKey`) para não ser gerado de novo, e o mês de destino pode então mostrar dois pagamentos do mesmo item (o atrasado e o dele). Se o destino estiver fechado, ele é reaberto (seção 3.5).
 
-### 3.3 Editar o mês base com meses já gerados (🟦 D6)
+### 3.3 Editar o mês base com meses já gerados (✅ D6)
 
 Toda edição do mês base pergunta **"Aplicar a partir de:"**, com o **mês atual** como padrão (dá para escolher um mês futuro).
 
@@ -219,7 +219,7 @@ Assistente curto, com tudo editável depois: (1) receitas fixas → (2) cartões
 - **Total das faturas:** soma calculada dos cartões (a "Fatura máxima" da planilha). Não é um lançamento extra.
 - **Despesa "paga no cartão X":** recorrente, anual ou avulsa. Aparece como detalhe da fatura, **não soma no caixa** e não precisa de confirmação própria. Ela não aumenta a previsão da fatura: o valor já está dentro da meta ou do real. O app avisa quando a soma dessas despesas passa do valor da fatura. Depósito no investimento não pode ser pago no cartão.
 
-## 6. Compras parceladas (🟦 D4)
+## 6. Compras parceladas (✅ D4)
 
 **MVP: sem controle de parcelas.** O usuário atualiza o total da fatura, que já inclui as parcelas daquele mês. Nada a modelar, e funciona.
 
@@ -332,7 +332,7 @@ Codegen do Drift: `dart run build_runner build --force-jit` (o `--force-jit` é 
 
 Em uso: `drift`, `drift_flutter`, `path_provider`, `signals`, `get_it` e `flutter_localizations` (SDK). Dev: `drift_dev` e `build_runner`. Previstas: `share_plus` (exportar backup pela folha de compartilhamento do sistema), `file_picker` (restaurar). Fontes no próprio app, sem download em tempo de execução. Nenhuma exige a permissão `INTERNET`. Confira isso em cada dependência nova.
 
-## 9. Backup e exportação (proposta D8)
+## 9. Backup e exportação (✅ D8)
 
 - **MVP:** backup em **JSON** com tudo (`schemaVersion`, `appVersion`, `exportedAt` e todas as tabelas). Arquivo `carteira-educada-AAAA-MM-DD.json`.
 - **Exportar:** pela folha de compartilhamento do sistema. O usuário escolhe onde salvar (Arquivos, Drive, e-mail). O app não usa a rede: quem envia é o sistema.
@@ -395,7 +395,6 @@ Em uso: `drift`, `drift_flutter`, `path_provider`, `signals`, `get_it` e `flutte
 
 ## 13. Perguntas para o Neto
 
-Resolvidas: fatura, dia de cada cartão, sobra, anuais, investimentos, planilha, venda, **D1** (signals, como no dpa), **D2** (Drift), **D12** (saldo único "Investimento", sem reserva de emergência), **D13** (só travas lógicas; perda entra como despesa extra), **D14** (fatura abaixo da meta vale o real; a diferença vira sobra) e **D15** (todo mês é editável, inclusive passados, futuros e fechados). Falta:
+Resolvidas: fatura, dia de cada cartão, sobra, anuais, investimentos, planilha, venda, **D1** (signals, como no dpa), **D2** (Drift), **D4** (sem parcelas no MVP; compromissos parcelados na v1.1), **D5** (virada de mês abre no mês atual e avisa sobre anteriores abertos), **D6** ("aplicar a partir de" com vigência), **D8** (backup JSON pela folha de compartilhamento), **D12** (saldo único "Investimento", sem reserva de emergência), **D13** (só travas lógicas; perda entra como despesa extra), **D14** (fatura abaixo da meta vale o real; a diferença vira sobra) e **D15** (todo mês é editável, inclusive passados, futuros e fechados). Falta:
 
 1. **D9 · Identificador:** qual domínio e qual identificador definitivo?
-2. **Propostas de produto:** aprova D4 (sem parcelas no MVP), D5 (virada de mês), D6 ("aplicar a partir de") e D8 (backup em JSON)?

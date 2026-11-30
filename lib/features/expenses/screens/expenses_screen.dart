@@ -25,14 +25,19 @@ class ExpensesScreen extends StatelessWidget {
         heroTag: 'expense-fab',
         icon: const Icon(Icons.add),
         label: const Text('Despesa avulsa'),
-        onPressed: () => showOneOffSheet(
-          context,
-          store,
-          kind: EntryKind.expense,
-          cards: base.cards.value
-              .where((c) => c.isActiveIn(store.selectedMonth.value))
-              .toList(),
-        ),
+        onPressed: () {
+          final month = store.selectedMonth.value;
+          final activeCards = [
+            for (final c in base.cards.value)
+              if (c.at(month) != null) c.at(month)!,
+          ];
+          showOneOffSheet(
+            context,
+            store,
+            kind: EntryKind.expense,
+            cards: activeCards,
+          );
+        },
       ),
       body: Column(
         children: [
@@ -74,11 +79,14 @@ class ExpensesScreen extends StatelessWidget {
                       subtitle:
                           'meta ${formatCents(c.goalCents)} · saldo ${formatCents(c.balanceCents)}',
                       onTap: () => showCardSheet(context, store, c.entry),
+                      onConfirm: () => store.confirm(c.entry),
                     ),
                     for (final d in expenses.where(
                       (e) =>
                           e.isCardDetail &&
-                          e.paidWithCardId == c.entry.sourceId,
+                          e.paidWithCardId == c.entry.sourceId &&
+                          e.effectiveReferenceMonth ==
+                              c.entry.effectiveReferenceMonth,
                     ))
                       Padding(
                         padding: const EdgeInsets.only(left: 32),
@@ -102,6 +110,7 @@ class ExpensesScreen extends StatelessWidget {
                       entry: e,
                       subtitle: _tags(e),
                       onTap: () => showEntrySheet(context, store, e),
+                      onConfirm: () => store.confirm(e),
                     ),
                   if (others.isNotEmpty) const SectionHeader('Não previstas'),
                   for (final e in others)
@@ -109,6 +118,7 @@ class ExpensesScreen extends StatelessWidget {
                       entry: e,
                       subtitle: _tags(e),
                       onTap: () => showEntrySheet(context, store, e),
+                      onConfirm: () => store.confirm(e),
                     ),
                   if (expenses.isEmpty)
                     const Padding(

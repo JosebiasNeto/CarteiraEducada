@@ -43,7 +43,7 @@ App de organização financeira mensal, baseado na planilha **Carteira Educada**
 - O conjunto de cartões (apelido e final) pode mudar durante o ano.
 - O mês aceita itens avulsos **sem alterar o mês base**.
 
-Detalhes, propostas ainda pendentes (D4, D5, D6, D8 e D9) e escopo do MVP: `docs/ESTRATEGIA.md` e `ROADMAP.md`.
+Detalhes, decisão ainda pendente (D9) e escopo do MVP: `docs/ESTRATEGIA.md` e `ROADMAP.md`.
 
 ## Stack
 

@@ -16,7 +16,7 @@ Future<void> showOneOffSheet(
 }) {
   final name = TextEditingController();
   final value = TextEditingController();
-  final day = TextEditingController(text: '${DateTime.now().day}');
+  final day = TextEditingController(text: '${store.now.day}');
   final formKey = GlobalKey<FormState>();
   final isIncome = kind == EntryKind.income;
   int? cardId;

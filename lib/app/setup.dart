@@ -1,6 +1,8 @@
 import 'package:get_it/get_it.dart';
 
 import '../core/month/month_key.dart';
+import '../data/backup/backup_io.dart';
+import '../data/backup/backup_service.dart';
 import '../data/db/app_database.dart';
 import '../data/repositories/finance_repository.dart';
 import '../features/home/store/month_store.dart';
@@ -9,18 +11,25 @@ import '../features/settings/store/base_store.dart';
 
 final getIt = GetIt.instance;
 
-/// Registra banco, repositório e stores. Nos testes, passe um banco em
-/// memória e um "hoje" fixo.
+/// Registra banco, repositório, serviço de backup e stores.
+/// Nos testes, passe banco em memória, data fixa e `BackupIO` falso.
 Future<void> setupDependencies({
   AppDatabase? database,
   MonthKey Function()? today,
+  DateTime Function()? now,
+  BackupIO? backupIO,
 }) async {
   await getIt.reset();
   final db = database ?? AppDatabase();
-  final repository = FinanceRepository(db, today: today);
+  final repository = FinanceRepository(db, today: today, now: now);
   await repository.bootstrap();
+  final initialSettings = await repository.readSettings();
 
-  final base = BaseStore(repository: repository)..startListening();
+  final backup = BackupService(repository: repository, io: backupIO);
+  final base = BaseStore(
+    repository: repository,
+    initialSettings: initialSettings,
+  )..startListening();
   final investment = InvestmentStore(repository: repository, base: base)
     ..startListening();
   final month = MonthStore(
@@ -32,6 +41,7 @@ Future<void> setupDependencies({
   getIt
     ..registerSingleton<AppDatabase>(db, dispose: (d) => d.close())
     ..registerSingleton<FinanceRepository>(repository)
+    ..registerSingleton<BackupService>(backup)
     ..registerSingleton<BaseStore>(base, dispose: (s) => s.dispose())
     ..registerSingleton<InvestmentStore>(
       investment,

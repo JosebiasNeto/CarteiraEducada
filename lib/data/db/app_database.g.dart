@@ -621,6 +621,574 @@ class RecurringItemsCompanion extends UpdateCompanion<RecurringItemRow> {
   }
 }
 
+class $RecurringVersionsTable extends RecurringVersions
+    with TableInfo<$RecurringVersionsTable, RecurringVersionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RecurringVersionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
+  @override
+  late final GeneratedColumn<int> itemId = GeneratedColumn<int>(
+    'item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES recurring_items (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountCentsMeta = const VerificationMeta(
+    'amountCents',
+  );
+  @override
+  late final GeneratedColumn<int> amountCents = GeneratedColumn<int>(
+    'amount_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<int> day = GeneratedColumn<int>(
+    'day',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paidWithCardIdMeta = const VerificationMeta(
+    'paidWithCardId',
+  );
+  @override
+  late final GeneratedColumn<int> paidWithCardId = GeneratedColumn<int>(
+    'paid_with_card_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isInvestmentMoveMeta = const VerificationMeta(
+    'isInvestmentMove',
+  );
+  @override
+  late final GeneratedColumn<bool> isInvestmentMove = GeneratedColumn<bool>(
+    'is_investment_move',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_investment_move" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _validFromMeta = const VerificationMeta(
+    'validFrom',
+  );
+  @override
+  late final GeneratedColumn<int> validFrom = GeneratedColumn<int>(
+    'valid_from',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _validToMeta = const VerificationMeta(
+    'validTo',
+  );
+  @override
+  late final GeneratedColumn<int> validTo = GeneratedColumn<int>(
+    'valid_to',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    itemId,
+    name,
+    amountCents,
+    day,
+    paidWithCardId,
+    isInvestmentMove,
+    validFrom,
+    validTo,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'recurring_versions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RecurringVersionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('item_id')) {
+      context.handle(
+        _itemIdMeta,
+        itemId.isAcceptableOrUnknown(data['item_id']!, _itemIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_itemIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('amount_cents')) {
+      context.handle(
+        _amountCentsMeta,
+        amountCents.isAcceptableOrUnknown(
+          data['amount_cents']!,
+          _amountCentsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountCentsMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    }
+    if (data.containsKey('paid_with_card_id')) {
+      context.handle(
+        _paidWithCardIdMeta,
+        paidWithCardId.isAcceptableOrUnknown(
+          data['paid_with_card_id']!,
+          _paidWithCardIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_investment_move')) {
+      context.handle(
+        _isInvestmentMoveMeta,
+        isInvestmentMove.isAcceptableOrUnknown(
+          data['is_investment_move']!,
+          _isInvestmentMoveMeta,
+        ),
+      );
+    }
+    if (data.containsKey('valid_from')) {
+      context.handle(
+        _validFromMeta,
+        validFrom.isAcceptableOrUnknown(data['valid_from']!, _validFromMeta),
+      );
+    }
+    if (data.containsKey('valid_to')) {
+      context.handle(
+        _validToMeta,
+        validTo.isAcceptableOrUnknown(data['valid_to']!, _validToMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RecurringVersionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RecurringVersionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      itemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}item_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      amountCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_cents'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day'],
+      ),
+      paidWithCardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paid_with_card_id'],
+      ),
+      isInvestmentMove: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_investment_move'],
+      )!,
+      validFrom: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valid_from'],
+      ),
+      validTo: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valid_to'],
+      ),
+    );
+  }
+
+  @override
+  $RecurringVersionsTable createAlias(String alias) {
+    return $RecurringVersionsTable(attachedDatabase, alias);
+  }
+}
+
+class RecurringVersionRow extends DataClass
+    implements Insertable<RecurringVersionRow> {
+  final int id;
+  final int itemId;
+  final String name;
+  final int amountCents;
+  final int? day;
+  final int? paidWithCardId;
+  final bool isInvestmentMove;
+  final int? validFrom;
+  final int? validTo;
+  const RecurringVersionRow({
+    required this.id,
+    required this.itemId,
+    required this.name,
+    required this.amountCents,
+    this.day,
+    this.paidWithCardId,
+    required this.isInvestmentMove,
+    this.validFrom,
+    this.validTo,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['item_id'] = Variable<int>(itemId);
+    map['name'] = Variable<String>(name);
+    map['amount_cents'] = Variable<int>(amountCents);
+    if (!nullToAbsent || day != null) {
+      map['day'] = Variable<int>(day);
+    }
+    if (!nullToAbsent || paidWithCardId != null) {
+      map['paid_with_card_id'] = Variable<int>(paidWithCardId);
+    }
+    map['is_investment_move'] = Variable<bool>(isInvestmentMove);
+    if (!nullToAbsent || validFrom != null) {
+      map['valid_from'] = Variable<int>(validFrom);
+    }
+    if (!nullToAbsent || validTo != null) {
+      map['valid_to'] = Variable<int>(validTo);
+    }
+    return map;
+  }
+
+  RecurringVersionsCompanion toCompanion(bool nullToAbsent) {
+    return RecurringVersionsCompanion(
+      id: Value(id),
+      itemId: Value(itemId),
+      name: Value(name),
+      amountCents: Value(amountCents),
+      day: day == null && nullToAbsent ? const Value.absent() : Value(day),
+      paidWithCardId: paidWithCardId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paidWithCardId),
+      isInvestmentMove: Value(isInvestmentMove),
+      validFrom: validFrom == null && nullToAbsent
+          ? const Value.absent()
+          : Value(validFrom),
+      validTo: validTo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(validTo),
+    );
+  }
+
+  factory RecurringVersionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RecurringVersionRow(
+      id: serializer.fromJson<int>(json['id']),
+      itemId: serializer.fromJson<int>(json['itemId']),
+      name: serializer.fromJson<String>(json['name']),
+      amountCents: serializer.fromJson<int>(json['amountCents']),
+      day: serializer.fromJson<int?>(json['day']),
+      paidWithCardId: serializer.fromJson<int?>(json['paidWithCardId']),
+      isInvestmentMove: serializer.fromJson<bool>(json['isInvestmentMove']),
+      validFrom: serializer.fromJson<int?>(json['validFrom']),
+      validTo: serializer.fromJson<int?>(json['validTo']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'itemId': serializer.toJson<int>(itemId),
+      'name': serializer.toJson<String>(name),
+      'amountCents': serializer.toJson<int>(amountCents),
+      'day': serializer.toJson<int?>(day),
+      'paidWithCardId': serializer.toJson<int?>(paidWithCardId),
+      'isInvestmentMove': serializer.toJson<bool>(isInvestmentMove),
+      'validFrom': serializer.toJson<int?>(validFrom),
+      'validTo': serializer.toJson<int?>(validTo),
+    };
+  }
+
+  RecurringVersionRow copyWith({
+    int? id,
+    int? itemId,
+    String? name,
+    int? amountCents,
+    Value<int?> day = const Value.absent(),
+    Value<int?> paidWithCardId = const Value.absent(),
+    bool? isInvestmentMove,
+    Value<int?> validFrom = const Value.absent(),
+    Value<int?> validTo = const Value.absent(),
+  }) => RecurringVersionRow(
+    id: id ?? this.id,
+    itemId: itemId ?? this.itemId,
+    name: name ?? this.name,
+    amountCents: amountCents ?? this.amountCents,
+    day: day.present ? day.value : this.day,
+    paidWithCardId: paidWithCardId.present
+        ? paidWithCardId.value
+        : this.paidWithCardId,
+    isInvestmentMove: isInvestmentMove ?? this.isInvestmentMove,
+    validFrom: validFrom.present ? validFrom.value : this.validFrom,
+    validTo: validTo.present ? validTo.value : this.validTo,
+  );
+  RecurringVersionRow copyWithCompanion(RecurringVersionsCompanion data) {
+    return RecurringVersionRow(
+      id: data.id.present ? data.id.value : this.id,
+      itemId: data.itemId.present ? data.itemId.value : this.itemId,
+      name: data.name.present ? data.name.value : this.name,
+      amountCents: data.amountCents.present
+          ? data.amountCents.value
+          : this.amountCents,
+      day: data.day.present ? data.day.value : this.day,
+      paidWithCardId: data.paidWithCardId.present
+          ? data.paidWithCardId.value
+          : this.paidWithCardId,
+      isInvestmentMove: data.isInvestmentMove.present
+          ? data.isInvestmentMove.value
+          : this.isInvestmentMove,
+      validFrom: data.validFrom.present ? data.validFrom.value : this.validFrom,
+      validTo: data.validTo.present ? data.validTo.value : this.validTo,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecurringVersionRow(')
+          ..write('id: $id, ')
+          ..write('itemId: $itemId, ')
+          ..write('name: $name, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('day: $day, ')
+          ..write('paidWithCardId: $paidWithCardId, ')
+          ..write('isInvestmentMove: $isInvestmentMove, ')
+          ..write('validFrom: $validFrom, ')
+          ..write('validTo: $validTo')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    itemId,
+    name,
+    amountCents,
+    day,
+    paidWithCardId,
+    isInvestmentMove,
+    validFrom,
+    validTo,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RecurringVersionRow &&
+          other.id == this.id &&
+          other.itemId == this.itemId &&
+          other.name == this.name &&
+          other.amountCents == this.amountCents &&
+          other.day == this.day &&
+          other.paidWithCardId == this.paidWithCardId &&
+          other.isInvestmentMove == this.isInvestmentMove &&
+          other.validFrom == this.validFrom &&
+          other.validTo == this.validTo);
+}
+
+class RecurringVersionsCompanion extends UpdateCompanion<RecurringVersionRow> {
+  final Value<int> id;
+  final Value<int> itemId;
+  final Value<String> name;
+  final Value<int> amountCents;
+  final Value<int?> day;
+  final Value<int?> paidWithCardId;
+  final Value<bool> isInvestmentMove;
+  final Value<int?> validFrom;
+  final Value<int?> validTo;
+  const RecurringVersionsCompanion({
+    this.id = const Value.absent(),
+    this.itemId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.amountCents = const Value.absent(),
+    this.day = const Value.absent(),
+    this.paidWithCardId = const Value.absent(),
+    this.isInvestmentMove = const Value.absent(),
+    this.validFrom = const Value.absent(),
+    this.validTo = const Value.absent(),
+  });
+  RecurringVersionsCompanion.insert({
+    this.id = const Value.absent(),
+    required int itemId,
+    required String name,
+    required int amountCents,
+    this.day = const Value.absent(),
+    this.paidWithCardId = const Value.absent(),
+    this.isInvestmentMove = const Value.absent(),
+    this.validFrom = const Value.absent(),
+    this.validTo = const Value.absent(),
+  }) : itemId = Value(itemId),
+       name = Value(name),
+       amountCents = Value(amountCents);
+  static Insertable<RecurringVersionRow> custom({
+    Expression<int>? id,
+    Expression<int>? itemId,
+    Expression<String>? name,
+    Expression<int>? amountCents,
+    Expression<int>? day,
+    Expression<int>? paidWithCardId,
+    Expression<bool>? isInvestmentMove,
+    Expression<int>? validFrom,
+    Expression<int>? validTo,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (itemId != null) 'item_id': itemId,
+      if (name != null) 'name': name,
+      if (amountCents != null) 'amount_cents': amountCents,
+      if (day != null) 'day': day,
+      if (paidWithCardId != null) 'paid_with_card_id': paidWithCardId,
+      if (isInvestmentMove != null) 'is_investment_move': isInvestmentMove,
+      if (validFrom != null) 'valid_from': validFrom,
+      if (validTo != null) 'valid_to': validTo,
+    });
+  }
+
+  RecurringVersionsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? itemId,
+    Value<String>? name,
+    Value<int>? amountCents,
+    Value<int?>? day,
+    Value<int?>? paidWithCardId,
+    Value<bool>? isInvestmentMove,
+    Value<int?>? validFrom,
+    Value<int?>? validTo,
+  }) {
+    return RecurringVersionsCompanion(
+      id: id ?? this.id,
+      itemId: itemId ?? this.itemId,
+      name: name ?? this.name,
+      amountCents: amountCents ?? this.amountCents,
+      day: day ?? this.day,
+      paidWithCardId: paidWithCardId ?? this.paidWithCardId,
+      isInvestmentMove: isInvestmentMove ?? this.isInvestmentMove,
+      validFrom: validFrom ?? this.validFrom,
+      validTo: validTo ?? this.validTo,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (itemId.present) {
+      map['item_id'] = Variable<int>(itemId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (amountCents.present) {
+      map['amount_cents'] = Variable<int>(amountCents.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<int>(day.value);
+    }
+    if (paidWithCardId.present) {
+      map['paid_with_card_id'] = Variable<int>(paidWithCardId.value);
+    }
+    if (isInvestmentMove.present) {
+      map['is_investment_move'] = Variable<bool>(isInvestmentMove.value);
+    }
+    if (validFrom.present) {
+      map['valid_from'] = Variable<int>(validFrom.value);
+    }
+    if (validTo.present) {
+      map['valid_to'] = Variable<int>(validTo.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecurringVersionsCompanion(')
+          ..write('id: $id, ')
+          ..write('itemId: $itemId, ')
+          ..write('name: $name, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('day: $day, ')
+          ..write('paidWithCardId: $paidWithCardId, ')
+          ..write('isInvestmentMove: $isInvestmentMove, ')
+          ..write('validFrom: $validFrom, ')
+          ..write('validTo: $validTo')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $AnnualItemsTable extends AnnualItems
     with TableInfo<$AnnualItemsTable, AnnualItemRow> {
   @override
@@ -1245,6 +1813,680 @@ class AnnualItemsCompanion extends UpdateCompanion<AnnualItemRow> {
   }
 }
 
+class $AnnualVersionsTable extends AnnualVersions
+    with TableInfo<$AnnualVersionsTable, AnnualVersionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AnnualVersionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
+  @override
+  late final GeneratedColumn<int> itemId = GeneratedColumn<int>(
+    'item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES annual_items (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<FlowKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<FlowKind>($AnnualVersionsTable.$converterkind);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _monthOfYearMeta = const VerificationMeta(
+    'monthOfYear',
+  );
+  @override
+  late final GeneratedColumn<int> monthOfYear = GeneratedColumn<int>(
+    'month_of_year',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<int> day = GeneratedColumn<int>(
+    'day',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountCentsMeta = const VerificationMeta(
+    'amountCents',
+  );
+  @override
+  late final GeneratedColumn<int> amountCents = GeneratedColumn<int>(
+    'amount_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _paidWithCardIdMeta = const VerificationMeta(
+    'paidWithCardId',
+  );
+  @override
+  late final GeneratedColumn<int> paidWithCardId = GeneratedColumn<int>(
+    'paid_with_card_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isInvestmentMoveMeta = const VerificationMeta(
+    'isInvestmentMove',
+  );
+  @override
+  late final GeneratedColumn<bool> isInvestmentMove = GeneratedColumn<bool>(
+    'is_investment_move',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_investment_move" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _validFromMeta = const VerificationMeta(
+    'validFrom',
+  );
+  @override
+  late final GeneratedColumn<int> validFrom = GeneratedColumn<int>(
+    'valid_from',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _validToMeta = const VerificationMeta(
+    'validTo',
+  );
+  @override
+  late final GeneratedColumn<int> validTo = GeneratedColumn<int>(
+    'valid_to',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    itemId,
+    kind,
+    name,
+    monthOfYear,
+    day,
+    amountCents,
+    paidWithCardId,
+    isInvestmentMove,
+    validFrom,
+    validTo,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'annual_versions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AnnualVersionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('item_id')) {
+      context.handle(
+        _itemIdMeta,
+        itemId.isAcceptableOrUnknown(data['item_id']!, _itemIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_itemIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('month_of_year')) {
+      context.handle(
+        _monthOfYearMeta,
+        monthOfYear.isAcceptableOrUnknown(
+          data['month_of_year']!,
+          _monthOfYearMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_monthOfYearMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    }
+    if (data.containsKey('amount_cents')) {
+      context.handle(
+        _amountCentsMeta,
+        amountCents.isAcceptableOrUnknown(
+          data['amount_cents']!,
+          _amountCentsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountCentsMeta);
+    }
+    if (data.containsKey('paid_with_card_id')) {
+      context.handle(
+        _paidWithCardIdMeta,
+        paidWithCardId.isAcceptableOrUnknown(
+          data['paid_with_card_id']!,
+          _paidWithCardIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_investment_move')) {
+      context.handle(
+        _isInvestmentMoveMeta,
+        isInvestmentMove.isAcceptableOrUnknown(
+          data['is_investment_move']!,
+          _isInvestmentMoveMeta,
+        ),
+      );
+    }
+    if (data.containsKey('valid_from')) {
+      context.handle(
+        _validFromMeta,
+        validFrom.isAcceptableOrUnknown(data['valid_from']!, _validFromMeta),
+      );
+    }
+    if (data.containsKey('valid_to')) {
+      context.handle(
+        _validToMeta,
+        validTo.isAcceptableOrUnknown(data['valid_to']!, _validToMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AnnualVersionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AnnualVersionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      itemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}item_id'],
+      )!,
+      kind: $AnnualVersionsTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      monthOfYear: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}month_of_year'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day'],
+      ),
+      amountCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_cents'],
+      )!,
+      paidWithCardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paid_with_card_id'],
+      ),
+      isInvestmentMove: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_investment_move'],
+      )!,
+      validFrom: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valid_from'],
+      ),
+      validTo: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valid_to'],
+      ),
+    );
+  }
+
+  @override
+  $AnnualVersionsTable createAlias(String alias) {
+    return $AnnualVersionsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<FlowKind, String, String> $converterkind =
+      const EnumNameConverter<FlowKind>(FlowKind.values);
+}
+
+class AnnualVersionRow extends DataClass
+    implements Insertable<AnnualVersionRow> {
+  final int id;
+  final int itemId;
+  final FlowKind kind;
+  final String name;
+  final int monthOfYear;
+  final int? day;
+  final int amountCents;
+  final int? paidWithCardId;
+  final bool isInvestmentMove;
+  final int? validFrom;
+  final int? validTo;
+  const AnnualVersionRow({
+    required this.id,
+    required this.itemId,
+    required this.kind,
+    required this.name,
+    required this.monthOfYear,
+    this.day,
+    required this.amountCents,
+    this.paidWithCardId,
+    required this.isInvestmentMove,
+    this.validFrom,
+    this.validTo,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['item_id'] = Variable<int>(itemId);
+    {
+      map['kind'] = Variable<String>(
+        $AnnualVersionsTable.$converterkind.toSql(kind),
+      );
+    }
+    map['name'] = Variable<String>(name);
+    map['month_of_year'] = Variable<int>(monthOfYear);
+    if (!nullToAbsent || day != null) {
+      map['day'] = Variable<int>(day);
+    }
+    map['amount_cents'] = Variable<int>(amountCents);
+    if (!nullToAbsent || paidWithCardId != null) {
+      map['paid_with_card_id'] = Variable<int>(paidWithCardId);
+    }
+    map['is_investment_move'] = Variable<bool>(isInvestmentMove);
+    if (!nullToAbsent || validFrom != null) {
+      map['valid_from'] = Variable<int>(validFrom);
+    }
+    if (!nullToAbsent || validTo != null) {
+      map['valid_to'] = Variable<int>(validTo);
+    }
+    return map;
+  }
+
+  AnnualVersionsCompanion toCompanion(bool nullToAbsent) {
+    return AnnualVersionsCompanion(
+      id: Value(id),
+      itemId: Value(itemId),
+      kind: Value(kind),
+      name: Value(name),
+      monthOfYear: Value(monthOfYear),
+      day: day == null && nullToAbsent ? const Value.absent() : Value(day),
+      amountCents: Value(amountCents),
+      paidWithCardId: paidWithCardId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paidWithCardId),
+      isInvestmentMove: Value(isInvestmentMove),
+      validFrom: validFrom == null && nullToAbsent
+          ? const Value.absent()
+          : Value(validFrom),
+      validTo: validTo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(validTo),
+    );
+  }
+
+  factory AnnualVersionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AnnualVersionRow(
+      id: serializer.fromJson<int>(json['id']),
+      itemId: serializer.fromJson<int>(json['itemId']),
+      kind: $AnnualVersionsTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      name: serializer.fromJson<String>(json['name']),
+      monthOfYear: serializer.fromJson<int>(json['monthOfYear']),
+      day: serializer.fromJson<int?>(json['day']),
+      amountCents: serializer.fromJson<int>(json['amountCents']),
+      paidWithCardId: serializer.fromJson<int?>(json['paidWithCardId']),
+      isInvestmentMove: serializer.fromJson<bool>(json['isInvestmentMove']),
+      validFrom: serializer.fromJson<int?>(json['validFrom']),
+      validTo: serializer.fromJson<int?>(json['validTo']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'itemId': serializer.toJson<int>(itemId),
+      'kind': serializer.toJson<String>(
+        $AnnualVersionsTable.$converterkind.toJson(kind),
+      ),
+      'name': serializer.toJson<String>(name),
+      'monthOfYear': serializer.toJson<int>(monthOfYear),
+      'day': serializer.toJson<int?>(day),
+      'amountCents': serializer.toJson<int>(amountCents),
+      'paidWithCardId': serializer.toJson<int?>(paidWithCardId),
+      'isInvestmentMove': serializer.toJson<bool>(isInvestmentMove),
+      'validFrom': serializer.toJson<int?>(validFrom),
+      'validTo': serializer.toJson<int?>(validTo),
+    };
+  }
+
+  AnnualVersionRow copyWith({
+    int? id,
+    int? itemId,
+    FlowKind? kind,
+    String? name,
+    int? monthOfYear,
+    Value<int?> day = const Value.absent(),
+    int? amountCents,
+    Value<int?> paidWithCardId = const Value.absent(),
+    bool? isInvestmentMove,
+    Value<int?> validFrom = const Value.absent(),
+    Value<int?> validTo = const Value.absent(),
+  }) => AnnualVersionRow(
+    id: id ?? this.id,
+    itemId: itemId ?? this.itemId,
+    kind: kind ?? this.kind,
+    name: name ?? this.name,
+    monthOfYear: monthOfYear ?? this.monthOfYear,
+    day: day.present ? day.value : this.day,
+    amountCents: amountCents ?? this.amountCents,
+    paidWithCardId: paidWithCardId.present
+        ? paidWithCardId.value
+        : this.paidWithCardId,
+    isInvestmentMove: isInvestmentMove ?? this.isInvestmentMove,
+    validFrom: validFrom.present ? validFrom.value : this.validFrom,
+    validTo: validTo.present ? validTo.value : this.validTo,
+  );
+  AnnualVersionRow copyWithCompanion(AnnualVersionsCompanion data) {
+    return AnnualVersionRow(
+      id: data.id.present ? data.id.value : this.id,
+      itemId: data.itemId.present ? data.itemId.value : this.itemId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      name: data.name.present ? data.name.value : this.name,
+      monthOfYear: data.monthOfYear.present
+          ? data.monthOfYear.value
+          : this.monthOfYear,
+      day: data.day.present ? data.day.value : this.day,
+      amountCents: data.amountCents.present
+          ? data.amountCents.value
+          : this.amountCents,
+      paidWithCardId: data.paidWithCardId.present
+          ? data.paidWithCardId.value
+          : this.paidWithCardId,
+      isInvestmentMove: data.isInvestmentMove.present
+          ? data.isInvestmentMove.value
+          : this.isInvestmentMove,
+      validFrom: data.validFrom.present ? data.validFrom.value : this.validFrom,
+      validTo: data.validTo.present ? data.validTo.value : this.validTo,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AnnualVersionRow(')
+          ..write('id: $id, ')
+          ..write('itemId: $itemId, ')
+          ..write('kind: $kind, ')
+          ..write('name: $name, ')
+          ..write('monthOfYear: $monthOfYear, ')
+          ..write('day: $day, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('paidWithCardId: $paidWithCardId, ')
+          ..write('isInvestmentMove: $isInvestmentMove, ')
+          ..write('validFrom: $validFrom, ')
+          ..write('validTo: $validTo')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    itemId,
+    kind,
+    name,
+    monthOfYear,
+    day,
+    amountCents,
+    paidWithCardId,
+    isInvestmentMove,
+    validFrom,
+    validTo,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AnnualVersionRow &&
+          other.id == this.id &&
+          other.itemId == this.itemId &&
+          other.kind == this.kind &&
+          other.name == this.name &&
+          other.monthOfYear == this.monthOfYear &&
+          other.day == this.day &&
+          other.amountCents == this.amountCents &&
+          other.paidWithCardId == this.paidWithCardId &&
+          other.isInvestmentMove == this.isInvestmentMove &&
+          other.validFrom == this.validFrom &&
+          other.validTo == this.validTo);
+}
+
+class AnnualVersionsCompanion extends UpdateCompanion<AnnualVersionRow> {
+  final Value<int> id;
+  final Value<int> itemId;
+  final Value<FlowKind> kind;
+  final Value<String> name;
+  final Value<int> monthOfYear;
+  final Value<int?> day;
+  final Value<int> amountCents;
+  final Value<int?> paidWithCardId;
+  final Value<bool> isInvestmentMove;
+  final Value<int?> validFrom;
+  final Value<int?> validTo;
+  const AnnualVersionsCompanion({
+    this.id = const Value.absent(),
+    this.itemId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.name = const Value.absent(),
+    this.monthOfYear = const Value.absent(),
+    this.day = const Value.absent(),
+    this.amountCents = const Value.absent(),
+    this.paidWithCardId = const Value.absent(),
+    this.isInvestmentMove = const Value.absent(),
+    this.validFrom = const Value.absent(),
+    this.validTo = const Value.absent(),
+  });
+  AnnualVersionsCompanion.insert({
+    this.id = const Value.absent(),
+    required int itemId,
+    required FlowKind kind,
+    required String name,
+    required int monthOfYear,
+    this.day = const Value.absent(),
+    required int amountCents,
+    this.paidWithCardId = const Value.absent(),
+    this.isInvestmentMove = const Value.absent(),
+    this.validFrom = const Value.absent(),
+    this.validTo = const Value.absent(),
+  }) : itemId = Value(itemId),
+       kind = Value(kind),
+       name = Value(name),
+       monthOfYear = Value(monthOfYear),
+       amountCents = Value(amountCents);
+  static Insertable<AnnualVersionRow> custom({
+    Expression<int>? id,
+    Expression<int>? itemId,
+    Expression<String>? kind,
+    Expression<String>? name,
+    Expression<int>? monthOfYear,
+    Expression<int>? day,
+    Expression<int>? amountCents,
+    Expression<int>? paidWithCardId,
+    Expression<bool>? isInvestmentMove,
+    Expression<int>? validFrom,
+    Expression<int>? validTo,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (itemId != null) 'item_id': itemId,
+      if (kind != null) 'kind': kind,
+      if (name != null) 'name': name,
+      if (monthOfYear != null) 'month_of_year': monthOfYear,
+      if (day != null) 'day': day,
+      if (amountCents != null) 'amount_cents': amountCents,
+      if (paidWithCardId != null) 'paid_with_card_id': paidWithCardId,
+      if (isInvestmentMove != null) 'is_investment_move': isInvestmentMove,
+      if (validFrom != null) 'valid_from': validFrom,
+      if (validTo != null) 'valid_to': validTo,
+    });
+  }
+
+  AnnualVersionsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? itemId,
+    Value<FlowKind>? kind,
+    Value<String>? name,
+    Value<int>? monthOfYear,
+    Value<int?>? day,
+    Value<int>? amountCents,
+    Value<int?>? paidWithCardId,
+    Value<bool>? isInvestmentMove,
+    Value<int?>? validFrom,
+    Value<int?>? validTo,
+  }) {
+    return AnnualVersionsCompanion(
+      id: id ?? this.id,
+      itemId: itemId ?? this.itemId,
+      kind: kind ?? this.kind,
+      name: name ?? this.name,
+      monthOfYear: monthOfYear ?? this.monthOfYear,
+      day: day ?? this.day,
+      amountCents: amountCents ?? this.amountCents,
+      paidWithCardId: paidWithCardId ?? this.paidWithCardId,
+      isInvestmentMove: isInvestmentMove ?? this.isInvestmentMove,
+      validFrom: validFrom ?? this.validFrom,
+      validTo: validTo ?? this.validTo,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (itemId.present) {
+      map['item_id'] = Variable<int>(itemId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $AnnualVersionsTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (monthOfYear.present) {
+      map['month_of_year'] = Variable<int>(monthOfYear.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<int>(day.value);
+    }
+    if (amountCents.present) {
+      map['amount_cents'] = Variable<int>(amountCents.value);
+    }
+    if (paidWithCardId.present) {
+      map['paid_with_card_id'] = Variable<int>(paidWithCardId.value);
+    }
+    if (isInvestmentMove.present) {
+      map['is_investment_move'] = Variable<bool>(isInvestmentMove.value);
+    }
+    if (validFrom.present) {
+      map['valid_from'] = Variable<int>(validFrom.value);
+    }
+    if (validTo.present) {
+      map['valid_to'] = Variable<int>(validTo.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AnnualVersionsCompanion(')
+          ..write('id: $id, ')
+          ..write('itemId: $itemId, ')
+          ..write('kind: $kind, ')
+          ..write('name: $name, ')
+          ..write('monthOfYear: $monthOfYear, ')
+          ..write('day: $day, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('paidWithCardId: $paidWithCardId, ')
+          ..write('isInvestmentMove: $isInvestmentMove, ')
+          ..write('validFrom: $validFrom, ')
+          ..write('validTo: $validTo')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $CardsTable extends Cards with TableInfo<$CardsTable, CardRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -1752,6 +2994,517 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
   }
 }
 
+class $CardVersionsTable extends CardVersions
+    with TableInfo<$CardVersionsTable, CardVersionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CardVersionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _cardIdMeta = const VerificationMeta('cardId');
+  @override
+  late final GeneratedColumn<int> cardId = GeneratedColumn<int>(
+    'card_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES cards (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _nicknameMeta = const VerificationMeta(
+    'nickname',
+  );
+  @override
+  late final GeneratedColumn<String> nickname = GeneratedColumn<String>(
+    'nickname',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lastDigitsMeta = const VerificationMeta(
+    'lastDigits',
+  );
+  @override
+  late final GeneratedColumn<String> lastDigits = GeneratedColumn<String>(
+    'last_digits',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 4),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _goalCentsMeta = const VerificationMeta(
+    'goalCents',
+  );
+  @override
+  late final GeneratedColumn<int> goalCents = GeneratedColumn<int>(
+    'goal_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _paymentDayMeta = const VerificationMeta(
+    'paymentDay',
+  );
+  @override
+  late final GeneratedColumn<int> paymentDay = GeneratedColumn<int>(
+    'payment_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _validFromMeta = const VerificationMeta(
+    'validFrom',
+  );
+  @override
+  late final GeneratedColumn<int> validFrom = GeneratedColumn<int>(
+    'valid_from',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _validToMeta = const VerificationMeta(
+    'validTo',
+  );
+  @override
+  late final GeneratedColumn<int> validTo = GeneratedColumn<int>(
+    'valid_to',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    cardId,
+    nickname,
+    lastDigits,
+    goalCents,
+    paymentDay,
+    validFrom,
+    validTo,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'card_versions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CardVersionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('card_id')) {
+      context.handle(
+        _cardIdMeta,
+        cardId.isAcceptableOrUnknown(data['card_id']!, _cardIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cardIdMeta);
+    }
+    if (data.containsKey('nickname')) {
+      context.handle(
+        _nicknameMeta,
+        nickname.isAcceptableOrUnknown(data['nickname']!, _nicknameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nicknameMeta);
+    }
+    if (data.containsKey('last_digits')) {
+      context.handle(
+        _lastDigitsMeta,
+        lastDigits.isAcceptableOrUnknown(data['last_digits']!, _lastDigitsMeta),
+      );
+    }
+    if (data.containsKey('goal_cents')) {
+      context.handle(
+        _goalCentsMeta,
+        goalCents.isAcceptableOrUnknown(data['goal_cents']!, _goalCentsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_goalCentsMeta);
+    }
+    if (data.containsKey('payment_day')) {
+      context.handle(
+        _paymentDayMeta,
+        paymentDay.isAcceptableOrUnknown(data['payment_day']!, _paymentDayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_paymentDayMeta);
+    }
+    if (data.containsKey('valid_from')) {
+      context.handle(
+        _validFromMeta,
+        validFrom.isAcceptableOrUnknown(data['valid_from']!, _validFromMeta),
+      );
+    }
+    if (data.containsKey('valid_to')) {
+      context.handle(
+        _validToMeta,
+        validTo.isAcceptableOrUnknown(data['valid_to']!, _validToMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CardVersionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CardVersionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      cardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}card_id'],
+      )!,
+      nickname: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nickname'],
+      )!,
+      lastDigits: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_digits'],
+      ),
+      goalCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}goal_cents'],
+      )!,
+      paymentDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}payment_day'],
+      )!,
+      validFrom: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valid_from'],
+      ),
+      validTo: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valid_to'],
+      ),
+    );
+  }
+
+  @override
+  $CardVersionsTable createAlias(String alias) {
+    return $CardVersionsTable(attachedDatabase, alias);
+  }
+}
+
+class CardVersionRow extends DataClass implements Insertable<CardVersionRow> {
+  final int id;
+  final int cardId;
+  final String nickname;
+  final String? lastDigits;
+  final int goalCents;
+  final int paymentDay;
+  final int? validFrom;
+  final int? validTo;
+  const CardVersionRow({
+    required this.id,
+    required this.cardId,
+    required this.nickname,
+    this.lastDigits,
+    required this.goalCents,
+    required this.paymentDay,
+    this.validFrom,
+    this.validTo,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['card_id'] = Variable<int>(cardId);
+    map['nickname'] = Variable<String>(nickname);
+    if (!nullToAbsent || lastDigits != null) {
+      map['last_digits'] = Variable<String>(lastDigits);
+    }
+    map['goal_cents'] = Variable<int>(goalCents);
+    map['payment_day'] = Variable<int>(paymentDay);
+    if (!nullToAbsent || validFrom != null) {
+      map['valid_from'] = Variable<int>(validFrom);
+    }
+    if (!nullToAbsent || validTo != null) {
+      map['valid_to'] = Variable<int>(validTo);
+    }
+    return map;
+  }
+
+  CardVersionsCompanion toCompanion(bool nullToAbsent) {
+    return CardVersionsCompanion(
+      id: Value(id),
+      cardId: Value(cardId),
+      nickname: Value(nickname),
+      lastDigits: lastDigits == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastDigits),
+      goalCents: Value(goalCents),
+      paymentDay: Value(paymentDay),
+      validFrom: validFrom == null && nullToAbsent
+          ? const Value.absent()
+          : Value(validFrom),
+      validTo: validTo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(validTo),
+    );
+  }
+
+  factory CardVersionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CardVersionRow(
+      id: serializer.fromJson<int>(json['id']),
+      cardId: serializer.fromJson<int>(json['cardId']),
+      nickname: serializer.fromJson<String>(json['nickname']),
+      lastDigits: serializer.fromJson<String?>(json['lastDigits']),
+      goalCents: serializer.fromJson<int>(json['goalCents']),
+      paymentDay: serializer.fromJson<int>(json['paymentDay']),
+      validFrom: serializer.fromJson<int?>(json['validFrom']),
+      validTo: serializer.fromJson<int?>(json['validTo']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'cardId': serializer.toJson<int>(cardId),
+      'nickname': serializer.toJson<String>(nickname),
+      'lastDigits': serializer.toJson<String?>(lastDigits),
+      'goalCents': serializer.toJson<int>(goalCents),
+      'paymentDay': serializer.toJson<int>(paymentDay),
+      'validFrom': serializer.toJson<int?>(validFrom),
+      'validTo': serializer.toJson<int?>(validTo),
+    };
+  }
+
+  CardVersionRow copyWith({
+    int? id,
+    int? cardId,
+    String? nickname,
+    Value<String?> lastDigits = const Value.absent(),
+    int? goalCents,
+    int? paymentDay,
+    Value<int?> validFrom = const Value.absent(),
+    Value<int?> validTo = const Value.absent(),
+  }) => CardVersionRow(
+    id: id ?? this.id,
+    cardId: cardId ?? this.cardId,
+    nickname: nickname ?? this.nickname,
+    lastDigits: lastDigits.present ? lastDigits.value : this.lastDigits,
+    goalCents: goalCents ?? this.goalCents,
+    paymentDay: paymentDay ?? this.paymentDay,
+    validFrom: validFrom.present ? validFrom.value : this.validFrom,
+    validTo: validTo.present ? validTo.value : this.validTo,
+  );
+  CardVersionRow copyWithCompanion(CardVersionsCompanion data) {
+    return CardVersionRow(
+      id: data.id.present ? data.id.value : this.id,
+      cardId: data.cardId.present ? data.cardId.value : this.cardId,
+      nickname: data.nickname.present ? data.nickname.value : this.nickname,
+      lastDigits: data.lastDigits.present
+          ? data.lastDigits.value
+          : this.lastDigits,
+      goalCents: data.goalCents.present ? data.goalCents.value : this.goalCents,
+      paymentDay: data.paymentDay.present
+          ? data.paymentDay.value
+          : this.paymentDay,
+      validFrom: data.validFrom.present ? data.validFrom.value : this.validFrom,
+      validTo: data.validTo.present ? data.validTo.value : this.validTo,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CardVersionRow(')
+          ..write('id: $id, ')
+          ..write('cardId: $cardId, ')
+          ..write('nickname: $nickname, ')
+          ..write('lastDigits: $lastDigits, ')
+          ..write('goalCents: $goalCents, ')
+          ..write('paymentDay: $paymentDay, ')
+          ..write('validFrom: $validFrom, ')
+          ..write('validTo: $validTo')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    cardId,
+    nickname,
+    lastDigits,
+    goalCents,
+    paymentDay,
+    validFrom,
+    validTo,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CardVersionRow &&
+          other.id == this.id &&
+          other.cardId == this.cardId &&
+          other.nickname == this.nickname &&
+          other.lastDigits == this.lastDigits &&
+          other.goalCents == this.goalCents &&
+          other.paymentDay == this.paymentDay &&
+          other.validFrom == this.validFrom &&
+          other.validTo == this.validTo);
+}
+
+class CardVersionsCompanion extends UpdateCompanion<CardVersionRow> {
+  final Value<int> id;
+  final Value<int> cardId;
+  final Value<String> nickname;
+  final Value<String?> lastDigits;
+  final Value<int> goalCents;
+  final Value<int> paymentDay;
+  final Value<int?> validFrom;
+  final Value<int?> validTo;
+  const CardVersionsCompanion({
+    this.id = const Value.absent(),
+    this.cardId = const Value.absent(),
+    this.nickname = const Value.absent(),
+    this.lastDigits = const Value.absent(),
+    this.goalCents = const Value.absent(),
+    this.paymentDay = const Value.absent(),
+    this.validFrom = const Value.absent(),
+    this.validTo = const Value.absent(),
+  });
+  CardVersionsCompanion.insert({
+    this.id = const Value.absent(),
+    required int cardId,
+    required String nickname,
+    this.lastDigits = const Value.absent(),
+    required int goalCents,
+    required int paymentDay,
+    this.validFrom = const Value.absent(),
+    this.validTo = const Value.absent(),
+  }) : cardId = Value(cardId),
+       nickname = Value(nickname),
+       goalCents = Value(goalCents),
+       paymentDay = Value(paymentDay);
+  static Insertable<CardVersionRow> custom({
+    Expression<int>? id,
+    Expression<int>? cardId,
+    Expression<String>? nickname,
+    Expression<String>? lastDigits,
+    Expression<int>? goalCents,
+    Expression<int>? paymentDay,
+    Expression<int>? validFrom,
+    Expression<int>? validTo,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (cardId != null) 'card_id': cardId,
+      if (nickname != null) 'nickname': nickname,
+      if (lastDigits != null) 'last_digits': lastDigits,
+      if (goalCents != null) 'goal_cents': goalCents,
+      if (paymentDay != null) 'payment_day': paymentDay,
+      if (validFrom != null) 'valid_from': validFrom,
+      if (validTo != null) 'valid_to': validTo,
+    });
+  }
+
+  CardVersionsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? cardId,
+    Value<String>? nickname,
+    Value<String?>? lastDigits,
+    Value<int>? goalCents,
+    Value<int>? paymentDay,
+    Value<int?>? validFrom,
+    Value<int?>? validTo,
+  }) {
+    return CardVersionsCompanion(
+      id: id ?? this.id,
+      cardId: cardId ?? this.cardId,
+      nickname: nickname ?? this.nickname,
+      lastDigits: lastDigits ?? this.lastDigits,
+      goalCents: goalCents ?? this.goalCents,
+      paymentDay: paymentDay ?? this.paymentDay,
+      validFrom: validFrom ?? this.validFrom,
+      validTo: validTo ?? this.validTo,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (cardId.present) {
+      map['card_id'] = Variable<int>(cardId.value);
+    }
+    if (nickname.present) {
+      map['nickname'] = Variable<String>(nickname.value);
+    }
+    if (lastDigits.present) {
+      map['last_digits'] = Variable<String>(lastDigits.value);
+    }
+    if (goalCents.present) {
+      map['goal_cents'] = Variable<int>(goalCents.value);
+    }
+    if (paymentDay.present) {
+      map['payment_day'] = Variable<int>(paymentDay.value);
+    }
+    if (validFrom.present) {
+      map['valid_from'] = Variable<int>(validFrom.value);
+    }
+    if (validTo.present) {
+      map['valid_to'] = Variable<int>(validTo.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CardVersionsCompanion(')
+          ..write('id: $id, ')
+          ..write('cardId: $cardId, ')
+          ..write('nickname: $nickname, ')
+          ..write('lastDigits: $lastDigits, ')
+          ..write('goalCents: $goalCents, ')
+          ..write('paymentDay: $paymentDay, ')
+          ..write('validFrom: $validFrom, ')
+          ..write('validTo: $validTo')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $MonthsTable extends Months with TableInfo<$MonthsTable, MonthRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -2169,6 +3922,17 @@ class $MonthEntriesTable extends MonthEntries
       'REFERENCES months (month_key)',
     ),
   );
+  static const VerificationMeta _referenceMonthKeyMeta = const VerificationMeta(
+    'referenceMonthKey',
+  );
+  @override
+  late final GeneratedColumn<int> referenceMonthKey = GeneratedColumn<int>(
+    'reference_month_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
   @override
   late final GeneratedColumnWithTypeConverter<EntryKind, String> kind =
       GeneratedColumn<String>(
@@ -2319,6 +4083,7 @@ class $MonthEntriesTable extends MonthEntries
   List<GeneratedColumn> get $columns => [
     id,
     monthKey,
+    referenceMonthKey,
     kind,
     source,
     sourceId,
@@ -2356,6 +4121,17 @@ class $MonthEntriesTable extends MonthEntries
       );
     } else if (isInserting) {
       context.missing(_monthKeyMeta);
+    }
+    if (data.containsKey('reference_month_key')) {
+      context.handle(
+        _referenceMonthKeyMeta,
+        referenceMonthKey.isAcceptableOrUnknown(
+          data['reference_month_key']!,
+          _referenceMonthKeyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_referenceMonthKeyMeta);
     }
     if (data.containsKey('source_id')) {
       context.handle(
@@ -2460,6 +4236,10 @@ class $MonthEntriesTable extends MonthEntries
         DriftSqlType.int,
         data['${effectivePrefix}month_key'],
       )!,
+      referenceMonthKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reference_month_key'],
+      )!,
       kind: $MonthEntriesTable.$converterkind.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -2541,6 +4321,9 @@ class $MonthEntriesTable extends MonthEntries
 class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
   final int id;
   final int monthKey;
+
+  /// Mês de origem do item (igual a `monthKey` quando não foi movido).
+  final int referenceMonthKey;
   final EntryKind kind;
   final EntrySource source;
 
@@ -2560,6 +4343,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
   const MonthEntryRow({
     required this.id,
     required this.monthKey,
+    required this.referenceMonthKey,
     required this.kind,
     required this.source,
     this.sourceId,
@@ -2580,6 +4364,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['month_key'] = Variable<int>(monthKey);
+    map['reference_month_key'] = Variable<int>(referenceMonthKey);
     {
       map['kind'] = Variable<String>(
         $MonthEntriesTable.$converterkind.toSql(kind),
@@ -2625,6 +4410,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
     return MonthEntriesCompanion(
       id: Value(id),
       monthKey: Value(monthKey),
+      referenceMonthKey: Value(referenceMonthKey),
       kind: Value(kind),
       source: Value(source),
       sourceId: sourceId == null && nullToAbsent
@@ -2658,6 +4444,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
     return MonthEntryRow(
       id: serializer.fromJson<int>(json['id']),
       monthKey: serializer.fromJson<int>(json['monthKey']),
+      referenceMonthKey: serializer.fromJson<int>(json['referenceMonthKey']),
       kind: $MonthEntriesTable.$converterkind.fromJson(
         serializer.fromJson<String>(json['kind']),
       ),
@@ -2686,6 +4473,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'monthKey': serializer.toJson<int>(monthKey),
+      'referenceMonthKey': serializer.toJson<int>(referenceMonthKey),
       'kind': serializer.toJson<String>(
         $MonthEntriesTable.$converterkind.toJson(kind),
       ),
@@ -2712,6 +4500,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
   MonthEntryRow copyWith({
     int? id,
     int? monthKey,
+    int? referenceMonthKey,
     EntryKind? kind,
     EntrySource? source,
     Value<int?> sourceId = const Value.absent(),
@@ -2729,6 +4518,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
   }) => MonthEntryRow(
     id: id ?? this.id,
     monthKey: monthKey ?? this.monthKey,
+    referenceMonthKey: referenceMonthKey ?? this.referenceMonthKey,
     kind: kind ?? this.kind,
     source: source ?? this.source,
     sourceId: sourceId.present ? sourceId.value : this.sourceId,
@@ -2750,6 +4540,9 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
     return MonthEntryRow(
       id: data.id.present ? data.id.value : this.id,
       monthKey: data.monthKey.present ? data.monthKey.value : this.monthKey,
+      referenceMonthKey: data.referenceMonthKey.present
+          ? data.referenceMonthKey.value
+          : this.referenceMonthKey,
       kind: data.kind.present ? data.kind.value : this.kind,
       source: data.source.present ? data.source.value : this.source,
       sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
@@ -2780,6 +4573,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
     return (StringBuffer('MonthEntryRow(')
           ..write('id: $id, ')
           ..write('monthKey: $monthKey, ')
+          ..write('referenceMonthKey: $referenceMonthKey, ')
           ..write('kind: $kind, ')
           ..write('source: $source, ')
           ..write('sourceId: $sourceId, ')
@@ -2802,6 +4596,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
   int get hashCode => Object.hash(
     id,
     monthKey,
+    referenceMonthKey,
     kind,
     source,
     sourceId,
@@ -2823,6 +4618,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
       (other is MonthEntryRow &&
           other.id == this.id &&
           other.monthKey == this.monthKey &&
+          other.referenceMonthKey == this.referenceMonthKey &&
           other.kind == this.kind &&
           other.source == this.source &&
           other.sourceId == this.sourceId &&
@@ -2842,6 +4638,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
 class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
   final Value<int> id;
   final Value<int> monthKey;
+  final Value<int> referenceMonthKey;
   final Value<EntryKind> kind;
   final Value<EntrySource> source;
   final Value<int?> sourceId;
@@ -2859,6 +4656,7 @@ class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
   const MonthEntriesCompanion({
     this.id = const Value.absent(),
     this.monthKey = const Value.absent(),
+    this.referenceMonthKey = const Value.absent(),
     this.kind = const Value.absent(),
     this.source = const Value.absent(),
     this.sourceId = const Value.absent(),
@@ -2877,6 +4675,7 @@ class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
   MonthEntriesCompanion.insert({
     this.id = const Value.absent(),
     required int monthKey,
+    required int referenceMonthKey,
     required EntryKind kind,
     required EntrySource source,
     this.sourceId = const Value.absent(),
@@ -2892,6 +4691,7 @@ class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
     this.note = const Value.absent(),
     required DateTime updatedAt,
   }) : monthKey = Value(monthKey),
+       referenceMonthKey = Value(referenceMonthKey),
        kind = Value(kind),
        source = Value(source),
        name = Value(name),
@@ -2902,6 +4702,7 @@ class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
   static Insertable<MonthEntryRow> custom({
     Expression<int>? id,
     Expression<int>? monthKey,
+    Expression<int>? referenceMonthKey,
     Expression<String>? kind,
     Expression<String>? source,
     Expression<int>? sourceId,
@@ -2920,6 +4721,7 @@ class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (monthKey != null) 'month_key': monthKey,
+      if (referenceMonthKey != null) 'reference_month_key': referenceMonthKey,
       if (kind != null) 'kind': kind,
       if (source != null) 'source': source,
       if (sourceId != null) 'source_id': sourceId,
@@ -2940,6 +4742,7 @@ class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
   MonthEntriesCompanion copyWith({
     Value<int>? id,
     Value<int>? monthKey,
+    Value<int>? referenceMonthKey,
     Value<EntryKind>? kind,
     Value<EntrySource>? source,
     Value<int?>? sourceId,
@@ -2958,6 +4761,7 @@ class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
     return MonthEntriesCompanion(
       id: id ?? this.id,
       monthKey: monthKey ?? this.monthKey,
+      referenceMonthKey: referenceMonthKey ?? this.referenceMonthKey,
       kind: kind ?? this.kind,
       source: source ?? this.source,
       sourceId: sourceId ?? this.sourceId,
@@ -2983,6 +4787,9 @@ class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
     }
     if (monthKey.present) {
       map['month_key'] = Variable<int>(monthKey.value);
+    }
+    if (referenceMonthKey.present) {
+      map['reference_month_key'] = Variable<int>(referenceMonthKey.value);
     }
     if (kind.present) {
       map['kind'] = Variable<String>(
@@ -3040,6 +4847,7 @@ class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
     return (StringBuffer('MonthEntriesCompanion(')
           ..write('id: $id, ')
           ..write('monthKey: $monthKey, ')
+          ..write('referenceMonthKey: $referenceMonthKey, ')
           ..write('kind: $kind, ')
           ..write('source: $source, ')
           ..write('sourceId: $sourceId, ')
@@ -3619,8 +5427,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $RecurringItemsTable recurringItems = $RecurringItemsTable(this);
+  late final $RecurringVersionsTable recurringVersions =
+      $RecurringVersionsTable(this);
   late final $AnnualItemsTable annualItems = $AnnualItemsTable(this);
+  late final $AnnualVersionsTable annualVersions = $AnnualVersionsTable(this);
   late final $CardsTable cards = $CardsTable(this);
+  late final $CardVersionsTable cardVersions = $CardVersionsTable(this);
   late final $MonthsTable months = $MonthsTable(this);
   late final $MonthEntriesTable monthEntries = $MonthEntriesTable(this);
   late final $InvestmentMovesTable investmentMoves = $InvestmentMovesTable(
@@ -3631,7 +5443,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final Index monthEntriesOrigin = Index(
     'month_entries_origin',
-    'CREATE UNIQUE INDEX month_entries_origin ON month_entries (month_key, source, source_id)',
+    'CREATE UNIQUE INDEX month_entries_origin ON month_entries (source, source_id, reference_month_key)',
+  );
+  late final Index monthEntriesMonth = Index(
+    'month_entries_month',
+    'CREATE INDEX month_entries_month ON month_entries (month_key)',
   );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -3639,14 +5455,42 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     recurringItems,
+    recurringVersions,
     annualItems,
+    annualVersions,
     cards,
+    cardVersions,
     months,
     monthEntries,
     investmentMoves,
     settingsEntries,
     monthEntriesOrigin,
+    monthEntriesMonth,
   ];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'recurring_items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('recurring_versions', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'annual_items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('annual_versions', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'cards',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('card_versions', kind: UpdateKind.delete)],
+    ),
+  ]);
 }
 
 typedef $$RecurringItemsTableCreateCompanionBuilder =
@@ -3675,6 +5519,37 @@ typedef $$RecurringItemsTableUpdateCompanionBuilder =
       Value<int?> validTo,
       Value<int> sortOrder,
     });
+
+final class $$RecurringItemsTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $RecurringItemsTable, RecurringItemRow> {
+  $$RecurringItemsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$RecurringVersionsTable, List<RecurringVersionRow>>
+  _recurringVersionsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.recurringVersions,
+        aliasName: 'recurring_items__id__recurring_versions__item_id',
+      );
+
+  $$RecurringVersionsTableProcessedTableManager get recurringVersionsRefs {
+    final manager = $$RecurringVersionsTableTableManager(
+      $_db,
+      $_db.recurringVersions,
+    ).filter((f) => f.itemId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _recurringVersionsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
 
 class $$RecurringItemsTableFilterComposer
     extends Composer<_$AppDatabase, $RecurringItemsTable> {
@@ -3735,6 +5610,31 @@ class $$RecurringItemsTableFilterComposer
     column: $table.sortOrder,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> recurringVersionsRefs(
+    Expression<bool> Function($$RecurringVersionsTableFilterComposer f) f,
+  ) {
+    final $$RecurringVersionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurringVersions,
+      getReferencedColumn: (t) => t.itemId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringVersionsTableFilterComposer(
+            $db: $db,
+            $table: $db.recurringVersions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$RecurringItemsTableOrderingComposer
@@ -3841,6 +5741,32 @@ class $$RecurringItemsTableAnnotationComposer
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  Expression<T> recurringVersionsRefs<T extends Object>(
+    Expression<T> Function($$RecurringVersionsTableAnnotationComposer a) f,
+  ) {
+    final $$RecurringVersionsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.recurringVersions,
+          getReferencedColumn: (t) => t.itemId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$RecurringVersionsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.recurringVersions,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$RecurringItemsTableTableManager
@@ -3854,16 +5780,9 @@ class $$RecurringItemsTableTableManager
           $$RecurringItemsTableAnnotationComposer,
           $$RecurringItemsTableCreateCompanionBuilder,
           $$RecurringItemsTableUpdateCompanionBuilder,
-          (
-            RecurringItemRow,
-            BaseReferences<
-              _$AppDatabase,
-              $RecurringItemsTable,
-              RecurringItemRow
-            >,
-          ),
+          (RecurringItemRow, $$RecurringItemsTableReferences),
           RecurringItemRow,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool recurringVersionsRefs})
         > {
   $$RecurringItemsTableTableManager(
     _$AppDatabase db,
@@ -3927,9 +5846,45 @@ class $$RecurringItemsTableTableManager
                 sortOrder: sortOrder,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$RecurringItemsTableReferences(db, table, e),
+                ),
+              )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({recurringVersionsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (recurringVersionsRefs) db.recurringVersions,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (recurringVersionsRefs)
+                    await $_getPrefetchedData<
+                      RecurringItemRow,
+                      $RecurringItemsTable,
+                      RecurringVersionRow
+                    >(
+                      currentTable: table,
+                      referencedTable: $$RecurringItemsTableReferences
+                          ._recurringVersionsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$RecurringItemsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).recurringVersionsRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.itemId == item.id),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -3944,12 +5899,419 @@ typedef $$RecurringItemsTableProcessedTableManager =
       $$RecurringItemsTableAnnotationComposer,
       $$RecurringItemsTableCreateCompanionBuilder,
       $$RecurringItemsTableUpdateCompanionBuilder,
-      (
-        RecurringItemRow,
-        BaseReferences<_$AppDatabase, $RecurringItemsTable, RecurringItemRow>,
-      ),
+      (RecurringItemRow, $$RecurringItemsTableReferences),
       RecurringItemRow,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool recurringVersionsRefs})
+    >;
+typedef $$RecurringVersionsTableCreateCompanionBuilder =
+    RecurringVersionsCompanion Function({
+      Value<int> id,
+      required int itemId,
+      required String name,
+      required int amountCents,
+      Value<int?> day,
+      Value<int?> paidWithCardId,
+      Value<bool> isInvestmentMove,
+      Value<int?> validFrom,
+      Value<int?> validTo,
+    });
+typedef $$RecurringVersionsTableUpdateCompanionBuilder =
+    RecurringVersionsCompanion Function({
+      Value<int> id,
+      Value<int> itemId,
+      Value<String> name,
+      Value<int> amountCents,
+      Value<int?> day,
+      Value<int?> paidWithCardId,
+      Value<bool> isInvestmentMove,
+      Value<int?> validFrom,
+      Value<int?> validTo,
+    });
+
+final class $$RecurringVersionsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $RecurringVersionsTable,
+          RecurringVersionRow
+        > {
+  $$RecurringVersionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $RecurringItemsTable _itemIdTable(_$AppDatabase db) => db
+      .recurringItems
+      .createAlias('recurring_versions__item_id__recurring_items__id');
+
+  $$RecurringItemsTableProcessedTableManager get itemId {
+    final $_column = $_itemColumn<int>('item_id')!;
+
+    final manager = $$RecurringItemsTableTableManager(
+      $_db,
+      $_db.recurringItems,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_itemIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$RecurringVersionsTableFilterComposer
+    extends Composer<_$AppDatabase, $RecurringVersionsTable> {
+  $$RecurringVersionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get paidWithCardId => $composableBuilder(
+    column: $table.paidWithCardId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isInvestmentMove => $composableBuilder(
+    column: $table.isInvestmentMove,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get validFrom => $composableBuilder(
+    column: $table.validFrom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get validTo => $composableBuilder(
+    column: $table.validTo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$RecurringItemsTableFilterComposer get itemId {
+    final $$RecurringItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.itemId,
+      referencedTable: $db.recurringItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.recurringItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RecurringVersionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $RecurringVersionsTable> {
+  $$RecurringVersionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get paidWithCardId => $composableBuilder(
+    column: $table.paidWithCardId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isInvestmentMove => $composableBuilder(
+    column: $table.isInvestmentMove,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get validFrom => $composableBuilder(
+    column: $table.validFrom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get validTo => $composableBuilder(
+    column: $table.validTo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$RecurringItemsTableOrderingComposer get itemId {
+    final $$RecurringItemsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.itemId,
+      referencedTable: $db.recurringItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.recurringItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RecurringVersionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RecurringVersionsTable> {
+  $$RecurringVersionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get paidWithCardId => $composableBuilder(
+    column: $table.paidWithCardId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isInvestmentMove => $composableBuilder(
+    column: $table.isInvestmentMove,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get validFrom =>
+      $composableBuilder(column: $table.validFrom, builder: (column) => column);
+
+  GeneratedColumn<int> get validTo =>
+      $composableBuilder(column: $table.validTo, builder: (column) => column);
+
+  $$RecurringItemsTableAnnotationComposer get itemId {
+    final $$RecurringItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.itemId,
+      referencedTable: $db.recurringItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recurringItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RecurringVersionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RecurringVersionsTable,
+          RecurringVersionRow,
+          $$RecurringVersionsTableFilterComposer,
+          $$RecurringVersionsTableOrderingComposer,
+          $$RecurringVersionsTableAnnotationComposer,
+          $$RecurringVersionsTableCreateCompanionBuilder,
+          $$RecurringVersionsTableUpdateCompanionBuilder,
+          (RecurringVersionRow, $$RecurringVersionsTableReferences),
+          RecurringVersionRow,
+          PrefetchHooks Function({bool itemId})
+        > {
+  $$RecurringVersionsTableTableManager(
+    _$AppDatabase db,
+    $RecurringVersionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RecurringVersionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RecurringVersionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RecurringVersionsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> itemId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> amountCents = const Value.absent(),
+                Value<int?> day = const Value.absent(),
+                Value<int?> paidWithCardId = const Value.absent(),
+                Value<bool> isInvestmentMove = const Value.absent(),
+                Value<int?> validFrom = const Value.absent(),
+                Value<int?> validTo = const Value.absent(),
+              }) => RecurringVersionsCompanion(
+                id: id,
+                itemId: itemId,
+                name: name,
+                amountCents: amountCents,
+                day: day,
+                paidWithCardId: paidWithCardId,
+                isInvestmentMove: isInvestmentMove,
+                validFrom: validFrom,
+                validTo: validTo,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int itemId,
+                required String name,
+                required int amountCents,
+                Value<int?> day = const Value.absent(),
+                Value<int?> paidWithCardId = const Value.absent(),
+                Value<bool> isInvestmentMove = const Value.absent(),
+                Value<int?> validFrom = const Value.absent(),
+                Value<int?> validTo = const Value.absent(),
+              }) => RecurringVersionsCompanion.insert(
+                id: id,
+                itemId: itemId,
+                name: name,
+                amountCents: amountCents,
+                day: day,
+                paidWithCardId: paidWithCardId,
+                isInvestmentMove: isInvestmentMove,
+                validFrom: validFrom,
+                validTo: validTo,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$RecurringVersionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({itemId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (itemId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.itemId,
+                                referencedTable:
+                                    $$RecurringVersionsTableReferences
+                                        ._itemIdTable(db),
+                                referencedColumn:
+                                    $$RecurringVersionsTableReferences
+                                        ._itemIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$RecurringVersionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RecurringVersionsTable,
+      RecurringVersionRow,
+      $$RecurringVersionsTableFilterComposer,
+      $$RecurringVersionsTableOrderingComposer,
+      $$RecurringVersionsTableAnnotationComposer,
+      $$RecurringVersionsTableCreateCompanionBuilder,
+      $$RecurringVersionsTableUpdateCompanionBuilder,
+      (RecurringVersionRow, $$RecurringVersionsTableReferences),
+      RecurringVersionRow,
+      PrefetchHooks Function({bool itemId})
     >;
 typedef $$AnnualItemsTableCreateCompanionBuilder =
     AnnualItemsCompanion Function({
@@ -3977,6 +6339,29 @@ typedef $$AnnualItemsTableUpdateCompanionBuilder =
       Value<int?> validFrom,
       Value<int?> validTo,
     });
+
+final class $$AnnualItemsTableReferences
+    extends BaseReferences<_$AppDatabase, $AnnualItemsTable, AnnualItemRow> {
+  $$AnnualItemsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$AnnualVersionsTable, List<AnnualVersionRow>>
+  _annualVersionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.annualVersions,
+    aliasName: 'annual_items__id__annual_versions__item_id',
+  );
+
+  $$AnnualVersionsTableProcessedTableManager get annualVersionsRefs {
+    final manager = $$AnnualVersionsTableTableManager(
+      $_db,
+      $_db.annualVersions,
+    ).filter((f) => f.itemId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_annualVersionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
 
 class $$AnnualItemsTableFilterComposer
     extends Composer<_$AppDatabase, $AnnualItemsTable> {
@@ -4037,6 +6422,31 @@ class $$AnnualItemsTableFilterComposer
     column: $table.validTo,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> annualVersionsRefs(
+    Expression<bool> Function($$AnnualVersionsTableFilterComposer f) f,
+  ) {
+    final $$AnnualVersionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.annualVersions,
+      getReferencedColumn: (t) => t.itemId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AnnualVersionsTableFilterComposer(
+            $db: $db,
+            $table: $db.annualVersions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$AnnualItemsTableOrderingComposer
@@ -4145,6 +6555,31 @@ class $$AnnualItemsTableAnnotationComposer
 
   GeneratedColumn<int> get validTo =>
       $composableBuilder(column: $table.validTo, builder: (column) => column);
+
+  Expression<T> annualVersionsRefs<T extends Object>(
+    Expression<T> Function($$AnnualVersionsTableAnnotationComposer a) f,
+  ) {
+    final $$AnnualVersionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.annualVersions,
+      getReferencedColumn: (t) => t.itemId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AnnualVersionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.annualVersions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$AnnualItemsTableTableManager
@@ -4158,12 +6593,9 @@ class $$AnnualItemsTableTableManager
           $$AnnualItemsTableAnnotationComposer,
           $$AnnualItemsTableCreateCompanionBuilder,
           $$AnnualItemsTableUpdateCompanionBuilder,
-          (
-            AnnualItemRow,
-            BaseReferences<_$AppDatabase, $AnnualItemsTable, AnnualItemRow>,
-          ),
+          (AnnualItemRow, $$AnnualItemsTableReferences),
           AnnualItemRow,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool annualVersionsRefs})
         > {
   $$AnnualItemsTableTableManager(_$AppDatabase db, $AnnualItemsTable table)
     : super(
@@ -4225,9 +6657,45 @@ class $$AnnualItemsTableTableManager
                 validTo: validTo,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$AnnualItemsTableReferences(db, table, e),
+                ),
+              )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({annualVersionsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (annualVersionsRefs) db.annualVersions,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (annualVersionsRefs)
+                    await $_getPrefetchedData<
+                      AnnualItemRow,
+                      $AnnualItemsTable,
+                      AnnualVersionRow
+                    >(
+                      currentTable: table,
+                      referencedTable: $$AnnualItemsTableReferences
+                          ._annualVersionsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$AnnualItemsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).annualVersionsRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.itemId == item.id),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -4242,12 +6710,451 @@ typedef $$AnnualItemsTableProcessedTableManager =
       $$AnnualItemsTableAnnotationComposer,
       $$AnnualItemsTableCreateCompanionBuilder,
       $$AnnualItemsTableUpdateCompanionBuilder,
-      (
-        AnnualItemRow,
-        BaseReferences<_$AppDatabase, $AnnualItemsTable, AnnualItemRow>,
-      ),
+      (AnnualItemRow, $$AnnualItemsTableReferences),
       AnnualItemRow,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool annualVersionsRefs})
+    >;
+typedef $$AnnualVersionsTableCreateCompanionBuilder =
+    AnnualVersionsCompanion Function({
+      Value<int> id,
+      required int itemId,
+      required FlowKind kind,
+      required String name,
+      required int monthOfYear,
+      Value<int?> day,
+      required int amountCents,
+      Value<int?> paidWithCardId,
+      Value<bool> isInvestmentMove,
+      Value<int?> validFrom,
+      Value<int?> validTo,
+    });
+typedef $$AnnualVersionsTableUpdateCompanionBuilder =
+    AnnualVersionsCompanion Function({
+      Value<int> id,
+      Value<int> itemId,
+      Value<FlowKind> kind,
+      Value<String> name,
+      Value<int> monthOfYear,
+      Value<int?> day,
+      Value<int> amountCents,
+      Value<int?> paidWithCardId,
+      Value<bool> isInvestmentMove,
+      Value<int?> validFrom,
+      Value<int?> validTo,
+    });
+
+final class $$AnnualVersionsTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $AnnualVersionsTable, AnnualVersionRow> {
+  $$AnnualVersionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $AnnualItemsTable _itemIdTable(_$AppDatabase db) =>
+      db.annualItems.createAlias('annual_versions__item_id__annual_items__id');
+
+  $$AnnualItemsTableProcessedTableManager get itemId {
+    final $_column = $_itemColumn<int>('item_id')!;
+
+    final manager = $$AnnualItemsTableTableManager(
+      $_db,
+      $_db.annualItems,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_itemIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$AnnualVersionsTableFilterComposer
+    extends Composer<_$AppDatabase, $AnnualVersionsTable> {
+  $$AnnualVersionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<FlowKind, FlowKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get monthOfYear => $composableBuilder(
+    column: $table.monthOfYear,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get paidWithCardId => $composableBuilder(
+    column: $table.paidWithCardId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isInvestmentMove => $composableBuilder(
+    column: $table.isInvestmentMove,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get validFrom => $composableBuilder(
+    column: $table.validFrom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get validTo => $composableBuilder(
+    column: $table.validTo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$AnnualItemsTableFilterComposer get itemId {
+    final $$AnnualItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.itemId,
+      referencedTable: $db.annualItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AnnualItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.annualItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AnnualVersionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AnnualVersionsTable> {
+  $$AnnualVersionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get monthOfYear => $composableBuilder(
+    column: $table.monthOfYear,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get paidWithCardId => $composableBuilder(
+    column: $table.paidWithCardId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isInvestmentMove => $composableBuilder(
+    column: $table.isInvestmentMove,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get validFrom => $composableBuilder(
+    column: $table.validFrom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get validTo => $composableBuilder(
+    column: $table.validTo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$AnnualItemsTableOrderingComposer get itemId {
+    final $$AnnualItemsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.itemId,
+      referencedTable: $db.annualItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AnnualItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.annualItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AnnualVersionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AnnualVersionsTable> {
+  $$AnnualVersionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<FlowKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get monthOfYear => $composableBuilder(
+    column: $table.monthOfYear,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get paidWithCardId => $composableBuilder(
+    column: $table.paidWithCardId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isInvestmentMove => $composableBuilder(
+    column: $table.isInvestmentMove,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get validFrom =>
+      $composableBuilder(column: $table.validFrom, builder: (column) => column);
+
+  GeneratedColumn<int> get validTo =>
+      $composableBuilder(column: $table.validTo, builder: (column) => column);
+
+  $$AnnualItemsTableAnnotationComposer get itemId {
+    final $$AnnualItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.itemId,
+      referencedTable: $db.annualItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AnnualItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.annualItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AnnualVersionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AnnualVersionsTable,
+          AnnualVersionRow,
+          $$AnnualVersionsTableFilterComposer,
+          $$AnnualVersionsTableOrderingComposer,
+          $$AnnualVersionsTableAnnotationComposer,
+          $$AnnualVersionsTableCreateCompanionBuilder,
+          $$AnnualVersionsTableUpdateCompanionBuilder,
+          (AnnualVersionRow, $$AnnualVersionsTableReferences),
+          AnnualVersionRow,
+          PrefetchHooks Function({bool itemId})
+        > {
+  $$AnnualVersionsTableTableManager(
+    _$AppDatabase db,
+    $AnnualVersionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AnnualVersionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AnnualVersionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AnnualVersionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> itemId = const Value.absent(),
+                Value<FlowKind> kind = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> monthOfYear = const Value.absent(),
+                Value<int?> day = const Value.absent(),
+                Value<int> amountCents = const Value.absent(),
+                Value<int?> paidWithCardId = const Value.absent(),
+                Value<bool> isInvestmentMove = const Value.absent(),
+                Value<int?> validFrom = const Value.absent(),
+                Value<int?> validTo = const Value.absent(),
+              }) => AnnualVersionsCompanion(
+                id: id,
+                itemId: itemId,
+                kind: kind,
+                name: name,
+                monthOfYear: monthOfYear,
+                day: day,
+                amountCents: amountCents,
+                paidWithCardId: paidWithCardId,
+                isInvestmentMove: isInvestmentMove,
+                validFrom: validFrom,
+                validTo: validTo,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int itemId,
+                required FlowKind kind,
+                required String name,
+                required int monthOfYear,
+                Value<int?> day = const Value.absent(),
+                required int amountCents,
+                Value<int?> paidWithCardId = const Value.absent(),
+                Value<bool> isInvestmentMove = const Value.absent(),
+                Value<int?> validFrom = const Value.absent(),
+                Value<int?> validTo = const Value.absent(),
+              }) => AnnualVersionsCompanion.insert(
+                id: id,
+                itemId: itemId,
+                kind: kind,
+                name: name,
+                monthOfYear: monthOfYear,
+                day: day,
+                amountCents: amountCents,
+                paidWithCardId: paidWithCardId,
+                isInvestmentMove: isInvestmentMove,
+                validFrom: validFrom,
+                validTo: validTo,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$AnnualVersionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({itemId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (itemId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.itemId,
+                                referencedTable: $$AnnualVersionsTableReferences
+                                    ._itemIdTable(db),
+                                referencedColumn:
+                                    $$AnnualVersionsTableReferences
+                                        ._itemIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AnnualVersionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AnnualVersionsTable,
+      AnnualVersionRow,
+      $$AnnualVersionsTableFilterComposer,
+      $$AnnualVersionsTableOrderingComposer,
+      $$AnnualVersionsTableAnnotationComposer,
+      $$AnnualVersionsTableCreateCompanionBuilder,
+      $$AnnualVersionsTableUpdateCompanionBuilder,
+      (AnnualVersionRow, $$AnnualVersionsTableReferences),
+      AnnualVersionRow,
+      PrefetchHooks Function({bool itemId})
     >;
 typedef $$CardsTableCreateCompanionBuilder =
     CardsCompanion Function({
@@ -4271,6 +7178,29 @@ typedef $$CardsTableUpdateCompanionBuilder =
       Value<int?> validTo,
       Value<int> sortOrder,
     });
+
+final class $$CardsTableReferences
+    extends BaseReferences<_$AppDatabase, $CardsTable, CardRow> {
+  $$CardsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$CardVersionsTable, List<CardVersionRow>>
+  _cardVersionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.cardVersions,
+    aliasName: 'cards__id__card_versions__card_id',
+  );
+
+  $$CardVersionsTableProcessedTableManager get cardVersionsRefs {
+    final manager = $$CardVersionsTableTableManager(
+      $_db,
+      $_db.cardVersions,
+    ).filter((f) => f.cardId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_cardVersionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
 
 class $$CardsTableFilterComposer extends Composer<_$AppDatabase, $CardsTable> {
   $$CardsTableFilterComposer({
@@ -4319,6 +7249,31 @@ class $$CardsTableFilterComposer extends Composer<_$AppDatabase, $CardsTable> {
     column: $table.sortOrder,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> cardVersionsRefs(
+    Expression<bool> Function($$CardVersionsTableFilterComposer f) f,
+  ) {
+    final $$CardVersionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cardVersions,
+      getReferencedColumn: (t) => t.cardId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardVersionsTableFilterComposer(
+            $db: $db,
+            $table: $db.cardVersions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$CardsTableOrderingComposer
@@ -4407,6 +7362,31 @@ class $$CardsTableAnnotationComposer
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  Expression<T> cardVersionsRefs<T extends Object>(
+    Expression<T> Function($$CardVersionsTableAnnotationComposer a) f,
+  ) {
+    final $$CardVersionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cardVersions,
+      getReferencedColumn: (t) => t.cardId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardVersionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cardVersions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$CardsTableTableManager
@@ -4420,9 +7400,9 @@ class $$CardsTableTableManager
           $$CardsTableAnnotationComposer,
           $$CardsTableCreateCompanionBuilder,
           $$CardsTableUpdateCompanionBuilder,
-          (CardRow, BaseReferences<_$AppDatabase, $CardsTable, CardRow>),
+          (CardRow, $$CardsTableReferences),
           CardRow,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool cardVersionsRefs})
         > {
   $$CardsTableTableManager(_$AppDatabase db, $CardsTable table)
     : super(
@@ -4476,9 +7456,40 @@ class $$CardsTableTableManager
                 sortOrder: sortOrder,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) =>
+                    (e.readTable(table), $$CardsTableReferences(db, table, e)),
+              )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({cardVersionsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (cardVersionsRefs) db.cardVersions],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (cardVersionsRefs)
+                    await $_getPrefetchedData<
+                      CardRow,
+                      $CardsTable,
+                      CardVersionRow
+                    >(
+                      currentTable: table,
+                      referencedTable: $$CardsTableReferences
+                          ._cardVersionsRefsTable(db),
+                      managerFromTypedResult: (p0) => $$CardsTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).cardVersionsRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.cardId == item.id),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -4493,9 +7504,381 @@ typedef $$CardsTableProcessedTableManager =
       $$CardsTableAnnotationComposer,
       $$CardsTableCreateCompanionBuilder,
       $$CardsTableUpdateCompanionBuilder,
-      (CardRow, BaseReferences<_$AppDatabase, $CardsTable, CardRow>),
+      (CardRow, $$CardsTableReferences),
       CardRow,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool cardVersionsRefs})
+    >;
+typedef $$CardVersionsTableCreateCompanionBuilder =
+    CardVersionsCompanion Function({
+      Value<int> id,
+      required int cardId,
+      required String nickname,
+      Value<String?> lastDigits,
+      required int goalCents,
+      required int paymentDay,
+      Value<int?> validFrom,
+      Value<int?> validTo,
+    });
+typedef $$CardVersionsTableUpdateCompanionBuilder =
+    CardVersionsCompanion Function({
+      Value<int> id,
+      Value<int> cardId,
+      Value<String> nickname,
+      Value<String?> lastDigits,
+      Value<int> goalCents,
+      Value<int> paymentDay,
+      Value<int?> validFrom,
+      Value<int?> validTo,
+    });
+
+final class $$CardVersionsTableReferences
+    extends BaseReferences<_$AppDatabase, $CardVersionsTable, CardVersionRow> {
+  $$CardVersionsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $CardsTable _cardIdTable(_$AppDatabase db) =>
+      db.cards.createAlias('card_versions__card_id__cards__id');
+
+  $$CardsTableProcessedTableManager get cardId {
+    final $_column = $_itemColumn<int>('card_id')!;
+
+    final manager = $$CardsTableTableManager(
+      $_db,
+      $_db.cards,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_cardIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$CardVersionsTableFilterComposer
+    extends Composer<_$AppDatabase, $CardVersionsTable> {
+  $$CardVersionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nickname => $composableBuilder(
+    column: $table.nickname,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastDigits => $composableBuilder(
+    column: $table.lastDigits,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get goalCents => $composableBuilder(
+    column: $table.goalCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get paymentDay => $composableBuilder(
+    column: $table.paymentDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get validFrom => $composableBuilder(
+    column: $table.validFrom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get validTo => $composableBuilder(
+    column: $table.validTo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$CardsTableFilterComposer get cardId {
+    final $$CardsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cardId,
+      referencedTable: $db.cards,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardsTableFilterComposer(
+            $db: $db,
+            $table: $db.cards,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CardVersionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CardVersionsTable> {
+  $$CardVersionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nickname => $composableBuilder(
+    column: $table.nickname,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastDigits => $composableBuilder(
+    column: $table.lastDigits,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get goalCents => $composableBuilder(
+    column: $table.goalCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get paymentDay => $composableBuilder(
+    column: $table.paymentDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get validFrom => $composableBuilder(
+    column: $table.validFrom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get validTo => $composableBuilder(
+    column: $table.validTo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$CardsTableOrderingComposer get cardId {
+    final $$CardsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cardId,
+      referencedTable: $db.cards,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardsTableOrderingComposer(
+            $db: $db,
+            $table: $db.cards,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CardVersionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CardVersionsTable> {
+  $$CardVersionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get nickname =>
+      $composableBuilder(column: $table.nickname, builder: (column) => column);
+
+  GeneratedColumn<String> get lastDigits => $composableBuilder(
+    column: $table.lastDigits,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get goalCents =>
+      $composableBuilder(column: $table.goalCents, builder: (column) => column);
+
+  GeneratedColumn<int> get paymentDay => $composableBuilder(
+    column: $table.paymentDay,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get validFrom =>
+      $composableBuilder(column: $table.validFrom, builder: (column) => column);
+
+  GeneratedColumn<int> get validTo =>
+      $composableBuilder(column: $table.validTo, builder: (column) => column);
+
+  $$CardsTableAnnotationComposer get cardId {
+    final $$CardsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.cardId,
+      referencedTable: $db.cards,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cards,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CardVersionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CardVersionsTable,
+          CardVersionRow,
+          $$CardVersionsTableFilterComposer,
+          $$CardVersionsTableOrderingComposer,
+          $$CardVersionsTableAnnotationComposer,
+          $$CardVersionsTableCreateCompanionBuilder,
+          $$CardVersionsTableUpdateCompanionBuilder,
+          (CardVersionRow, $$CardVersionsTableReferences),
+          CardVersionRow,
+          PrefetchHooks Function({bool cardId})
+        > {
+  $$CardVersionsTableTableManager(_$AppDatabase db, $CardVersionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CardVersionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CardVersionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CardVersionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> cardId = const Value.absent(),
+                Value<String> nickname = const Value.absent(),
+                Value<String?> lastDigits = const Value.absent(),
+                Value<int> goalCents = const Value.absent(),
+                Value<int> paymentDay = const Value.absent(),
+                Value<int?> validFrom = const Value.absent(),
+                Value<int?> validTo = const Value.absent(),
+              }) => CardVersionsCompanion(
+                id: id,
+                cardId: cardId,
+                nickname: nickname,
+                lastDigits: lastDigits,
+                goalCents: goalCents,
+                paymentDay: paymentDay,
+                validFrom: validFrom,
+                validTo: validTo,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int cardId,
+                required String nickname,
+                Value<String?> lastDigits = const Value.absent(),
+                required int goalCents,
+                required int paymentDay,
+                Value<int?> validFrom = const Value.absent(),
+                Value<int?> validTo = const Value.absent(),
+              }) => CardVersionsCompanion.insert(
+                id: id,
+                cardId: cardId,
+                nickname: nickname,
+                lastDigits: lastDigits,
+                goalCents: goalCents,
+                paymentDay: paymentDay,
+                validFrom: validFrom,
+                validTo: validTo,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$CardVersionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({cardId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (cardId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.cardId,
+                                referencedTable: $$CardVersionsTableReferences
+                                    ._cardIdTable(db),
+                                referencedColumn: $$CardVersionsTableReferences
+                                    ._cardIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$CardVersionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CardVersionsTable,
+      CardVersionRow,
+      $$CardVersionsTableFilterComposer,
+      $$CardVersionsTableOrderingComposer,
+      $$CardVersionsTableAnnotationComposer,
+      $$CardVersionsTableCreateCompanionBuilder,
+      $$CardVersionsTableUpdateCompanionBuilder,
+      (CardVersionRow, $$CardVersionsTableReferences),
+      CardVersionRow,
+      PrefetchHooks Function({bool cardId})
     >;
 typedef $$MonthsTableCreateCompanionBuilder =
     MonthsCompanion Function({
@@ -4801,6 +8184,7 @@ typedef $$MonthEntriesTableCreateCompanionBuilder =
     MonthEntriesCompanion Function({
       Value<int> id,
       required int monthKey,
+      required int referenceMonthKey,
       required EntryKind kind,
       required EntrySource source,
       Value<int?> sourceId,
@@ -4820,6 +8204,7 @@ typedef $$MonthEntriesTableUpdateCompanionBuilder =
     MonthEntriesCompanion Function({
       Value<int> id,
       Value<int> monthKey,
+      Value<int> referenceMonthKey,
       Value<EntryKind> kind,
       Value<EntrySource> source,
       Value<int?> sourceId,
@@ -4869,6 +8254,11 @@ class $$MonthEntriesTableFilterComposer
   });
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get referenceMonthKey => $composableBuilder(
+    column: $table.referenceMonthKey,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4983,6 +8373,11 @@ class $$MonthEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get referenceMonthKey => $composableBuilder(
+    column: $table.referenceMonthKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get kind => $composableBuilder(
     column: $table.kind,
     builder: (column) => ColumnOrderings(column),
@@ -5089,6 +8484,11 @@ class $$MonthEntriesTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
+  GeneratedColumn<int> get referenceMonthKey => $composableBuilder(
+    column: $table.referenceMonthKey,
+    builder: (column) => column,
+  );
+
   GeneratedColumnWithTypeConverter<EntryKind, String> get kind =>
       $composableBuilder(column: $table.kind, builder: (column) => column);
 
@@ -5193,6 +8593,7 @@ class $$MonthEntriesTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<int> monthKey = const Value.absent(),
+                Value<int> referenceMonthKey = const Value.absent(),
                 Value<EntryKind> kind = const Value.absent(),
                 Value<EntrySource> source = const Value.absent(),
                 Value<int?> sourceId = const Value.absent(),
@@ -5210,6 +8611,7 @@ class $$MonthEntriesTableTableManager
               }) => MonthEntriesCompanion(
                 id: id,
                 monthKey: monthKey,
+                referenceMonthKey: referenceMonthKey,
                 kind: kind,
                 source: source,
                 sourceId: sourceId,
@@ -5229,6 +8631,7 @@ class $$MonthEntriesTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 required int monthKey,
+                required int referenceMonthKey,
                 required EntryKind kind,
                 required EntrySource source,
                 Value<int?> sourceId = const Value.absent(),
@@ -5246,6 +8649,7 @@ class $$MonthEntriesTableTableManager
               }) => MonthEntriesCompanion.insert(
                 id: id,
                 monthKey: monthKey,
+                referenceMonthKey: referenceMonthKey,
                 kind: kind,
                 source: source,
                 sourceId: sourceId,
@@ -5685,10 +9089,16 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$RecurringItemsTableTableManager get recurringItems =>
       $$RecurringItemsTableTableManager(_db, _db.recurringItems);
+  $$RecurringVersionsTableTableManager get recurringVersions =>
+      $$RecurringVersionsTableTableManager(_db, _db.recurringVersions);
   $$AnnualItemsTableTableManager get annualItems =>
       $$AnnualItemsTableTableManager(_db, _db.annualItems);
+  $$AnnualVersionsTableTableManager get annualVersions =>
+      $$AnnualVersionsTableTableManager(_db, _db.annualVersions);
   $$CardsTableTableManager get cards =>
       $$CardsTableTableManager(_db, _db.cards);
+  $$CardVersionsTableTableManager get cardVersions =>
+      $$CardVersionsTableTableManager(_db, _db.cardVersions);
   $$MonthsTableTableManager get months =>
       $$MonthsTableTableManager(_db, _db.months);
   $$MonthEntriesTableTableManager get monthEntries =>

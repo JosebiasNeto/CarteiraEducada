@@ -74,6 +74,7 @@ class IncomesScreen extends StatelessWidget {
           if (e.source == EntrySource.adjustment) 'ajuste',
         ].join(' · ').ifNotEmpty,
         onTap: () => showEntrySheet(context, store, e),
+        onConfirm: () => store.confirm(e),
       );
 }
 

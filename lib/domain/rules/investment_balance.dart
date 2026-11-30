@@ -11,6 +11,7 @@ class StatementLine {
     required this.amountCents,
     this.day,
     this.note,
+    this.move,
   });
 
   final StatementLineType type;
@@ -18,6 +19,9 @@ class StatementLine {
   final int amountCents;
   final int? day;
   final String? note;
+
+  /// Preenchido apenas para linhas de rendimento, permitindo exclusão.
+  final InvestmentMove? move;
 }
 
 /// Saldo único do investimento:
@@ -89,6 +93,7 @@ class InvestmentLedger {
             amountCents: y.amountCents,
             day: y.day,
             note: y.note,
+            move: y,
           ),
         );
       }

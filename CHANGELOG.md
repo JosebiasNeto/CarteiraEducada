@@ -4,6 +4,33 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ## [Não lançado]
 
+## [0.3.0] - 2026-11-30
+
+Segunda fatia do MVP: onboarding, backup JSON, vigência do mês base (D6), pagamento que passa para outro mês, deslizar para confirmar, pendências no Início e exclusão de rendimento.
+
+### Adicionado
+
+- **Onboarding no primeiro uso** (`lib/features/onboarding/`): assistente em 4 passos (saldo inicial do investimento, receitas fixas, cartões com meta e dia de pagamento, e despesas fixas com suporte a "paga no cartão X"), editável depois e com opção de pular.
+- **Backup em JSON (D8)** (`lib/domain/rules/backup_codec.dart`, `lib/data/backup/`): exportação completa (`schemaVersion`, `appVersion`, `exportedAt` e todas as tabelas) pela folha de compartilhamento do sistema (`share_plus`), restauração a partir de arquivo (`file_picker`) com validação de formato/versão, resumo, confirmação e cópia de segurança automática antes de sobrescrever, além de lembrete discreto após 30 dias.
+- **Vigência no mês base (D6)** (`lib/domain/rules/base_versioning.dart`, tabelas `recurring_versions`, `annual_versions` e `card_versions`): toda edição/encerramento do mês base pergunta "Aplicar a partir de:" (padrão: mês atual ou primeiro mês aberto), sem alterar meses anteriores nem meses fechados.
+- **Pagamento que passa para outro mês** (`lib/domain/rules/entry_move.dart` e `referenceMonthKey`): mover receita, despesa ou fatura para o mês seguinte (ou voltar para a origem) sem regerar no mês original, permitindo dois pagamentos do mesmo item no mês de destino e reabrindo meses fechados afetados.
+- **Deslizar para confirmar** nas listas (Receitas, Despesas e Pendências no Início) via `Dismissible` com `confirmDismiss`.
+- **Pendências e virada de mês no Início (D5)** (`lib/domain/rules/month_pendencies.dart`): lista de pendências do mês com destaque para itens com data passada, confirmação rápida e aviso de meses anteriores não fechados com atalho para abrir o mês; deslize lateral no cabeçalho do mês.
+- **Excluir rendimento lançado** no extrato de Investimentos, com confirmação e aviso de reabertura quando o mês estiver fechado; campo opcional de observação ao lançar rendimento.
+- Esquema Drift v2 com migração v1 → v2 testada.
+- 33 novos testes (total de 82): regras novas (vigência D6, mover pagamento, pendências/virada D5, validação/codec de backup D8), repositório + migração v1 → v2 + ida e volta de backup, e widget tests das telas principais (onboarding, pendências, deslizar para confirmar, mover mês, D6, exclusão de rendimento, backup JSON e fatura).
+- Dependências offline: `share_plus` e `file_picker` (sem permissão `INTERNET`).
+
+### Alterado
+
+- Decisões marcadas como definitivas no `ROADMAP.md`, `docs/ESTRATEGIA.md` e `AGENTS.md`:
+  - **D4 ✅**: sem controle de parcelas no MVP (fica para a v1.1);
+  - **D5 ✅**: virada de mês abre no mês atual, gera meses sem uso e avisa no Início sobre meses anteriores não fechados;
+  - **D6 ✅**: edições no mês base perguntam "Aplicar a partir de:" com vigência por versão, sem alterar meses anteriores;
+  - **D8 ✅**: backup completo em JSON pela folha de compartilhamento e restauração com validação e confirmação;
+  - **D9 🔶**: identificador definitivo do app segue pendente.
+- `pubspec.yaml`: versão `0.3.0+3`.
+
 ## [0.2.0] - 2026-11-30
 
 Primeira fatia do MVP: fundação de domínio, banco, estado e as 5 abas.

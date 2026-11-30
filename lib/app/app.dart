@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:signals/signals_flutter.dart';
 
+import '../features/onboarding/screens/onboarding_screen.dart';
+import '../features/settings/store/base_store.dart';
 import 'app_shell.dart';
+import 'setup.dart';
 
 class CarteiraEducadaApp extends StatelessWidget {
   const CarteiraEducadaApp({super.key});
@@ -9,6 +13,7 @@ class CarteiraEducadaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const seed = Color(0xFF1B6E4C);
+    final base = getIt<BaseStore>();
     return MaterialApp(
       title: 'Carteira Educada',
       debugShowCheckedModeBanner: false,
@@ -21,7 +26,11 @@ class CarteiraEducadaApp extends StatelessWidget {
         brightness: Brightness.dark,
         useMaterial3: true,
       ),
-      home: const AppShell(),
+      home: Watch((context) {
+        return base.settings.value.onboardingCompleted
+            ? const AppShell()
+            : const OnboardingScreen();
+      }),
     );
   }
 }
