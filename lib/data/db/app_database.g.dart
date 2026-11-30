@@ -1,0 +1,5700 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'app_database.dart';
+
+// ignore_for_file: type=lint
+class $RecurringItemsTable extends RecurringItems
+    with TableInfo<$RecurringItemsTable, RecurringItemRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RecurringItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<FlowKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<FlowKind>($RecurringItemsTable.$converterkind);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountCentsMeta = const VerificationMeta(
+    'amountCents',
+  );
+  @override
+  late final GeneratedColumn<int> amountCents = GeneratedColumn<int>(
+    'amount_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<int> day = GeneratedColumn<int>(
+    'day',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paidWithCardIdMeta = const VerificationMeta(
+    'paidWithCardId',
+  );
+  @override
+  late final GeneratedColumn<int> paidWithCardId = GeneratedColumn<int>(
+    'paid_with_card_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isInvestmentMoveMeta = const VerificationMeta(
+    'isInvestmentMove',
+  );
+  @override
+  late final GeneratedColumn<bool> isInvestmentMove = GeneratedColumn<bool>(
+    'is_investment_move',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_investment_move" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _validFromMeta = const VerificationMeta(
+    'validFrom',
+  );
+  @override
+  late final GeneratedColumn<int> validFrom = GeneratedColumn<int>(
+    'valid_from',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _validToMeta = const VerificationMeta(
+    'validTo',
+  );
+  @override
+  late final GeneratedColumn<int> validTo = GeneratedColumn<int>(
+    'valid_to',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    name,
+    amountCents,
+    day,
+    paidWithCardId,
+    isInvestmentMove,
+    validFrom,
+    validTo,
+    sortOrder,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'recurring_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RecurringItemRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('amount_cents')) {
+      context.handle(
+        _amountCentsMeta,
+        amountCents.isAcceptableOrUnknown(
+          data['amount_cents']!,
+          _amountCentsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountCentsMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    }
+    if (data.containsKey('paid_with_card_id')) {
+      context.handle(
+        _paidWithCardIdMeta,
+        paidWithCardId.isAcceptableOrUnknown(
+          data['paid_with_card_id']!,
+          _paidWithCardIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_investment_move')) {
+      context.handle(
+        _isInvestmentMoveMeta,
+        isInvestmentMove.isAcceptableOrUnknown(
+          data['is_investment_move']!,
+          _isInvestmentMoveMeta,
+        ),
+      );
+    }
+    if (data.containsKey('valid_from')) {
+      context.handle(
+        _validFromMeta,
+        validFrom.isAcceptableOrUnknown(data['valid_from']!, _validFromMeta),
+      );
+    }
+    if (data.containsKey('valid_to')) {
+      context.handle(
+        _validToMeta,
+        validTo.isAcceptableOrUnknown(data['valid_to']!, _validToMeta),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RecurringItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RecurringItemRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: $RecurringItemsTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      amountCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_cents'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day'],
+      ),
+      paidWithCardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paid_with_card_id'],
+      ),
+      isInvestmentMove: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_investment_move'],
+      )!,
+      validFrom: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valid_from'],
+      ),
+      validTo: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valid_to'],
+      ),
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+    );
+  }
+
+  @override
+  $RecurringItemsTable createAlias(String alias) {
+    return $RecurringItemsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<FlowKind, String, String> $converterkind =
+      const EnumNameConverter<FlowKind>(FlowKind.values);
+}
+
+class RecurringItemRow extends DataClass
+    implements Insertable<RecurringItemRow> {
+  final int id;
+  final FlowKind kind;
+  final String name;
+  final int amountCents;
+  final int? day;
+  final int? paidWithCardId;
+  final bool isInvestmentMove;
+  final int? validFrom;
+  final int? validTo;
+  final int sortOrder;
+  const RecurringItemRow({
+    required this.id,
+    required this.kind,
+    required this.name,
+    required this.amountCents,
+    this.day,
+    this.paidWithCardId,
+    required this.isInvestmentMove,
+    this.validFrom,
+    this.validTo,
+    required this.sortOrder,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    {
+      map['kind'] = Variable<String>(
+        $RecurringItemsTable.$converterkind.toSql(kind),
+      );
+    }
+    map['name'] = Variable<String>(name);
+    map['amount_cents'] = Variable<int>(amountCents);
+    if (!nullToAbsent || day != null) {
+      map['day'] = Variable<int>(day);
+    }
+    if (!nullToAbsent || paidWithCardId != null) {
+      map['paid_with_card_id'] = Variable<int>(paidWithCardId);
+    }
+    map['is_investment_move'] = Variable<bool>(isInvestmentMove);
+    if (!nullToAbsent || validFrom != null) {
+      map['valid_from'] = Variable<int>(validFrom);
+    }
+    if (!nullToAbsent || validTo != null) {
+      map['valid_to'] = Variable<int>(validTo);
+    }
+    map['sort_order'] = Variable<int>(sortOrder);
+    return map;
+  }
+
+  RecurringItemsCompanion toCompanion(bool nullToAbsent) {
+    return RecurringItemsCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      name: Value(name),
+      amountCents: Value(amountCents),
+      day: day == null && nullToAbsent ? const Value.absent() : Value(day),
+      paidWithCardId: paidWithCardId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paidWithCardId),
+      isInvestmentMove: Value(isInvestmentMove),
+      validFrom: validFrom == null && nullToAbsent
+          ? const Value.absent()
+          : Value(validFrom),
+      validTo: validTo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(validTo),
+      sortOrder: Value(sortOrder),
+    );
+  }
+
+  factory RecurringItemRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RecurringItemRow(
+      id: serializer.fromJson<int>(json['id']),
+      kind: $RecurringItemsTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      name: serializer.fromJson<String>(json['name']),
+      amountCents: serializer.fromJson<int>(json['amountCents']),
+      day: serializer.fromJson<int?>(json['day']),
+      paidWithCardId: serializer.fromJson<int?>(json['paidWithCardId']),
+      isInvestmentMove: serializer.fromJson<bool>(json['isInvestmentMove']),
+      validFrom: serializer.fromJson<int?>(json['validFrom']),
+      validTo: serializer.fromJson<int?>(json['validTo']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'kind': serializer.toJson<String>(
+        $RecurringItemsTable.$converterkind.toJson(kind),
+      ),
+      'name': serializer.toJson<String>(name),
+      'amountCents': serializer.toJson<int>(amountCents),
+      'day': serializer.toJson<int?>(day),
+      'paidWithCardId': serializer.toJson<int?>(paidWithCardId),
+      'isInvestmentMove': serializer.toJson<bool>(isInvestmentMove),
+      'validFrom': serializer.toJson<int?>(validFrom),
+      'validTo': serializer.toJson<int?>(validTo),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+    };
+  }
+
+  RecurringItemRow copyWith({
+    int? id,
+    FlowKind? kind,
+    String? name,
+    int? amountCents,
+    Value<int?> day = const Value.absent(),
+    Value<int?> paidWithCardId = const Value.absent(),
+    bool? isInvestmentMove,
+    Value<int?> validFrom = const Value.absent(),
+    Value<int?> validTo = const Value.absent(),
+    int? sortOrder,
+  }) => RecurringItemRow(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    name: name ?? this.name,
+    amountCents: amountCents ?? this.amountCents,
+    day: day.present ? day.value : this.day,
+    paidWithCardId: paidWithCardId.present
+        ? paidWithCardId.value
+        : this.paidWithCardId,
+    isInvestmentMove: isInvestmentMove ?? this.isInvestmentMove,
+    validFrom: validFrom.present ? validFrom.value : this.validFrom,
+    validTo: validTo.present ? validTo.value : this.validTo,
+    sortOrder: sortOrder ?? this.sortOrder,
+  );
+  RecurringItemRow copyWithCompanion(RecurringItemsCompanion data) {
+    return RecurringItemRow(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      name: data.name.present ? data.name.value : this.name,
+      amountCents: data.amountCents.present
+          ? data.amountCents.value
+          : this.amountCents,
+      day: data.day.present ? data.day.value : this.day,
+      paidWithCardId: data.paidWithCardId.present
+          ? data.paidWithCardId.value
+          : this.paidWithCardId,
+      isInvestmentMove: data.isInvestmentMove.present
+          ? data.isInvestmentMove.value
+          : this.isInvestmentMove,
+      validFrom: data.validFrom.present ? data.validFrom.value : this.validFrom,
+      validTo: data.validTo.present ? data.validTo.value : this.validTo,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecurringItemRow(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('name: $name, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('day: $day, ')
+          ..write('paidWithCardId: $paidWithCardId, ')
+          ..write('isInvestmentMove: $isInvestmentMove, ')
+          ..write('validFrom: $validFrom, ')
+          ..write('validTo: $validTo, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    name,
+    amountCents,
+    day,
+    paidWithCardId,
+    isInvestmentMove,
+    validFrom,
+    validTo,
+    sortOrder,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RecurringItemRow &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.name == this.name &&
+          other.amountCents == this.amountCents &&
+          other.day == this.day &&
+          other.paidWithCardId == this.paidWithCardId &&
+          other.isInvestmentMove == this.isInvestmentMove &&
+          other.validFrom == this.validFrom &&
+          other.validTo == this.validTo &&
+          other.sortOrder == this.sortOrder);
+}
+
+class RecurringItemsCompanion extends UpdateCompanion<RecurringItemRow> {
+  final Value<int> id;
+  final Value<FlowKind> kind;
+  final Value<String> name;
+  final Value<int> amountCents;
+  final Value<int?> day;
+  final Value<int?> paidWithCardId;
+  final Value<bool> isInvestmentMove;
+  final Value<int?> validFrom;
+  final Value<int?> validTo;
+  final Value<int> sortOrder;
+  const RecurringItemsCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.name = const Value.absent(),
+    this.amountCents = const Value.absent(),
+    this.day = const Value.absent(),
+    this.paidWithCardId = const Value.absent(),
+    this.isInvestmentMove = const Value.absent(),
+    this.validFrom = const Value.absent(),
+    this.validTo = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+  });
+  RecurringItemsCompanion.insert({
+    this.id = const Value.absent(),
+    required FlowKind kind,
+    required String name,
+    required int amountCents,
+    this.day = const Value.absent(),
+    this.paidWithCardId = const Value.absent(),
+    this.isInvestmentMove = const Value.absent(),
+    this.validFrom = const Value.absent(),
+    this.validTo = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+  }) : kind = Value(kind),
+       name = Value(name),
+       amountCents = Value(amountCents);
+  static Insertable<RecurringItemRow> custom({
+    Expression<int>? id,
+    Expression<String>? kind,
+    Expression<String>? name,
+    Expression<int>? amountCents,
+    Expression<int>? day,
+    Expression<int>? paidWithCardId,
+    Expression<bool>? isInvestmentMove,
+    Expression<int>? validFrom,
+    Expression<int>? validTo,
+    Expression<int>? sortOrder,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (name != null) 'name': name,
+      if (amountCents != null) 'amount_cents': amountCents,
+      if (day != null) 'day': day,
+      if (paidWithCardId != null) 'paid_with_card_id': paidWithCardId,
+      if (isInvestmentMove != null) 'is_investment_move': isInvestmentMove,
+      if (validFrom != null) 'valid_from': validFrom,
+      if (validTo != null) 'valid_to': validTo,
+      if (sortOrder != null) 'sort_order': sortOrder,
+    });
+  }
+
+  RecurringItemsCompanion copyWith({
+    Value<int>? id,
+    Value<FlowKind>? kind,
+    Value<String>? name,
+    Value<int>? amountCents,
+    Value<int?>? day,
+    Value<int?>? paidWithCardId,
+    Value<bool>? isInvestmentMove,
+    Value<int?>? validFrom,
+    Value<int?>? validTo,
+    Value<int>? sortOrder,
+  }) {
+    return RecurringItemsCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      name: name ?? this.name,
+      amountCents: amountCents ?? this.amountCents,
+      day: day ?? this.day,
+      paidWithCardId: paidWithCardId ?? this.paidWithCardId,
+      isInvestmentMove: isInvestmentMove ?? this.isInvestmentMove,
+      validFrom: validFrom ?? this.validFrom,
+      validTo: validTo ?? this.validTo,
+      sortOrder: sortOrder ?? this.sortOrder,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $RecurringItemsTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (amountCents.present) {
+      map['amount_cents'] = Variable<int>(amountCents.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<int>(day.value);
+    }
+    if (paidWithCardId.present) {
+      map['paid_with_card_id'] = Variable<int>(paidWithCardId.value);
+    }
+    if (isInvestmentMove.present) {
+      map['is_investment_move'] = Variable<bool>(isInvestmentMove.value);
+    }
+    if (validFrom.present) {
+      map['valid_from'] = Variable<int>(validFrom.value);
+    }
+    if (validTo.present) {
+      map['valid_to'] = Variable<int>(validTo.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecurringItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('name: $name, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('day: $day, ')
+          ..write('paidWithCardId: $paidWithCardId, ')
+          ..write('isInvestmentMove: $isInvestmentMove, ')
+          ..write('validFrom: $validFrom, ')
+          ..write('validTo: $validTo, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AnnualItemsTable extends AnnualItems
+    with TableInfo<$AnnualItemsTable, AnnualItemRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AnnualItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<FlowKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<FlowKind>($AnnualItemsTable.$converterkind);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _monthOfYearMeta = const VerificationMeta(
+    'monthOfYear',
+  );
+  @override
+  late final GeneratedColumn<int> monthOfYear = GeneratedColumn<int>(
+    'month_of_year',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<int> day = GeneratedColumn<int>(
+    'day',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountCentsMeta = const VerificationMeta(
+    'amountCents',
+  );
+  @override
+  late final GeneratedColumn<int> amountCents = GeneratedColumn<int>(
+    'amount_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _paidWithCardIdMeta = const VerificationMeta(
+    'paidWithCardId',
+  );
+  @override
+  late final GeneratedColumn<int> paidWithCardId = GeneratedColumn<int>(
+    'paid_with_card_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isInvestmentMoveMeta = const VerificationMeta(
+    'isInvestmentMove',
+  );
+  @override
+  late final GeneratedColumn<bool> isInvestmentMove = GeneratedColumn<bool>(
+    'is_investment_move',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_investment_move" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _validFromMeta = const VerificationMeta(
+    'validFrom',
+  );
+  @override
+  late final GeneratedColumn<int> validFrom = GeneratedColumn<int>(
+    'valid_from',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _validToMeta = const VerificationMeta(
+    'validTo',
+  );
+  @override
+  late final GeneratedColumn<int> validTo = GeneratedColumn<int>(
+    'valid_to',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    name,
+    monthOfYear,
+    day,
+    amountCents,
+    paidWithCardId,
+    isInvestmentMove,
+    validFrom,
+    validTo,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'annual_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AnnualItemRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('month_of_year')) {
+      context.handle(
+        _monthOfYearMeta,
+        monthOfYear.isAcceptableOrUnknown(
+          data['month_of_year']!,
+          _monthOfYearMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_monthOfYearMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    }
+    if (data.containsKey('amount_cents')) {
+      context.handle(
+        _amountCentsMeta,
+        amountCents.isAcceptableOrUnknown(
+          data['amount_cents']!,
+          _amountCentsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountCentsMeta);
+    }
+    if (data.containsKey('paid_with_card_id')) {
+      context.handle(
+        _paidWithCardIdMeta,
+        paidWithCardId.isAcceptableOrUnknown(
+          data['paid_with_card_id']!,
+          _paidWithCardIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_investment_move')) {
+      context.handle(
+        _isInvestmentMoveMeta,
+        isInvestmentMove.isAcceptableOrUnknown(
+          data['is_investment_move']!,
+          _isInvestmentMoveMeta,
+        ),
+      );
+    }
+    if (data.containsKey('valid_from')) {
+      context.handle(
+        _validFromMeta,
+        validFrom.isAcceptableOrUnknown(data['valid_from']!, _validFromMeta),
+      );
+    }
+    if (data.containsKey('valid_to')) {
+      context.handle(
+        _validToMeta,
+        validTo.isAcceptableOrUnknown(data['valid_to']!, _validToMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AnnualItemRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AnnualItemRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: $AnnualItemsTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      monthOfYear: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}month_of_year'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day'],
+      ),
+      amountCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_cents'],
+      )!,
+      paidWithCardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paid_with_card_id'],
+      ),
+      isInvestmentMove: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_investment_move'],
+      )!,
+      validFrom: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valid_from'],
+      ),
+      validTo: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valid_to'],
+      ),
+    );
+  }
+
+  @override
+  $AnnualItemsTable createAlias(String alias) {
+    return $AnnualItemsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<FlowKind, String, String> $converterkind =
+      const EnumNameConverter<FlowKind>(FlowKind.values);
+}
+
+class AnnualItemRow extends DataClass implements Insertable<AnnualItemRow> {
+  final int id;
+  final FlowKind kind;
+  final String name;
+  final int monthOfYear;
+  final int? day;
+  final int amountCents;
+  final int? paidWithCardId;
+  final bool isInvestmentMove;
+  final int? validFrom;
+  final int? validTo;
+  const AnnualItemRow({
+    required this.id,
+    required this.kind,
+    required this.name,
+    required this.monthOfYear,
+    this.day,
+    required this.amountCents,
+    this.paidWithCardId,
+    required this.isInvestmentMove,
+    this.validFrom,
+    this.validTo,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    {
+      map['kind'] = Variable<String>(
+        $AnnualItemsTable.$converterkind.toSql(kind),
+      );
+    }
+    map['name'] = Variable<String>(name);
+    map['month_of_year'] = Variable<int>(monthOfYear);
+    if (!nullToAbsent || day != null) {
+      map['day'] = Variable<int>(day);
+    }
+    map['amount_cents'] = Variable<int>(amountCents);
+    if (!nullToAbsent || paidWithCardId != null) {
+      map['paid_with_card_id'] = Variable<int>(paidWithCardId);
+    }
+    map['is_investment_move'] = Variable<bool>(isInvestmentMove);
+    if (!nullToAbsent || validFrom != null) {
+      map['valid_from'] = Variable<int>(validFrom);
+    }
+    if (!nullToAbsent || validTo != null) {
+      map['valid_to'] = Variable<int>(validTo);
+    }
+    return map;
+  }
+
+  AnnualItemsCompanion toCompanion(bool nullToAbsent) {
+    return AnnualItemsCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      name: Value(name),
+      monthOfYear: Value(monthOfYear),
+      day: day == null && nullToAbsent ? const Value.absent() : Value(day),
+      amountCents: Value(amountCents),
+      paidWithCardId: paidWithCardId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paidWithCardId),
+      isInvestmentMove: Value(isInvestmentMove),
+      validFrom: validFrom == null && nullToAbsent
+          ? const Value.absent()
+          : Value(validFrom),
+      validTo: validTo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(validTo),
+    );
+  }
+
+  factory AnnualItemRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AnnualItemRow(
+      id: serializer.fromJson<int>(json['id']),
+      kind: $AnnualItemsTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      name: serializer.fromJson<String>(json['name']),
+      monthOfYear: serializer.fromJson<int>(json['monthOfYear']),
+      day: serializer.fromJson<int?>(json['day']),
+      amountCents: serializer.fromJson<int>(json['amountCents']),
+      paidWithCardId: serializer.fromJson<int?>(json['paidWithCardId']),
+      isInvestmentMove: serializer.fromJson<bool>(json['isInvestmentMove']),
+      validFrom: serializer.fromJson<int?>(json['validFrom']),
+      validTo: serializer.fromJson<int?>(json['validTo']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'kind': serializer.toJson<String>(
+        $AnnualItemsTable.$converterkind.toJson(kind),
+      ),
+      'name': serializer.toJson<String>(name),
+      'monthOfYear': serializer.toJson<int>(monthOfYear),
+      'day': serializer.toJson<int?>(day),
+      'amountCents': serializer.toJson<int>(amountCents),
+      'paidWithCardId': serializer.toJson<int?>(paidWithCardId),
+      'isInvestmentMove': serializer.toJson<bool>(isInvestmentMove),
+      'validFrom': serializer.toJson<int?>(validFrom),
+      'validTo': serializer.toJson<int?>(validTo),
+    };
+  }
+
+  AnnualItemRow copyWith({
+    int? id,
+    FlowKind? kind,
+    String? name,
+    int? monthOfYear,
+    Value<int?> day = const Value.absent(),
+    int? amountCents,
+    Value<int?> paidWithCardId = const Value.absent(),
+    bool? isInvestmentMove,
+    Value<int?> validFrom = const Value.absent(),
+    Value<int?> validTo = const Value.absent(),
+  }) => AnnualItemRow(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    name: name ?? this.name,
+    monthOfYear: monthOfYear ?? this.monthOfYear,
+    day: day.present ? day.value : this.day,
+    amountCents: amountCents ?? this.amountCents,
+    paidWithCardId: paidWithCardId.present
+        ? paidWithCardId.value
+        : this.paidWithCardId,
+    isInvestmentMove: isInvestmentMove ?? this.isInvestmentMove,
+    validFrom: validFrom.present ? validFrom.value : this.validFrom,
+    validTo: validTo.present ? validTo.value : this.validTo,
+  );
+  AnnualItemRow copyWithCompanion(AnnualItemsCompanion data) {
+    return AnnualItemRow(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      name: data.name.present ? data.name.value : this.name,
+      monthOfYear: data.monthOfYear.present
+          ? data.monthOfYear.value
+          : this.monthOfYear,
+      day: data.day.present ? data.day.value : this.day,
+      amountCents: data.amountCents.present
+          ? data.amountCents.value
+          : this.amountCents,
+      paidWithCardId: data.paidWithCardId.present
+          ? data.paidWithCardId.value
+          : this.paidWithCardId,
+      isInvestmentMove: data.isInvestmentMove.present
+          ? data.isInvestmentMove.value
+          : this.isInvestmentMove,
+      validFrom: data.validFrom.present ? data.validFrom.value : this.validFrom,
+      validTo: data.validTo.present ? data.validTo.value : this.validTo,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AnnualItemRow(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('name: $name, ')
+          ..write('monthOfYear: $monthOfYear, ')
+          ..write('day: $day, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('paidWithCardId: $paidWithCardId, ')
+          ..write('isInvestmentMove: $isInvestmentMove, ')
+          ..write('validFrom: $validFrom, ')
+          ..write('validTo: $validTo')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    name,
+    monthOfYear,
+    day,
+    amountCents,
+    paidWithCardId,
+    isInvestmentMove,
+    validFrom,
+    validTo,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AnnualItemRow &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.name == this.name &&
+          other.monthOfYear == this.monthOfYear &&
+          other.day == this.day &&
+          other.amountCents == this.amountCents &&
+          other.paidWithCardId == this.paidWithCardId &&
+          other.isInvestmentMove == this.isInvestmentMove &&
+          other.validFrom == this.validFrom &&
+          other.validTo == this.validTo);
+}
+
+class AnnualItemsCompanion extends UpdateCompanion<AnnualItemRow> {
+  final Value<int> id;
+  final Value<FlowKind> kind;
+  final Value<String> name;
+  final Value<int> monthOfYear;
+  final Value<int?> day;
+  final Value<int> amountCents;
+  final Value<int?> paidWithCardId;
+  final Value<bool> isInvestmentMove;
+  final Value<int?> validFrom;
+  final Value<int?> validTo;
+  const AnnualItemsCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.name = const Value.absent(),
+    this.monthOfYear = const Value.absent(),
+    this.day = const Value.absent(),
+    this.amountCents = const Value.absent(),
+    this.paidWithCardId = const Value.absent(),
+    this.isInvestmentMove = const Value.absent(),
+    this.validFrom = const Value.absent(),
+    this.validTo = const Value.absent(),
+  });
+  AnnualItemsCompanion.insert({
+    this.id = const Value.absent(),
+    required FlowKind kind,
+    required String name,
+    required int monthOfYear,
+    this.day = const Value.absent(),
+    required int amountCents,
+    this.paidWithCardId = const Value.absent(),
+    this.isInvestmentMove = const Value.absent(),
+    this.validFrom = const Value.absent(),
+    this.validTo = const Value.absent(),
+  }) : kind = Value(kind),
+       name = Value(name),
+       monthOfYear = Value(monthOfYear),
+       amountCents = Value(amountCents);
+  static Insertable<AnnualItemRow> custom({
+    Expression<int>? id,
+    Expression<String>? kind,
+    Expression<String>? name,
+    Expression<int>? monthOfYear,
+    Expression<int>? day,
+    Expression<int>? amountCents,
+    Expression<int>? paidWithCardId,
+    Expression<bool>? isInvestmentMove,
+    Expression<int>? validFrom,
+    Expression<int>? validTo,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (name != null) 'name': name,
+      if (monthOfYear != null) 'month_of_year': monthOfYear,
+      if (day != null) 'day': day,
+      if (amountCents != null) 'amount_cents': amountCents,
+      if (paidWithCardId != null) 'paid_with_card_id': paidWithCardId,
+      if (isInvestmentMove != null) 'is_investment_move': isInvestmentMove,
+      if (validFrom != null) 'valid_from': validFrom,
+      if (validTo != null) 'valid_to': validTo,
+    });
+  }
+
+  AnnualItemsCompanion copyWith({
+    Value<int>? id,
+    Value<FlowKind>? kind,
+    Value<String>? name,
+    Value<int>? monthOfYear,
+    Value<int?>? day,
+    Value<int>? amountCents,
+    Value<int?>? paidWithCardId,
+    Value<bool>? isInvestmentMove,
+    Value<int?>? validFrom,
+    Value<int?>? validTo,
+  }) {
+    return AnnualItemsCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      name: name ?? this.name,
+      monthOfYear: monthOfYear ?? this.monthOfYear,
+      day: day ?? this.day,
+      amountCents: amountCents ?? this.amountCents,
+      paidWithCardId: paidWithCardId ?? this.paidWithCardId,
+      isInvestmentMove: isInvestmentMove ?? this.isInvestmentMove,
+      validFrom: validFrom ?? this.validFrom,
+      validTo: validTo ?? this.validTo,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $AnnualItemsTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (monthOfYear.present) {
+      map['month_of_year'] = Variable<int>(monthOfYear.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<int>(day.value);
+    }
+    if (amountCents.present) {
+      map['amount_cents'] = Variable<int>(amountCents.value);
+    }
+    if (paidWithCardId.present) {
+      map['paid_with_card_id'] = Variable<int>(paidWithCardId.value);
+    }
+    if (isInvestmentMove.present) {
+      map['is_investment_move'] = Variable<bool>(isInvestmentMove.value);
+    }
+    if (validFrom.present) {
+      map['valid_from'] = Variable<int>(validFrom.value);
+    }
+    if (validTo.present) {
+      map['valid_to'] = Variable<int>(validTo.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AnnualItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('name: $name, ')
+          ..write('monthOfYear: $monthOfYear, ')
+          ..write('day: $day, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('paidWithCardId: $paidWithCardId, ')
+          ..write('isInvestmentMove: $isInvestmentMove, ')
+          ..write('validFrom: $validFrom, ')
+          ..write('validTo: $validTo')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CardsTable extends Cards with TableInfo<$CardsTable, CardRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CardsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nicknameMeta = const VerificationMeta(
+    'nickname',
+  );
+  @override
+  late final GeneratedColumn<String> nickname = GeneratedColumn<String>(
+    'nickname',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lastDigitsMeta = const VerificationMeta(
+    'lastDigits',
+  );
+  @override
+  late final GeneratedColumn<String> lastDigits = GeneratedColumn<String>(
+    'last_digits',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 4),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _goalCentsMeta = const VerificationMeta(
+    'goalCents',
+  );
+  @override
+  late final GeneratedColumn<int> goalCents = GeneratedColumn<int>(
+    'goal_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _paymentDayMeta = const VerificationMeta(
+    'paymentDay',
+  );
+  @override
+  late final GeneratedColumn<int> paymentDay = GeneratedColumn<int>(
+    'payment_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _validFromMeta = const VerificationMeta(
+    'validFrom',
+  );
+  @override
+  late final GeneratedColumn<int> validFrom = GeneratedColumn<int>(
+    'valid_from',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _validToMeta = const VerificationMeta(
+    'validTo',
+  );
+  @override
+  late final GeneratedColumn<int> validTo = GeneratedColumn<int>(
+    'valid_to',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    nickname,
+    lastDigits,
+    goalCents,
+    paymentDay,
+    validFrom,
+    validTo,
+    sortOrder,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cards';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CardRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('nickname')) {
+      context.handle(
+        _nicknameMeta,
+        nickname.isAcceptableOrUnknown(data['nickname']!, _nicknameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nicknameMeta);
+    }
+    if (data.containsKey('last_digits')) {
+      context.handle(
+        _lastDigitsMeta,
+        lastDigits.isAcceptableOrUnknown(data['last_digits']!, _lastDigitsMeta),
+      );
+    }
+    if (data.containsKey('goal_cents')) {
+      context.handle(
+        _goalCentsMeta,
+        goalCents.isAcceptableOrUnknown(data['goal_cents']!, _goalCentsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_goalCentsMeta);
+    }
+    if (data.containsKey('payment_day')) {
+      context.handle(
+        _paymentDayMeta,
+        paymentDay.isAcceptableOrUnknown(data['payment_day']!, _paymentDayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_paymentDayMeta);
+    }
+    if (data.containsKey('valid_from')) {
+      context.handle(
+        _validFromMeta,
+        validFrom.isAcceptableOrUnknown(data['valid_from']!, _validFromMeta),
+      );
+    }
+    if (data.containsKey('valid_to')) {
+      context.handle(
+        _validToMeta,
+        validTo.isAcceptableOrUnknown(data['valid_to']!, _validToMeta),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CardRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CardRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      nickname: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nickname'],
+      )!,
+      lastDigits: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_digits'],
+      ),
+      goalCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}goal_cents'],
+      )!,
+      paymentDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}payment_day'],
+      )!,
+      validFrom: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valid_from'],
+      ),
+      validTo: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valid_to'],
+      ),
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+    );
+  }
+
+  @override
+  $CardsTable createAlias(String alias) {
+    return $CardsTable(attachedDatabase, alias);
+  }
+}
+
+class CardRow extends DataClass implements Insertable<CardRow> {
+  final int id;
+  final String nickname;
+  final String? lastDigits;
+  final int goalCents;
+  final int paymentDay;
+  final int? validFrom;
+  final int? validTo;
+  final int sortOrder;
+  const CardRow({
+    required this.id,
+    required this.nickname,
+    this.lastDigits,
+    required this.goalCents,
+    required this.paymentDay,
+    this.validFrom,
+    this.validTo,
+    required this.sortOrder,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['nickname'] = Variable<String>(nickname);
+    if (!nullToAbsent || lastDigits != null) {
+      map['last_digits'] = Variable<String>(lastDigits);
+    }
+    map['goal_cents'] = Variable<int>(goalCents);
+    map['payment_day'] = Variable<int>(paymentDay);
+    if (!nullToAbsent || validFrom != null) {
+      map['valid_from'] = Variable<int>(validFrom);
+    }
+    if (!nullToAbsent || validTo != null) {
+      map['valid_to'] = Variable<int>(validTo);
+    }
+    map['sort_order'] = Variable<int>(sortOrder);
+    return map;
+  }
+
+  CardsCompanion toCompanion(bool nullToAbsent) {
+    return CardsCompanion(
+      id: Value(id),
+      nickname: Value(nickname),
+      lastDigits: lastDigits == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastDigits),
+      goalCents: Value(goalCents),
+      paymentDay: Value(paymentDay),
+      validFrom: validFrom == null && nullToAbsent
+          ? const Value.absent()
+          : Value(validFrom),
+      validTo: validTo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(validTo),
+      sortOrder: Value(sortOrder),
+    );
+  }
+
+  factory CardRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CardRow(
+      id: serializer.fromJson<int>(json['id']),
+      nickname: serializer.fromJson<String>(json['nickname']),
+      lastDigits: serializer.fromJson<String?>(json['lastDigits']),
+      goalCents: serializer.fromJson<int>(json['goalCents']),
+      paymentDay: serializer.fromJson<int>(json['paymentDay']),
+      validFrom: serializer.fromJson<int?>(json['validFrom']),
+      validTo: serializer.fromJson<int?>(json['validTo']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'nickname': serializer.toJson<String>(nickname),
+      'lastDigits': serializer.toJson<String?>(lastDigits),
+      'goalCents': serializer.toJson<int>(goalCents),
+      'paymentDay': serializer.toJson<int>(paymentDay),
+      'validFrom': serializer.toJson<int?>(validFrom),
+      'validTo': serializer.toJson<int?>(validTo),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+    };
+  }
+
+  CardRow copyWith({
+    int? id,
+    String? nickname,
+    Value<String?> lastDigits = const Value.absent(),
+    int? goalCents,
+    int? paymentDay,
+    Value<int?> validFrom = const Value.absent(),
+    Value<int?> validTo = const Value.absent(),
+    int? sortOrder,
+  }) => CardRow(
+    id: id ?? this.id,
+    nickname: nickname ?? this.nickname,
+    lastDigits: lastDigits.present ? lastDigits.value : this.lastDigits,
+    goalCents: goalCents ?? this.goalCents,
+    paymentDay: paymentDay ?? this.paymentDay,
+    validFrom: validFrom.present ? validFrom.value : this.validFrom,
+    validTo: validTo.present ? validTo.value : this.validTo,
+    sortOrder: sortOrder ?? this.sortOrder,
+  );
+  CardRow copyWithCompanion(CardsCompanion data) {
+    return CardRow(
+      id: data.id.present ? data.id.value : this.id,
+      nickname: data.nickname.present ? data.nickname.value : this.nickname,
+      lastDigits: data.lastDigits.present
+          ? data.lastDigits.value
+          : this.lastDigits,
+      goalCents: data.goalCents.present ? data.goalCents.value : this.goalCents,
+      paymentDay: data.paymentDay.present
+          ? data.paymentDay.value
+          : this.paymentDay,
+      validFrom: data.validFrom.present ? data.validFrom.value : this.validFrom,
+      validTo: data.validTo.present ? data.validTo.value : this.validTo,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CardRow(')
+          ..write('id: $id, ')
+          ..write('nickname: $nickname, ')
+          ..write('lastDigits: $lastDigits, ')
+          ..write('goalCents: $goalCents, ')
+          ..write('paymentDay: $paymentDay, ')
+          ..write('validFrom: $validFrom, ')
+          ..write('validTo: $validTo, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    nickname,
+    lastDigits,
+    goalCents,
+    paymentDay,
+    validFrom,
+    validTo,
+    sortOrder,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CardRow &&
+          other.id == this.id &&
+          other.nickname == this.nickname &&
+          other.lastDigits == this.lastDigits &&
+          other.goalCents == this.goalCents &&
+          other.paymentDay == this.paymentDay &&
+          other.validFrom == this.validFrom &&
+          other.validTo == this.validTo &&
+          other.sortOrder == this.sortOrder);
+}
+
+class CardsCompanion extends UpdateCompanion<CardRow> {
+  final Value<int> id;
+  final Value<String> nickname;
+  final Value<String?> lastDigits;
+  final Value<int> goalCents;
+  final Value<int> paymentDay;
+  final Value<int?> validFrom;
+  final Value<int?> validTo;
+  final Value<int> sortOrder;
+  const CardsCompanion({
+    this.id = const Value.absent(),
+    this.nickname = const Value.absent(),
+    this.lastDigits = const Value.absent(),
+    this.goalCents = const Value.absent(),
+    this.paymentDay = const Value.absent(),
+    this.validFrom = const Value.absent(),
+    this.validTo = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+  });
+  CardsCompanion.insert({
+    this.id = const Value.absent(),
+    required String nickname,
+    this.lastDigits = const Value.absent(),
+    required int goalCents,
+    required int paymentDay,
+    this.validFrom = const Value.absent(),
+    this.validTo = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+  }) : nickname = Value(nickname),
+       goalCents = Value(goalCents),
+       paymentDay = Value(paymentDay);
+  static Insertable<CardRow> custom({
+    Expression<int>? id,
+    Expression<String>? nickname,
+    Expression<String>? lastDigits,
+    Expression<int>? goalCents,
+    Expression<int>? paymentDay,
+    Expression<int>? validFrom,
+    Expression<int>? validTo,
+    Expression<int>? sortOrder,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (nickname != null) 'nickname': nickname,
+      if (lastDigits != null) 'last_digits': lastDigits,
+      if (goalCents != null) 'goal_cents': goalCents,
+      if (paymentDay != null) 'payment_day': paymentDay,
+      if (validFrom != null) 'valid_from': validFrom,
+      if (validTo != null) 'valid_to': validTo,
+      if (sortOrder != null) 'sort_order': sortOrder,
+    });
+  }
+
+  CardsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? nickname,
+    Value<String?>? lastDigits,
+    Value<int>? goalCents,
+    Value<int>? paymentDay,
+    Value<int?>? validFrom,
+    Value<int?>? validTo,
+    Value<int>? sortOrder,
+  }) {
+    return CardsCompanion(
+      id: id ?? this.id,
+      nickname: nickname ?? this.nickname,
+      lastDigits: lastDigits ?? this.lastDigits,
+      goalCents: goalCents ?? this.goalCents,
+      paymentDay: paymentDay ?? this.paymentDay,
+      validFrom: validFrom ?? this.validFrom,
+      validTo: validTo ?? this.validTo,
+      sortOrder: sortOrder ?? this.sortOrder,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (nickname.present) {
+      map['nickname'] = Variable<String>(nickname.value);
+    }
+    if (lastDigits.present) {
+      map['last_digits'] = Variable<String>(lastDigits.value);
+    }
+    if (goalCents.present) {
+      map['goal_cents'] = Variable<int>(goalCents.value);
+    }
+    if (paymentDay.present) {
+      map['payment_day'] = Variable<int>(paymentDay.value);
+    }
+    if (validFrom.present) {
+      map['valid_from'] = Variable<int>(validFrom.value);
+    }
+    if (validTo.present) {
+      map['valid_to'] = Variable<int>(validTo.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CardsCompanion(')
+          ..write('id: $id, ')
+          ..write('nickname: $nickname, ')
+          ..write('lastDigits: $lastDigits, ')
+          ..write('goalCents: $goalCents, ')
+          ..write('paymentDay: $paymentDay, ')
+          ..write('validFrom: $validFrom, ')
+          ..write('validTo: $validTo, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MonthsTable extends Months with TableInfo<$MonthsTable, MonthRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MonthsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _monthKeyMeta = const VerificationMeta(
+    'monthKey',
+  );
+  @override
+  late final GeneratedColumn<int> monthKey = GeneratedColumn<int>(
+    'month_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _generatedAtMeta = const VerificationMeta(
+    'generatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> generatedAt = GeneratedColumn<DateTime>(
+    'generated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _closedAtMeta = const VerificationMeta(
+    'closedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> closedAt = GeneratedColumn<DateTime>(
+    'closed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _investmentDeltaCentsMeta =
+      const VerificationMeta('investmentDeltaCents');
+  @override
+  late final GeneratedColumn<int> investmentDeltaCents = GeneratedColumn<int>(
+    'investment_delta_cents',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _closingBalanceCentsMeta =
+      const VerificationMeta('closingBalanceCents');
+  @override
+  late final GeneratedColumn<int> closingBalanceCents = GeneratedColumn<int>(
+    'closing_balance_cents',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    monthKey,
+    generatedAt,
+    closedAt,
+    investmentDeltaCents,
+    closingBalanceCents,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'months';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MonthRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('month_key')) {
+      context.handle(
+        _monthKeyMeta,
+        monthKey.isAcceptableOrUnknown(data['month_key']!, _monthKeyMeta),
+      );
+    }
+    if (data.containsKey('generated_at')) {
+      context.handle(
+        _generatedAtMeta,
+        generatedAt.isAcceptableOrUnknown(
+          data['generated_at']!,
+          _generatedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_generatedAtMeta);
+    }
+    if (data.containsKey('closed_at')) {
+      context.handle(
+        _closedAtMeta,
+        closedAt.isAcceptableOrUnknown(data['closed_at']!, _closedAtMeta),
+      );
+    }
+    if (data.containsKey('investment_delta_cents')) {
+      context.handle(
+        _investmentDeltaCentsMeta,
+        investmentDeltaCents.isAcceptableOrUnknown(
+          data['investment_delta_cents']!,
+          _investmentDeltaCentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('closing_balance_cents')) {
+      context.handle(
+        _closingBalanceCentsMeta,
+        closingBalanceCents.isAcceptableOrUnknown(
+          data['closing_balance_cents']!,
+          _closingBalanceCentsMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {monthKey};
+  @override
+  MonthRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MonthRow(
+      monthKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}month_key'],
+      )!,
+      generatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}generated_at'],
+      )!,
+      closedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}closed_at'],
+      ),
+      investmentDeltaCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}investment_delta_cents'],
+      ),
+      closingBalanceCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}closing_balance_cents'],
+      ),
+    );
+  }
+
+  @override
+  $MonthsTable createAlias(String alias) {
+    return $MonthsTable(attachedDatabase, alias);
+  }
+}
+
+class MonthRow extends DataClass implements Insertable<MonthRow> {
+  final int monthKey;
+  final DateTime generatedAt;
+  final DateTime? closedAt;
+  final int? investmentDeltaCents;
+  final int? closingBalanceCents;
+  const MonthRow({
+    required this.monthKey,
+    required this.generatedAt,
+    this.closedAt,
+    this.investmentDeltaCents,
+    this.closingBalanceCents,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['month_key'] = Variable<int>(monthKey);
+    map['generated_at'] = Variable<DateTime>(generatedAt);
+    if (!nullToAbsent || closedAt != null) {
+      map['closed_at'] = Variable<DateTime>(closedAt);
+    }
+    if (!nullToAbsent || investmentDeltaCents != null) {
+      map['investment_delta_cents'] = Variable<int>(investmentDeltaCents);
+    }
+    if (!nullToAbsent || closingBalanceCents != null) {
+      map['closing_balance_cents'] = Variable<int>(closingBalanceCents);
+    }
+    return map;
+  }
+
+  MonthsCompanion toCompanion(bool nullToAbsent) {
+    return MonthsCompanion(
+      monthKey: Value(monthKey),
+      generatedAt: Value(generatedAt),
+      closedAt: closedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(closedAt),
+      investmentDeltaCents: investmentDeltaCents == null && nullToAbsent
+          ? const Value.absent()
+          : Value(investmentDeltaCents),
+      closingBalanceCents: closingBalanceCents == null && nullToAbsent
+          ? const Value.absent()
+          : Value(closingBalanceCents),
+    );
+  }
+
+  factory MonthRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MonthRow(
+      monthKey: serializer.fromJson<int>(json['monthKey']),
+      generatedAt: serializer.fromJson<DateTime>(json['generatedAt']),
+      closedAt: serializer.fromJson<DateTime?>(json['closedAt']),
+      investmentDeltaCents: serializer.fromJson<int?>(
+        json['investmentDeltaCents'],
+      ),
+      closingBalanceCents: serializer.fromJson<int?>(
+        json['closingBalanceCents'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'monthKey': serializer.toJson<int>(monthKey),
+      'generatedAt': serializer.toJson<DateTime>(generatedAt),
+      'closedAt': serializer.toJson<DateTime?>(closedAt),
+      'investmentDeltaCents': serializer.toJson<int?>(investmentDeltaCents),
+      'closingBalanceCents': serializer.toJson<int?>(closingBalanceCents),
+    };
+  }
+
+  MonthRow copyWith({
+    int? monthKey,
+    DateTime? generatedAt,
+    Value<DateTime?> closedAt = const Value.absent(),
+    Value<int?> investmentDeltaCents = const Value.absent(),
+    Value<int?> closingBalanceCents = const Value.absent(),
+  }) => MonthRow(
+    monthKey: monthKey ?? this.monthKey,
+    generatedAt: generatedAt ?? this.generatedAt,
+    closedAt: closedAt.present ? closedAt.value : this.closedAt,
+    investmentDeltaCents: investmentDeltaCents.present
+        ? investmentDeltaCents.value
+        : this.investmentDeltaCents,
+    closingBalanceCents: closingBalanceCents.present
+        ? closingBalanceCents.value
+        : this.closingBalanceCents,
+  );
+  MonthRow copyWithCompanion(MonthsCompanion data) {
+    return MonthRow(
+      monthKey: data.monthKey.present ? data.monthKey.value : this.monthKey,
+      generatedAt: data.generatedAt.present
+          ? data.generatedAt.value
+          : this.generatedAt,
+      closedAt: data.closedAt.present ? data.closedAt.value : this.closedAt,
+      investmentDeltaCents: data.investmentDeltaCents.present
+          ? data.investmentDeltaCents.value
+          : this.investmentDeltaCents,
+      closingBalanceCents: data.closingBalanceCents.present
+          ? data.closingBalanceCents.value
+          : this.closingBalanceCents,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MonthRow(')
+          ..write('monthKey: $monthKey, ')
+          ..write('generatedAt: $generatedAt, ')
+          ..write('closedAt: $closedAt, ')
+          ..write('investmentDeltaCents: $investmentDeltaCents, ')
+          ..write('closingBalanceCents: $closingBalanceCents')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    monthKey,
+    generatedAt,
+    closedAt,
+    investmentDeltaCents,
+    closingBalanceCents,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MonthRow &&
+          other.monthKey == this.monthKey &&
+          other.generatedAt == this.generatedAt &&
+          other.closedAt == this.closedAt &&
+          other.investmentDeltaCents == this.investmentDeltaCents &&
+          other.closingBalanceCents == this.closingBalanceCents);
+}
+
+class MonthsCompanion extends UpdateCompanion<MonthRow> {
+  final Value<int> monthKey;
+  final Value<DateTime> generatedAt;
+  final Value<DateTime?> closedAt;
+  final Value<int?> investmentDeltaCents;
+  final Value<int?> closingBalanceCents;
+  const MonthsCompanion({
+    this.monthKey = const Value.absent(),
+    this.generatedAt = const Value.absent(),
+    this.closedAt = const Value.absent(),
+    this.investmentDeltaCents = const Value.absent(),
+    this.closingBalanceCents = const Value.absent(),
+  });
+  MonthsCompanion.insert({
+    this.monthKey = const Value.absent(),
+    required DateTime generatedAt,
+    this.closedAt = const Value.absent(),
+    this.investmentDeltaCents = const Value.absent(),
+    this.closingBalanceCents = const Value.absent(),
+  }) : generatedAt = Value(generatedAt);
+  static Insertable<MonthRow> custom({
+    Expression<int>? monthKey,
+    Expression<DateTime>? generatedAt,
+    Expression<DateTime>? closedAt,
+    Expression<int>? investmentDeltaCents,
+    Expression<int>? closingBalanceCents,
+  }) {
+    return RawValuesInsertable({
+      if (monthKey != null) 'month_key': monthKey,
+      if (generatedAt != null) 'generated_at': generatedAt,
+      if (closedAt != null) 'closed_at': closedAt,
+      if (investmentDeltaCents != null)
+        'investment_delta_cents': investmentDeltaCents,
+      if (closingBalanceCents != null)
+        'closing_balance_cents': closingBalanceCents,
+    });
+  }
+
+  MonthsCompanion copyWith({
+    Value<int>? monthKey,
+    Value<DateTime>? generatedAt,
+    Value<DateTime?>? closedAt,
+    Value<int?>? investmentDeltaCents,
+    Value<int?>? closingBalanceCents,
+  }) {
+    return MonthsCompanion(
+      monthKey: monthKey ?? this.monthKey,
+      generatedAt: generatedAt ?? this.generatedAt,
+      closedAt: closedAt ?? this.closedAt,
+      investmentDeltaCents: investmentDeltaCents ?? this.investmentDeltaCents,
+      closingBalanceCents: closingBalanceCents ?? this.closingBalanceCents,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (monthKey.present) {
+      map['month_key'] = Variable<int>(monthKey.value);
+    }
+    if (generatedAt.present) {
+      map['generated_at'] = Variable<DateTime>(generatedAt.value);
+    }
+    if (closedAt.present) {
+      map['closed_at'] = Variable<DateTime>(closedAt.value);
+    }
+    if (investmentDeltaCents.present) {
+      map['investment_delta_cents'] = Variable<int>(investmentDeltaCents.value);
+    }
+    if (closingBalanceCents.present) {
+      map['closing_balance_cents'] = Variable<int>(closingBalanceCents.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MonthsCompanion(')
+          ..write('monthKey: $monthKey, ')
+          ..write('generatedAt: $generatedAt, ')
+          ..write('closedAt: $closedAt, ')
+          ..write('investmentDeltaCents: $investmentDeltaCents, ')
+          ..write('closingBalanceCents: $closingBalanceCents')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MonthEntriesTable extends MonthEntries
+    with TableInfo<$MonthEntriesTable, MonthEntryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MonthEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _monthKeyMeta = const VerificationMeta(
+    'monthKey',
+  );
+  @override
+  late final GeneratedColumn<int> monthKey = GeneratedColumn<int>(
+    'month_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES months (month_key)',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<EntryKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<EntryKind>($MonthEntriesTable.$converterkind);
+  @override
+  late final GeneratedColumnWithTypeConverter<EntrySource, String> source =
+      GeneratedColumn<String>(
+        'source',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<EntrySource>($MonthEntriesTable.$convertersource);
+  static const VerificationMeta _sourceIdMeta = const VerificationMeta(
+    'sourceId',
+  );
+  @override
+  late final GeneratedColumn<int> sourceId = GeneratedColumn<int>(
+    'source_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _baseCentsMeta = const VerificationMeta(
+    'baseCents',
+  );
+  @override
+  late final GeneratedColumn<int> baseCents = GeneratedColumn<int>(
+    'base_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _plannedCentsMeta = const VerificationMeta(
+    'plannedCents',
+  );
+  @override
+  late final GeneratedColumn<int> plannedCents = GeneratedColumn<int>(
+    'planned_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actualCentsMeta = const VerificationMeta(
+    'actualCents',
+  );
+  @override
+  late final GeneratedColumn<int> actualCents = GeneratedColumn<int>(
+    'actual_cents',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _goalCentsMeta = const VerificationMeta(
+    'goalCents',
+  );
+  @override
+  late final GeneratedColumn<int> goalCents = GeneratedColumn<int>(
+    'goal_cents',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paidWithCardIdMeta = const VerificationMeta(
+    'paidWithCardId',
+  );
+  @override
+  late final GeneratedColumn<int> paidWithCardId = GeneratedColumn<int>(
+    'paid_with_card_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isInvestmentMoveMeta = const VerificationMeta(
+    'isInvestmentMove',
+  );
+  @override
+  late final GeneratedColumn<bool> isInvestmentMove = GeneratedColumn<bool>(
+    'is_investment_move',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_investment_move" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<EntryStatus, String> status =
+      GeneratedColumn<String>(
+        'status',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<EntryStatus>($MonthEntriesTable.$converterstatus);
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<int> day = GeneratedColumn<int>(
+    'day',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    monthKey,
+    kind,
+    source,
+    sourceId,
+    name,
+    baseCents,
+    plannedCents,
+    actualCents,
+    goalCents,
+    paidWithCardId,
+    isInvestmentMove,
+    status,
+    day,
+    note,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'month_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MonthEntryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('month_key')) {
+      context.handle(
+        _monthKeyMeta,
+        monthKey.isAcceptableOrUnknown(data['month_key']!, _monthKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_monthKeyMeta);
+    }
+    if (data.containsKey('source_id')) {
+      context.handle(
+        _sourceIdMeta,
+        sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('base_cents')) {
+      context.handle(
+        _baseCentsMeta,
+        baseCents.isAcceptableOrUnknown(data['base_cents']!, _baseCentsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_baseCentsMeta);
+    }
+    if (data.containsKey('planned_cents')) {
+      context.handle(
+        _plannedCentsMeta,
+        plannedCents.isAcceptableOrUnknown(
+          data['planned_cents']!,
+          _plannedCentsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_plannedCentsMeta);
+    }
+    if (data.containsKey('actual_cents')) {
+      context.handle(
+        _actualCentsMeta,
+        actualCents.isAcceptableOrUnknown(
+          data['actual_cents']!,
+          _actualCentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('goal_cents')) {
+      context.handle(
+        _goalCentsMeta,
+        goalCents.isAcceptableOrUnknown(data['goal_cents']!, _goalCentsMeta),
+      );
+    }
+    if (data.containsKey('paid_with_card_id')) {
+      context.handle(
+        _paidWithCardIdMeta,
+        paidWithCardId.isAcceptableOrUnknown(
+          data['paid_with_card_id']!,
+          _paidWithCardIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_investment_move')) {
+      context.handle(
+        _isInvestmentMoveMeta,
+        isInvestmentMove.isAcceptableOrUnknown(
+          data['is_investment_move']!,
+          _isInvestmentMoveMeta,
+        ),
+      );
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MonthEntryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MonthEntryRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      monthKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}month_key'],
+      )!,
+      kind: $MonthEntriesTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      source: $MonthEntriesTable.$convertersource.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}source'],
+        )!,
+      ),
+      sourceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}source_id'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      baseCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}base_cents'],
+      )!,
+      plannedCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}planned_cents'],
+      )!,
+      actualCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}actual_cents'],
+      ),
+      goalCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}goal_cents'],
+      ),
+      paidWithCardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paid_with_card_id'],
+      ),
+      isInvestmentMove: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_investment_move'],
+      )!,
+      status: $MonthEntriesTable.$converterstatus.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}status'],
+        )!,
+      ),
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $MonthEntriesTable createAlias(String alias) {
+    return $MonthEntriesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<EntryKind, String, String> $converterkind =
+      const EnumNameConverter<EntryKind>(EntryKind.values);
+  static JsonTypeConverter2<EntrySource, String, String> $convertersource =
+      const EnumNameConverter<EntrySource>(EntrySource.values);
+  static JsonTypeConverter2<EntryStatus, String, String> $converterstatus =
+      const EnumNameConverter<EntryStatus>(EntryStatus.values);
+}
+
+class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
+  final int id;
+  final int monthKey;
+  final EntryKind kind;
+  final EntrySource source;
+
+  /// Nulo em avulsos e ajustes (o índice único não os bloqueia).
+  final int? sourceId;
+  final String name;
+  final int baseCents;
+  final int plannedCents;
+  final int? actualCents;
+  final int? goalCents;
+  final int? paidWithCardId;
+  final bool isInvestmentMove;
+  final EntryStatus status;
+  final int? day;
+  final String? note;
+  final DateTime updatedAt;
+  const MonthEntryRow({
+    required this.id,
+    required this.monthKey,
+    required this.kind,
+    required this.source,
+    this.sourceId,
+    required this.name,
+    required this.baseCents,
+    required this.plannedCents,
+    this.actualCents,
+    this.goalCents,
+    this.paidWithCardId,
+    required this.isInvestmentMove,
+    required this.status,
+    this.day,
+    this.note,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['month_key'] = Variable<int>(monthKey);
+    {
+      map['kind'] = Variable<String>(
+        $MonthEntriesTable.$converterkind.toSql(kind),
+      );
+    }
+    {
+      map['source'] = Variable<String>(
+        $MonthEntriesTable.$convertersource.toSql(source),
+      );
+    }
+    if (!nullToAbsent || sourceId != null) {
+      map['source_id'] = Variable<int>(sourceId);
+    }
+    map['name'] = Variable<String>(name);
+    map['base_cents'] = Variable<int>(baseCents);
+    map['planned_cents'] = Variable<int>(plannedCents);
+    if (!nullToAbsent || actualCents != null) {
+      map['actual_cents'] = Variable<int>(actualCents);
+    }
+    if (!nullToAbsent || goalCents != null) {
+      map['goal_cents'] = Variable<int>(goalCents);
+    }
+    if (!nullToAbsent || paidWithCardId != null) {
+      map['paid_with_card_id'] = Variable<int>(paidWithCardId);
+    }
+    map['is_investment_move'] = Variable<bool>(isInvestmentMove);
+    {
+      map['status'] = Variable<String>(
+        $MonthEntriesTable.$converterstatus.toSql(status),
+      );
+    }
+    if (!nullToAbsent || day != null) {
+      map['day'] = Variable<int>(day);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  MonthEntriesCompanion toCompanion(bool nullToAbsent) {
+    return MonthEntriesCompanion(
+      id: Value(id),
+      monthKey: Value(monthKey),
+      kind: Value(kind),
+      source: Value(source),
+      sourceId: sourceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceId),
+      name: Value(name),
+      baseCents: Value(baseCents),
+      plannedCents: Value(plannedCents),
+      actualCents: actualCents == null && nullToAbsent
+          ? const Value.absent()
+          : Value(actualCents),
+      goalCents: goalCents == null && nullToAbsent
+          ? const Value.absent()
+          : Value(goalCents),
+      paidWithCardId: paidWithCardId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paidWithCardId),
+      isInvestmentMove: Value(isInvestmentMove),
+      status: Value(status),
+      day: day == null && nullToAbsent ? const Value.absent() : Value(day),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory MonthEntryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MonthEntryRow(
+      id: serializer.fromJson<int>(json['id']),
+      monthKey: serializer.fromJson<int>(json['monthKey']),
+      kind: $MonthEntriesTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      source: $MonthEntriesTable.$convertersource.fromJson(
+        serializer.fromJson<String>(json['source']),
+      ),
+      sourceId: serializer.fromJson<int?>(json['sourceId']),
+      name: serializer.fromJson<String>(json['name']),
+      baseCents: serializer.fromJson<int>(json['baseCents']),
+      plannedCents: serializer.fromJson<int>(json['plannedCents']),
+      actualCents: serializer.fromJson<int?>(json['actualCents']),
+      goalCents: serializer.fromJson<int?>(json['goalCents']),
+      paidWithCardId: serializer.fromJson<int?>(json['paidWithCardId']),
+      isInvestmentMove: serializer.fromJson<bool>(json['isInvestmentMove']),
+      status: $MonthEntriesTable.$converterstatus.fromJson(
+        serializer.fromJson<String>(json['status']),
+      ),
+      day: serializer.fromJson<int?>(json['day']),
+      note: serializer.fromJson<String?>(json['note']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'monthKey': serializer.toJson<int>(monthKey),
+      'kind': serializer.toJson<String>(
+        $MonthEntriesTable.$converterkind.toJson(kind),
+      ),
+      'source': serializer.toJson<String>(
+        $MonthEntriesTable.$convertersource.toJson(source),
+      ),
+      'sourceId': serializer.toJson<int?>(sourceId),
+      'name': serializer.toJson<String>(name),
+      'baseCents': serializer.toJson<int>(baseCents),
+      'plannedCents': serializer.toJson<int>(plannedCents),
+      'actualCents': serializer.toJson<int?>(actualCents),
+      'goalCents': serializer.toJson<int?>(goalCents),
+      'paidWithCardId': serializer.toJson<int?>(paidWithCardId),
+      'isInvestmentMove': serializer.toJson<bool>(isInvestmentMove),
+      'status': serializer.toJson<String>(
+        $MonthEntriesTable.$converterstatus.toJson(status),
+      ),
+      'day': serializer.toJson<int?>(day),
+      'note': serializer.toJson<String?>(note),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  MonthEntryRow copyWith({
+    int? id,
+    int? monthKey,
+    EntryKind? kind,
+    EntrySource? source,
+    Value<int?> sourceId = const Value.absent(),
+    String? name,
+    int? baseCents,
+    int? plannedCents,
+    Value<int?> actualCents = const Value.absent(),
+    Value<int?> goalCents = const Value.absent(),
+    Value<int?> paidWithCardId = const Value.absent(),
+    bool? isInvestmentMove,
+    EntryStatus? status,
+    Value<int?> day = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    DateTime? updatedAt,
+  }) => MonthEntryRow(
+    id: id ?? this.id,
+    monthKey: monthKey ?? this.monthKey,
+    kind: kind ?? this.kind,
+    source: source ?? this.source,
+    sourceId: sourceId.present ? sourceId.value : this.sourceId,
+    name: name ?? this.name,
+    baseCents: baseCents ?? this.baseCents,
+    plannedCents: plannedCents ?? this.plannedCents,
+    actualCents: actualCents.present ? actualCents.value : this.actualCents,
+    goalCents: goalCents.present ? goalCents.value : this.goalCents,
+    paidWithCardId: paidWithCardId.present
+        ? paidWithCardId.value
+        : this.paidWithCardId,
+    isInvestmentMove: isInvestmentMove ?? this.isInvestmentMove,
+    status: status ?? this.status,
+    day: day.present ? day.value : this.day,
+    note: note.present ? note.value : this.note,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  MonthEntryRow copyWithCompanion(MonthEntriesCompanion data) {
+    return MonthEntryRow(
+      id: data.id.present ? data.id.value : this.id,
+      monthKey: data.monthKey.present ? data.monthKey.value : this.monthKey,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      source: data.source.present ? data.source.value : this.source,
+      sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
+      name: data.name.present ? data.name.value : this.name,
+      baseCents: data.baseCents.present ? data.baseCents.value : this.baseCents,
+      plannedCents: data.plannedCents.present
+          ? data.plannedCents.value
+          : this.plannedCents,
+      actualCents: data.actualCents.present
+          ? data.actualCents.value
+          : this.actualCents,
+      goalCents: data.goalCents.present ? data.goalCents.value : this.goalCents,
+      paidWithCardId: data.paidWithCardId.present
+          ? data.paidWithCardId.value
+          : this.paidWithCardId,
+      isInvestmentMove: data.isInvestmentMove.present
+          ? data.isInvestmentMove.value
+          : this.isInvestmentMove,
+      status: data.status.present ? data.status.value : this.status,
+      day: data.day.present ? data.day.value : this.day,
+      note: data.note.present ? data.note.value : this.note,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MonthEntryRow(')
+          ..write('id: $id, ')
+          ..write('monthKey: $monthKey, ')
+          ..write('kind: $kind, ')
+          ..write('source: $source, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('name: $name, ')
+          ..write('baseCents: $baseCents, ')
+          ..write('plannedCents: $plannedCents, ')
+          ..write('actualCents: $actualCents, ')
+          ..write('goalCents: $goalCents, ')
+          ..write('paidWithCardId: $paidWithCardId, ')
+          ..write('isInvestmentMove: $isInvestmentMove, ')
+          ..write('status: $status, ')
+          ..write('day: $day, ')
+          ..write('note: $note, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    monthKey,
+    kind,
+    source,
+    sourceId,
+    name,
+    baseCents,
+    plannedCents,
+    actualCents,
+    goalCents,
+    paidWithCardId,
+    isInvestmentMove,
+    status,
+    day,
+    note,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MonthEntryRow &&
+          other.id == this.id &&
+          other.monthKey == this.monthKey &&
+          other.kind == this.kind &&
+          other.source == this.source &&
+          other.sourceId == this.sourceId &&
+          other.name == this.name &&
+          other.baseCents == this.baseCents &&
+          other.plannedCents == this.plannedCents &&
+          other.actualCents == this.actualCents &&
+          other.goalCents == this.goalCents &&
+          other.paidWithCardId == this.paidWithCardId &&
+          other.isInvestmentMove == this.isInvestmentMove &&
+          other.status == this.status &&
+          other.day == this.day &&
+          other.note == this.note &&
+          other.updatedAt == this.updatedAt);
+}
+
+class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
+  final Value<int> id;
+  final Value<int> monthKey;
+  final Value<EntryKind> kind;
+  final Value<EntrySource> source;
+  final Value<int?> sourceId;
+  final Value<String> name;
+  final Value<int> baseCents;
+  final Value<int> plannedCents;
+  final Value<int?> actualCents;
+  final Value<int?> goalCents;
+  final Value<int?> paidWithCardId;
+  final Value<bool> isInvestmentMove;
+  final Value<EntryStatus> status;
+  final Value<int?> day;
+  final Value<String?> note;
+  final Value<DateTime> updatedAt;
+  const MonthEntriesCompanion({
+    this.id = const Value.absent(),
+    this.monthKey = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.source = const Value.absent(),
+    this.sourceId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.baseCents = const Value.absent(),
+    this.plannedCents = const Value.absent(),
+    this.actualCents = const Value.absent(),
+    this.goalCents = const Value.absent(),
+    this.paidWithCardId = const Value.absent(),
+    this.isInvestmentMove = const Value.absent(),
+    this.status = const Value.absent(),
+    this.day = const Value.absent(),
+    this.note = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  MonthEntriesCompanion.insert({
+    this.id = const Value.absent(),
+    required int monthKey,
+    required EntryKind kind,
+    required EntrySource source,
+    this.sourceId = const Value.absent(),
+    required String name,
+    required int baseCents,
+    required int plannedCents,
+    this.actualCents = const Value.absent(),
+    this.goalCents = const Value.absent(),
+    this.paidWithCardId = const Value.absent(),
+    this.isInvestmentMove = const Value.absent(),
+    required EntryStatus status,
+    this.day = const Value.absent(),
+    this.note = const Value.absent(),
+    required DateTime updatedAt,
+  }) : monthKey = Value(monthKey),
+       kind = Value(kind),
+       source = Value(source),
+       name = Value(name),
+       baseCents = Value(baseCents),
+       plannedCents = Value(plannedCents),
+       status = Value(status),
+       updatedAt = Value(updatedAt);
+  static Insertable<MonthEntryRow> custom({
+    Expression<int>? id,
+    Expression<int>? monthKey,
+    Expression<String>? kind,
+    Expression<String>? source,
+    Expression<int>? sourceId,
+    Expression<String>? name,
+    Expression<int>? baseCents,
+    Expression<int>? plannedCents,
+    Expression<int>? actualCents,
+    Expression<int>? goalCents,
+    Expression<int>? paidWithCardId,
+    Expression<bool>? isInvestmentMove,
+    Expression<String>? status,
+    Expression<int>? day,
+    Expression<String>? note,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (monthKey != null) 'month_key': monthKey,
+      if (kind != null) 'kind': kind,
+      if (source != null) 'source': source,
+      if (sourceId != null) 'source_id': sourceId,
+      if (name != null) 'name': name,
+      if (baseCents != null) 'base_cents': baseCents,
+      if (plannedCents != null) 'planned_cents': plannedCents,
+      if (actualCents != null) 'actual_cents': actualCents,
+      if (goalCents != null) 'goal_cents': goalCents,
+      if (paidWithCardId != null) 'paid_with_card_id': paidWithCardId,
+      if (isInvestmentMove != null) 'is_investment_move': isInvestmentMove,
+      if (status != null) 'status': status,
+      if (day != null) 'day': day,
+      if (note != null) 'note': note,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  MonthEntriesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? monthKey,
+    Value<EntryKind>? kind,
+    Value<EntrySource>? source,
+    Value<int?>? sourceId,
+    Value<String>? name,
+    Value<int>? baseCents,
+    Value<int>? plannedCents,
+    Value<int?>? actualCents,
+    Value<int?>? goalCents,
+    Value<int?>? paidWithCardId,
+    Value<bool>? isInvestmentMove,
+    Value<EntryStatus>? status,
+    Value<int?>? day,
+    Value<String?>? note,
+    Value<DateTime>? updatedAt,
+  }) {
+    return MonthEntriesCompanion(
+      id: id ?? this.id,
+      monthKey: monthKey ?? this.monthKey,
+      kind: kind ?? this.kind,
+      source: source ?? this.source,
+      sourceId: sourceId ?? this.sourceId,
+      name: name ?? this.name,
+      baseCents: baseCents ?? this.baseCents,
+      plannedCents: plannedCents ?? this.plannedCents,
+      actualCents: actualCents ?? this.actualCents,
+      goalCents: goalCents ?? this.goalCents,
+      paidWithCardId: paidWithCardId ?? this.paidWithCardId,
+      isInvestmentMove: isInvestmentMove ?? this.isInvestmentMove,
+      status: status ?? this.status,
+      day: day ?? this.day,
+      note: note ?? this.note,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (monthKey.present) {
+      map['month_key'] = Variable<int>(monthKey.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $MonthEntriesTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(
+        $MonthEntriesTable.$convertersource.toSql(source.value),
+      );
+    }
+    if (sourceId.present) {
+      map['source_id'] = Variable<int>(sourceId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (baseCents.present) {
+      map['base_cents'] = Variable<int>(baseCents.value);
+    }
+    if (plannedCents.present) {
+      map['planned_cents'] = Variable<int>(plannedCents.value);
+    }
+    if (actualCents.present) {
+      map['actual_cents'] = Variable<int>(actualCents.value);
+    }
+    if (goalCents.present) {
+      map['goal_cents'] = Variable<int>(goalCents.value);
+    }
+    if (paidWithCardId.present) {
+      map['paid_with_card_id'] = Variable<int>(paidWithCardId.value);
+    }
+    if (isInvestmentMove.present) {
+      map['is_investment_move'] = Variable<bool>(isInvestmentMove.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(
+        $MonthEntriesTable.$converterstatus.toSql(status.value),
+      );
+    }
+    if (day.present) {
+      map['day'] = Variable<int>(day.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MonthEntriesCompanion(')
+          ..write('id: $id, ')
+          ..write('monthKey: $monthKey, ')
+          ..write('kind: $kind, ')
+          ..write('source: $source, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('name: $name, ')
+          ..write('baseCents: $baseCents, ')
+          ..write('plannedCents: $plannedCents, ')
+          ..write('actualCents: $actualCents, ')
+          ..write('goalCents: $goalCents, ')
+          ..write('paidWithCardId: $paidWithCardId, ')
+          ..write('isInvestmentMove: $isInvestmentMove, ')
+          ..write('status: $status, ')
+          ..write('day: $day, ')
+          ..write('note: $note, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $InvestmentMovesTable extends InvestmentMoves
+    with TableInfo<$InvestmentMovesTable, InvestmentMoveRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $InvestmentMovesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _monthKeyMeta = const VerificationMeta(
+    'monthKey',
+  );
+  @override
+  late final GeneratedColumn<int> monthKey = GeneratedColumn<int>(
+    'month_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<int> day = GeneratedColumn<int>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountCentsMeta = const VerificationMeta(
+    'amountCents',
+  );
+  @override
+  late final GeneratedColumn<int> amountCents = GeneratedColumn<int>(
+    'amount_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, monthKey, day, amountCents, note];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'investment_moves';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<InvestmentMoveRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('month_key')) {
+      context.handle(
+        _monthKeyMeta,
+        monthKey.isAcceptableOrUnknown(data['month_key']!, _monthKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_monthKeyMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('amount_cents')) {
+      context.handle(
+        _amountCentsMeta,
+        amountCents.isAcceptableOrUnknown(
+          data['amount_cents']!,
+          _amountCentsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountCentsMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  InvestmentMoveRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return InvestmentMoveRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      monthKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}month_key'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day'],
+      )!,
+      amountCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_cents'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+    );
+  }
+
+  @override
+  $InvestmentMovesTable createAlias(String alias) {
+    return $InvestmentMovesTable(attachedDatabase, alias);
+  }
+}
+
+class InvestmentMoveRow extends DataClass
+    implements Insertable<InvestmentMoveRow> {
+  final int id;
+  final int monthKey;
+  final int day;
+  final int amountCents;
+  final String? note;
+  const InvestmentMoveRow({
+    required this.id,
+    required this.monthKey,
+    required this.day,
+    required this.amountCents,
+    this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['month_key'] = Variable<int>(monthKey);
+    map['day'] = Variable<int>(day);
+    map['amount_cents'] = Variable<int>(amountCents);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    return map;
+  }
+
+  InvestmentMovesCompanion toCompanion(bool nullToAbsent) {
+    return InvestmentMovesCompanion(
+      id: Value(id),
+      monthKey: Value(monthKey),
+      day: Value(day),
+      amountCents: Value(amountCents),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+    );
+  }
+
+  factory InvestmentMoveRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return InvestmentMoveRow(
+      id: serializer.fromJson<int>(json['id']),
+      monthKey: serializer.fromJson<int>(json['monthKey']),
+      day: serializer.fromJson<int>(json['day']),
+      amountCents: serializer.fromJson<int>(json['amountCents']),
+      note: serializer.fromJson<String?>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'monthKey': serializer.toJson<int>(monthKey),
+      'day': serializer.toJson<int>(day),
+      'amountCents': serializer.toJson<int>(amountCents),
+      'note': serializer.toJson<String?>(note),
+    };
+  }
+
+  InvestmentMoveRow copyWith({
+    int? id,
+    int? monthKey,
+    int? day,
+    int? amountCents,
+    Value<String?> note = const Value.absent(),
+  }) => InvestmentMoveRow(
+    id: id ?? this.id,
+    monthKey: monthKey ?? this.monthKey,
+    day: day ?? this.day,
+    amountCents: amountCents ?? this.amountCents,
+    note: note.present ? note.value : this.note,
+  );
+  InvestmentMoveRow copyWithCompanion(InvestmentMovesCompanion data) {
+    return InvestmentMoveRow(
+      id: data.id.present ? data.id.value : this.id,
+      monthKey: data.monthKey.present ? data.monthKey.value : this.monthKey,
+      day: data.day.present ? data.day.value : this.day,
+      amountCents: data.amountCents.present
+          ? data.amountCents.value
+          : this.amountCents,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InvestmentMoveRow(')
+          ..write('id: $id, ')
+          ..write('monthKey: $monthKey, ')
+          ..write('day: $day, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, monthKey, day, amountCents, note);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is InvestmentMoveRow &&
+          other.id == this.id &&
+          other.monthKey == this.monthKey &&
+          other.day == this.day &&
+          other.amountCents == this.amountCents &&
+          other.note == this.note);
+}
+
+class InvestmentMovesCompanion extends UpdateCompanion<InvestmentMoveRow> {
+  final Value<int> id;
+  final Value<int> monthKey;
+  final Value<int> day;
+  final Value<int> amountCents;
+  final Value<String?> note;
+  const InvestmentMovesCompanion({
+    this.id = const Value.absent(),
+    this.monthKey = const Value.absent(),
+    this.day = const Value.absent(),
+    this.amountCents = const Value.absent(),
+    this.note = const Value.absent(),
+  });
+  InvestmentMovesCompanion.insert({
+    this.id = const Value.absent(),
+    required int monthKey,
+    required int day,
+    required int amountCents,
+    this.note = const Value.absent(),
+  }) : monthKey = Value(monthKey),
+       day = Value(day),
+       amountCents = Value(amountCents);
+  static Insertable<InvestmentMoveRow> custom({
+    Expression<int>? id,
+    Expression<int>? monthKey,
+    Expression<int>? day,
+    Expression<int>? amountCents,
+    Expression<String>? note,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (monthKey != null) 'month_key': monthKey,
+      if (day != null) 'day': day,
+      if (amountCents != null) 'amount_cents': amountCents,
+      if (note != null) 'note': note,
+    });
+  }
+
+  InvestmentMovesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? monthKey,
+    Value<int>? day,
+    Value<int>? amountCents,
+    Value<String?>? note,
+  }) {
+    return InvestmentMovesCompanion(
+      id: id ?? this.id,
+      monthKey: monthKey ?? this.monthKey,
+      day: day ?? this.day,
+      amountCents: amountCents ?? this.amountCents,
+      note: note ?? this.note,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (monthKey.present) {
+      map['month_key'] = Variable<int>(monthKey.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<int>(day.value);
+    }
+    if (amountCents.present) {
+      map['amount_cents'] = Variable<int>(amountCents.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InvestmentMovesCompanion(')
+          ..write('id: $id, ')
+          ..write('monthKey: $monthKey, ')
+          ..write('day: $day, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SettingsEntriesTable extends SettingsEntries
+    with TableInfo<$SettingsEntriesTable, SettingsEntryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SettingsEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'settings_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SettingsEntryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  SettingsEntryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SettingsEntryRow(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $SettingsEntriesTable createAlias(String alias) {
+    return $SettingsEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class SettingsEntryRow extends DataClass
+    implements Insertable<SettingsEntryRow> {
+  final String key;
+  final String value;
+  const SettingsEntryRow({required this.key, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  SettingsEntriesCompanion toCompanion(bool nullToAbsent) {
+    return SettingsEntriesCompanion(key: Value(key), value: Value(value));
+  }
+
+  factory SettingsEntryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SettingsEntryRow(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  SettingsEntryRow copyWith({String? key, String? value}) =>
+      SettingsEntryRow(key: key ?? this.key, value: value ?? this.value);
+  SettingsEntryRow copyWithCompanion(SettingsEntriesCompanion data) {
+    return SettingsEntryRow(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SettingsEntryRow(')
+          ..write('key: $key, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SettingsEntryRow &&
+          other.key == this.key &&
+          other.value == this.value);
+}
+
+class SettingsEntriesCompanion extends UpdateCompanion<SettingsEntryRow> {
+  final Value<String> key;
+  final Value<String> value;
+  final Value<int> rowid;
+  const SettingsEntriesCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SettingsEntriesCompanion.insert({
+    required String key,
+    required String value,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value);
+  static Insertable<SettingsEntryRow> custom({
+    Expression<String>? key,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SettingsEntriesCompanion copyWith({
+    Value<String>? key,
+    Value<String>? value,
+    Value<int>? rowid,
+  }) {
+    return SettingsEntriesCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SettingsEntriesCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+abstract class _$AppDatabase extends GeneratedDatabase {
+  _$AppDatabase(QueryExecutor e) : super(e);
+  $AppDatabaseManager get managers => $AppDatabaseManager(this);
+  late final $RecurringItemsTable recurringItems = $RecurringItemsTable(this);
+  late final $AnnualItemsTable annualItems = $AnnualItemsTable(this);
+  late final $CardsTable cards = $CardsTable(this);
+  late final $MonthsTable months = $MonthsTable(this);
+  late final $MonthEntriesTable monthEntries = $MonthEntriesTable(this);
+  late final $InvestmentMovesTable investmentMoves = $InvestmentMovesTable(
+    this,
+  );
+  late final $SettingsEntriesTable settingsEntries = $SettingsEntriesTable(
+    this,
+  );
+  late final Index monthEntriesOrigin = Index(
+    'month_entries_origin',
+    'CREATE UNIQUE INDEX month_entries_origin ON month_entries (month_key, source, source_id)',
+  );
+  @override
+  Iterable<TableInfo<Table, Object?>> get allTables =>
+      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
+  @override
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    recurringItems,
+    annualItems,
+    cards,
+    months,
+    monthEntries,
+    investmentMoves,
+    settingsEntries,
+    monthEntriesOrigin,
+  ];
+}
+
+typedef $$RecurringItemsTableCreateCompanionBuilder =
+    RecurringItemsCompanion Function({
+      Value<int> id,
+      required FlowKind kind,
+      required String name,
+      required int amountCents,
+      Value<int?> day,
+      Value<int?> paidWithCardId,
+      Value<bool> isInvestmentMove,
+      Value<int?> validFrom,
+      Value<int?> validTo,
+      Value<int> sortOrder,
+    });
+typedef $$RecurringItemsTableUpdateCompanionBuilder =
+    RecurringItemsCompanion Function({
+      Value<int> id,
+      Value<FlowKind> kind,
+      Value<String> name,
+      Value<int> amountCents,
+      Value<int?> day,
+      Value<int?> paidWithCardId,
+      Value<bool> isInvestmentMove,
+      Value<int?> validFrom,
+      Value<int?> validTo,
+      Value<int> sortOrder,
+    });
+
+class $$RecurringItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $RecurringItemsTable> {
+  $$RecurringItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<FlowKind, FlowKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get paidWithCardId => $composableBuilder(
+    column: $table.paidWithCardId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isInvestmentMove => $composableBuilder(
+    column: $table.isInvestmentMove,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get validFrom => $composableBuilder(
+    column: $table.validFrom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get validTo => $composableBuilder(
+    column: $table.validTo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RecurringItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $RecurringItemsTable> {
+  $$RecurringItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get paidWithCardId => $composableBuilder(
+    column: $table.paidWithCardId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isInvestmentMove => $composableBuilder(
+    column: $table.isInvestmentMove,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get validFrom => $composableBuilder(
+    column: $table.validFrom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get validTo => $composableBuilder(
+    column: $table.validTo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RecurringItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RecurringItemsTable> {
+  $$RecurringItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<FlowKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get paidWithCardId => $composableBuilder(
+    column: $table.paidWithCardId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isInvestmentMove => $composableBuilder(
+    column: $table.isInvestmentMove,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get validFrom =>
+      $composableBuilder(column: $table.validFrom, builder: (column) => column);
+
+  GeneratedColumn<int> get validTo =>
+      $composableBuilder(column: $table.validTo, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+}
+
+class $$RecurringItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RecurringItemsTable,
+          RecurringItemRow,
+          $$RecurringItemsTableFilterComposer,
+          $$RecurringItemsTableOrderingComposer,
+          $$RecurringItemsTableAnnotationComposer,
+          $$RecurringItemsTableCreateCompanionBuilder,
+          $$RecurringItemsTableUpdateCompanionBuilder,
+          (
+            RecurringItemRow,
+            BaseReferences<
+              _$AppDatabase,
+              $RecurringItemsTable,
+              RecurringItemRow
+            >,
+          ),
+          RecurringItemRow,
+          PrefetchHooks Function()
+        > {
+  $$RecurringItemsTableTableManager(
+    _$AppDatabase db,
+    $RecurringItemsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RecurringItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RecurringItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RecurringItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<FlowKind> kind = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> amountCents = const Value.absent(),
+                Value<int?> day = const Value.absent(),
+                Value<int?> paidWithCardId = const Value.absent(),
+                Value<bool> isInvestmentMove = const Value.absent(),
+                Value<int?> validFrom = const Value.absent(),
+                Value<int?> validTo = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+              }) => RecurringItemsCompanion(
+                id: id,
+                kind: kind,
+                name: name,
+                amountCents: amountCents,
+                day: day,
+                paidWithCardId: paidWithCardId,
+                isInvestmentMove: isInvestmentMove,
+                validFrom: validFrom,
+                validTo: validTo,
+                sortOrder: sortOrder,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required FlowKind kind,
+                required String name,
+                required int amountCents,
+                Value<int?> day = const Value.absent(),
+                Value<int?> paidWithCardId = const Value.absent(),
+                Value<bool> isInvestmentMove = const Value.absent(),
+                Value<int?> validFrom = const Value.absent(),
+                Value<int?> validTo = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+              }) => RecurringItemsCompanion.insert(
+                id: id,
+                kind: kind,
+                name: name,
+                amountCents: amountCents,
+                day: day,
+                paidWithCardId: paidWithCardId,
+                isInvestmentMove: isInvestmentMove,
+                validFrom: validFrom,
+                validTo: validTo,
+                sortOrder: sortOrder,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RecurringItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RecurringItemsTable,
+      RecurringItemRow,
+      $$RecurringItemsTableFilterComposer,
+      $$RecurringItemsTableOrderingComposer,
+      $$RecurringItemsTableAnnotationComposer,
+      $$RecurringItemsTableCreateCompanionBuilder,
+      $$RecurringItemsTableUpdateCompanionBuilder,
+      (
+        RecurringItemRow,
+        BaseReferences<_$AppDatabase, $RecurringItemsTable, RecurringItemRow>,
+      ),
+      RecurringItemRow,
+      PrefetchHooks Function()
+    >;
+typedef $$AnnualItemsTableCreateCompanionBuilder =
+    AnnualItemsCompanion Function({
+      Value<int> id,
+      required FlowKind kind,
+      required String name,
+      required int monthOfYear,
+      Value<int?> day,
+      required int amountCents,
+      Value<int?> paidWithCardId,
+      Value<bool> isInvestmentMove,
+      Value<int?> validFrom,
+      Value<int?> validTo,
+    });
+typedef $$AnnualItemsTableUpdateCompanionBuilder =
+    AnnualItemsCompanion Function({
+      Value<int> id,
+      Value<FlowKind> kind,
+      Value<String> name,
+      Value<int> monthOfYear,
+      Value<int?> day,
+      Value<int> amountCents,
+      Value<int?> paidWithCardId,
+      Value<bool> isInvestmentMove,
+      Value<int?> validFrom,
+      Value<int?> validTo,
+    });
+
+class $$AnnualItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $AnnualItemsTable> {
+  $$AnnualItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<FlowKind, FlowKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get monthOfYear => $composableBuilder(
+    column: $table.monthOfYear,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get paidWithCardId => $composableBuilder(
+    column: $table.paidWithCardId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isInvestmentMove => $composableBuilder(
+    column: $table.isInvestmentMove,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get validFrom => $composableBuilder(
+    column: $table.validFrom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get validTo => $composableBuilder(
+    column: $table.validTo,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AnnualItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AnnualItemsTable> {
+  $$AnnualItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get monthOfYear => $composableBuilder(
+    column: $table.monthOfYear,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get paidWithCardId => $composableBuilder(
+    column: $table.paidWithCardId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isInvestmentMove => $composableBuilder(
+    column: $table.isInvestmentMove,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get validFrom => $composableBuilder(
+    column: $table.validFrom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get validTo => $composableBuilder(
+    column: $table.validTo,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AnnualItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AnnualItemsTable> {
+  $$AnnualItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<FlowKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get monthOfYear => $composableBuilder(
+    column: $table.monthOfYear,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get paidWithCardId => $composableBuilder(
+    column: $table.paidWithCardId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isInvestmentMove => $composableBuilder(
+    column: $table.isInvestmentMove,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get validFrom =>
+      $composableBuilder(column: $table.validFrom, builder: (column) => column);
+
+  GeneratedColumn<int> get validTo =>
+      $composableBuilder(column: $table.validTo, builder: (column) => column);
+}
+
+class $$AnnualItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AnnualItemsTable,
+          AnnualItemRow,
+          $$AnnualItemsTableFilterComposer,
+          $$AnnualItemsTableOrderingComposer,
+          $$AnnualItemsTableAnnotationComposer,
+          $$AnnualItemsTableCreateCompanionBuilder,
+          $$AnnualItemsTableUpdateCompanionBuilder,
+          (
+            AnnualItemRow,
+            BaseReferences<_$AppDatabase, $AnnualItemsTable, AnnualItemRow>,
+          ),
+          AnnualItemRow,
+          PrefetchHooks Function()
+        > {
+  $$AnnualItemsTableTableManager(_$AppDatabase db, $AnnualItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AnnualItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AnnualItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AnnualItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<FlowKind> kind = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> monthOfYear = const Value.absent(),
+                Value<int?> day = const Value.absent(),
+                Value<int> amountCents = const Value.absent(),
+                Value<int?> paidWithCardId = const Value.absent(),
+                Value<bool> isInvestmentMove = const Value.absent(),
+                Value<int?> validFrom = const Value.absent(),
+                Value<int?> validTo = const Value.absent(),
+              }) => AnnualItemsCompanion(
+                id: id,
+                kind: kind,
+                name: name,
+                monthOfYear: monthOfYear,
+                day: day,
+                amountCents: amountCents,
+                paidWithCardId: paidWithCardId,
+                isInvestmentMove: isInvestmentMove,
+                validFrom: validFrom,
+                validTo: validTo,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required FlowKind kind,
+                required String name,
+                required int monthOfYear,
+                Value<int?> day = const Value.absent(),
+                required int amountCents,
+                Value<int?> paidWithCardId = const Value.absent(),
+                Value<bool> isInvestmentMove = const Value.absent(),
+                Value<int?> validFrom = const Value.absent(),
+                Value<int?> validTo = const Value.absent(),
+              }) => AnnualItemsCompanion.insert(
+                id: id,
+                kind: kind,
+                name: name,
+                monthOfYear: monthOfYear,
+                day: day,
+                amountCents: amountCents,
+                paidWithCardId: paidWithCardId,
+                isInvestmentMove: isInvestmentMove,
+                validFrom: validFrom,
+                validTo: validTo,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AnnualItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AnnualItemsTable,
+      AnnualItemRow,
+      $$AnnualItemsTableFilterComposer,
+      $$AnnualItemsTableOrderingComposer,
+      $$AnnualItemsTableAnnotationComposer,
+      $$AnnualItemsTableCreateCompanionBuilder,
+      $$AnnualItemsTableUpdateCompanionBuilder,
+      (
+        AnnualItemRow,
+        BaseReferences<_$AppDatabase, $AnnualItemsTable, AnnualItemRow>,
+      ),
+      AnnualItemRow,
+      PrefetchHooks Function()
+    >;
+typedef $$CardsTableCreateCompanionBuilder =
+    CardsCompanion Function({
+      Value<int> id,
+      required String nickname,
+      Value<String?> lastDigits,
+      required int goalCents,
+      required int paymentDay,
+      Value<int?> validFrom,
+      Value<int?> validTo,
+      Value<int> sortOrder,
+    });
+typedef $$CardsTableUpdateCompanionBuilder =
+    CardsCompanion Function({
+      Value<int> id,
+      Value<String> nickname,
+      Value<String?> lastDigits,
+      Value<int> goalCents,
+      Value<int> paymentDay,
+      Value<int?> validFrom,
+      Value<int?> validTo,
+      Value<int> sortOrder,
+    });
+
+class $$CardsTableFilterComposer extends Composer<_$AppDatabase, $CardsTable> {
+  $$CardsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nickname => $composableBuilder(
+    column: $table.nickname,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastDigits => $composableBuilder(
+    column: $table.lastDigits,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get goalCents => $composableBuilder(
+    column: $table.goalCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get paymentDay => $composableBuilder(
+    column: $table.paymentDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get validFrom => $composableBuilder(
+    column: $table.validFrom,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get validTo => $composableBuilder(
+    column: $table.validTo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CardsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CardsTable> {
+  $$CardsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nickname => $composableBuilder(
+    column: $table.nickname,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastDigits => $composableBuilder(
+    column: $table.lastDigits,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get goalCents => $composableBuilder(
+    column: $table.goalCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get paymentDay => $composableBuilder(
+    column: $table.paymentDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get validFrom => $composableBuilder(
+    column: $table.validFrom,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get validTo => $composableBuilder(
+    column: $table.validTo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CardsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CardsTable> {
+  $$CardsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get nickname =>
+      $composableBuilder(column: $table.nickname, builder: (column) => column);
+
+  GeneratedColumn<String> get lastDigits => $composableBuilder(
+    column: $table.lastDigits,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get goalCents =>
+      $composableBuilder(column: $table.goalCents, builder: (column) => column);
+
+  GeneratedColumn<int> get paymentDay => $composableBuilder(
+    column: $table.paymentDay,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get validFrom =>
+      $composableBuilder(column: $table.validFrom, builder: (column) => column);
+
+  GeneratedColumn<int> get validTo =>
+      $composableBuilder(column: $table.validTo, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+}
+
+class $$CardsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CardsTable,
+          CardRow,
+          $$CardsTableFilterComposer,
+          $$CardsTableOrderingComposer,
+          $$CardsTableAnnotationComposer,
+          $$CardsTableCreateCompanionBuilder,
+          $$CardsTableUpdateCompanionBuilder,
+          (CardRow, BaseReferences<_$AppDatabase, $CardsTable, CardRow>),
+          CardRow,
+          PrefetchHooks Function()
+        > {
+  $$CardsTableTableManager(_$AppDatabase db, $CardsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CardsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CardsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CardsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> nickname = const Value.absent(),
+                Value<String?> lastDigits = const Value.absent(),
+                Value<int> goalCents = const Value.absent(),
+                Value<int> paymentDay = const Value.absent(),
+                Value<int?> validFrom = const Value.absent(),
+                Value<int?> validTo = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+              }) => CardsCompanion(
+                id: id,
+                nickname: nickname,
+                lastDigits: lastDigits,
+                goalCents: goalCents,
+                paymentDay: paymentDay,
+                validFrom: validFrom,
+                validTo: validTo,
+                sortOrder: sortOrder,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String nickname,
+                Value<String?> lastDigits = const Value.absent(),
+                required int goalCents,
+                required int paymentDay,
+                Value<int?> validFrom = const Value.absent(),
+                Value<int?> validTo = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+              }) => CardsCompanion.insert(
+                id: id,
+                nickname: nickname,
+                lastDigits: lastDigits,
+                goalCents: goalCents,
+                paymentDay: paymentDay,
+                validFrom: validFrom,
+                validTo: validTo,
+                sortOrder: sortOrder,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CardsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CardsTable,
+      CardRow,
+      $$CardsTableFilterComposer,
+      $$CardsTableOrderingComposer,
+      $$CardsTableAnnotationComposer,
+      $$CardsTableCreateCompanionBuilder,
+      $$CardsTableUpdateCompanionBuilder,
+      (CardRow, BaseReferences<_$AppDatabase, $CardsTable, CardRow>),
+      CardRow,
+      PrefetchHooks Function()
+    >;
+typedef $$MonthsTableCreateCompanionBuilder =
+    MonthsCompanion Function({
+      Value<int> monthKey,
+      required DateTime generatedAt,
+      Value<DateTime?> closedAt,
+      Value<int?> investmentDeltaCents,
+      Value<int?> closingBalanceCents,
+    });
+typedef $$MonthsTableUpdateCompanionBuilder =
+    MonthsCompanion Function({
+      Value<int> monthKey,
+      Value<DateTime> generatedAt,
+      Value<DateTime?> closedAt,
+      Value<int?> investmentDeltaCents,
+      Value<int?> closingBalanceCents,
+    });
+
+final class $$MonthsTableReferences
+    extends BaseReferences<_$AppDatabase, $MonthsTable, MonthRow> {
+  $$MonthsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$MonthEntriesTable, List<MonthEntryRow>>
+  _monthEntriesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.monthEntries,
+    aliasName: 'months__month_key__month_entries__month_key',
+  );
+
+  $$MonthEntriesTableProcessedTableManager get monthEntriesRefs {
+    final manager = $$MonthEntriesTableTableManager($_db, $_db.monthEntries)
+        .filter(
+          (f) => f.monthKey.monthKey.sqlEquals($_itemColumn<int>('month_key')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(_monthEntriesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$MonthsTableFilterComposer
+    extends Composer<_$AppDatabase, $MonthsTable> {
+  $$MonthsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get monthKey => $composableBuilder(
+    column: $table.monthKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get generatedAt => $composableBuilder(
+    column: $table.generatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get closedAt => $composableBuilder(
+    column: $table.closedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get investmentDeltaCents => $composableBuilder(
+    column: $table.investmentDeltaCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get closingBalanceCents => $composableBuilder(
+    column: $table.closingBalanceCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> monthEntriesRefs(
+    Expression<bool> Function($$MonthEntriesTableFilterComposer f) f,
+  ) {
+    final $$MonthEntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.monthKey,
+      referencedTable: $db.monthEntries,
+      getReferencedColumn: (t) => t.monthKey,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MonthEntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.monthEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$MonthsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MonthsTable> {
+  $$MonthsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get monthKey => $composableBuilder(
+    column: $table.monthKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get generatedAt => $composableBuilder(
+    column: $table.generatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get closedAt => $composableBuilder(
+    column: $table.closedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get investmentDeltaCents => $composableBuilder(
+    column: $table.investmentDeltaCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get closingBalanceCents => $composableBuilder(
+    column: $table.closingBalanceCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MonthsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MonthsTable> {
+  $$MonthsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get monthKey =>
+      $composableBuilder(column: $table.monthKey, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get generatedAt => $composableBuilder(
+    column: $table.generatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get closedAt =>
+      $composableBuilder(column: $table.closedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get investmentDeltaCents => $composableBuilder(
+    column: $table.investmentDeltaCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get closingBalanceCents => $composableBuilder(
+    column: $table.closingBalanceCents,
+    builder: (column) => column,
+  );
+
+  Expression<T> monthEntriesRefs<T extends Object>(
+    Expression<T> Function($$MonthEntriesTableAnnotationComposer a) f,
+  ) {
+    final $$MonthEntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.monthKey,
+      referencedTable: $db.monthEntries,
+      getReferencedColumn: (t) => t.monthKey,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MonthEntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.monthEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$MonthsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MonthsTable,
+          MonthRow,
+          $$MonthsTableFilterComposer,
+          $$MonthsTableOrderingComposer,
+          $$MonthsTableAnnotationComposer,
+          $$MonthsTableCreateCompanionBuilder,
+          $$MonthsTableUpdateCompanionBuilder,
+          (MonthRow, $$MonthsTableReferences),
+          MonthRow,
+          PrefetchHooks Function({bool monthEntriesRefs})
+        > {
+  $$MonthsTableTableManager(_$AppDatabase db, $MonthsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MonthsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MonthsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MonthsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> monthKey = const Value.absent(),
+                Value<DateTime> generatedAt = const Value.absent(),
+                Value<DateTime?> closedAt = const Value.absent(),
+                Value<int?> investmentDeltaCents = const Value.absent(),
+                Value<int?> closingBalanceCents = const Value.absent(),
+              }) => MonthsCompanion(
+                monthKey: monthKey,
+                generatedAt: generatedAt,
+                closedAt: closedAt,
+                investmentDeltaCents: investmentDeltaCents,
+                closingBalanceCents: closingBalanceCents,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> monthKey = const Value.absent(),
+                required DateTime generatedAt,
+                Value<DateTime?> closedAt = const Value.absent(),
+                Value<int?> investmentDeltaCents = const Value.absent(),
+                Value<int?> closingBalanceCents = const Value.absent(),
+              }) => MonthsCompanion.insert(
+                monthKey: monthKey,
+                generatedAt: generatedAt,
+                closedAt: closedAt,
+                investmentDeltaCents: investmentDeltaCents,
+                closingBalanceCents: closingBalanceCents,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) =>
+                    (e.readTable(table), $$MonthsTableReferences(db, table, e)),
+              )
+              .toList(),
+          prefetchHooksCallback: ({monthEntriesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (monthEntriesRefs) db.monthEntries],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (monthEntriesRefs)
+                    await $_getPrefetchedData<
+                      MonthRow,
+                      $MonthsTable,
+                      MonthEntryRow
+                    >(
+                      currentTable: table,
+                      referencedTable: $$MonthsTableReferences
+                          ._monthEntriesRefsTable(db),
+                      managerFromTypedResult: (p0) => $$MonthsTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).monthEntriesRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where(
+                            (e) => e.monthKey == item.monthKey,
+                          ),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$MonthsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MonthsTable,
+      MonthRow,
+      $$MonthsTableFilterComposer,
+      $$MonthsTableOrderingComposer,
+      $$MonthsTableAnnotationComposer,
+      $$MonthsTableCreateCompanionBuilder,
+      $$MonthsTableUpdateCompanionBuilder,
+      (MonthRow, $$MonthsTableReferences),
+      MonthRow,
+      PrefetchHooks Function({bool monthEntriesRefs})
+    >;
+typedef $$MonthEntriesTableCreateCompanionBuilder =
+    MonthEntriesCompanion Function({
+      Value<int> id,
+      required int monthKey,
+      required EntryKind kind,
+      required EntrySource source,
+      Value<int?> sourceId,
+      required String name,
+      required int baseCents,
+      required int plannedCents,
+      Value<int?> actualCents,
+      Value<int?> goalCents,
+      Value<int?> paidWithCardId,
+      Value<bool> isInvestmentMove,
+      required EntryStatus status,
+      Value<int?> day,
+      Value<String?> note,
+      required DateTime updatedAt,
+    });
+typedef $$MonthEntriesTableUpdateCompanionBuilder =
+    MonthEntriesCompanion Function({
+      Value<int> id,
+      Value<int> monthKey,
+      Value<EntryKind> kind,
+      Value<EntrySource> source,
+      Value<int?> sourceId,
+      Value<String> name,
+      Value<int> baseCents,
+      Value<int> plannedCents,
+      Value<int?> actualCents,
+      Value<int?> goalCents,
+      Value<int?> paidWithCardId,
+      Value<bool> isInvestmentMove,
+      Value<EntryStatus> status,
+      Value<int?> day,
+      Value<String?> note,
+      Value<DateTime> updatedAt,
+    });
+
+final class $$MonthEntriesTableReferences
+    extends BaseReferences<_$AppDatabase, $MonthEntriesTable, MonthEntryRow> {
+  $$MonthEntriesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $MonthsTable _monthKeyTable(_$AppDatabase db) =>
+      db.months.createAlias('month_entries__month_key__months__month_key');
+
+  $$MonthsTableProcessedTableManager get monthKey {
+    final $_column = $_itemColumn<int>('month_key')!;
+
+    final manager = $$MonthsTableTableManager(
+      $_db,
+      $_db.months,
+    ).filter((f) => f.monthKey.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_monthKeyTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$MonthEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $MonthEntriesTable> {
+  $$MonthEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<EntryKind, EntryKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<EntrySource, EntrySource, String> get source =>
+      $composableBuilder(
+        column: $table.source,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get sourceId => $composableBuilder(
+    column: $table.sourceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get baseCents => $composableBuilder(
+    column: $table.baseCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get plannedCents => $composableBuilder(
+    column: $table.plannedCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get actualCents => $composableBuilder(
+    column: $table.actualCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get goalCents => $composableBuilder(
+    column: $table.goalCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get paidWithCardId => $composableBuilder(
+    column: $table.paidWithCardId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isInvestmentMove => $composableBuilder(
+    column: $table.isInvestmentMove,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<EntryStatus, EntryStatus, String> get status =>
+      $composableBuilder(
+        column: $table.status,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$MonthsTableFilterComposer get monthKey {
+    final $$MonthsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.monthKey,
+      referencedTable: $db.months,
+      getReferencedColumn: (t) => t.monthKey,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MonthsTableFilterComposer(
+            $db: $db,
+            $table: $db.months,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MonthEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $MonthEntriesTable> {
+  $$MonthEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sourceId => $composableBuilder(
+    column: $table.sourceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get baseCents => $composableBuilder(
+    column: $table.baseCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get plannedCents => $composableBuilder(
+    column: $table.plannedCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get actualCents => $composableBuilder(
+    column: $table.actualCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get goalCents => $composableBuilder(
+    column: $table.goalCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get paidWithCardId => $composableBuilder(
+    column: $table.paidWithCardId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isInvestmentMove => $composableBuilder(
+    column: $table.isInvestmentMove,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$MonthsTableOrderingComposer get monthKey {
+    final $$MonthsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.monthKey,
+      referencedTable: $db.months,
+      getReferencedColumn: (t) => t.monthKey,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MonthsTableOrderingComposer(
+            $db: $db,
+            $table: $db.months,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MonthEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MonthEntriesTable> {
+  $$MonthEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<EntryKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<EntrySource, String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<int> get sourceId =>
+      $composableBuilder(column: $table.sourceId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get baseCents =>
+      $composableBuilder(column: $table.baseCents, builder: (column) => column);
+
+  GeneratedColumn<int> get plannedCents => $composableBuilder(
+    column: $table.plannedCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get actualCents => $composableBuilder(
+    column: $table.actualCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get goalCents =>
+      $composableBuilder(column: $table.goalCents, builder: (column) => column);
+
+  GeneratedColumn<int> get paidWithCardId => $composableBuilder(
+    column: $table.paidWithCardId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isInvestmentMove => $composableBuilder(
+    column: $table.isInvestmentMove,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<EntryStatus, String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$MonthsTableAnnotationComposer get monthKey {
+    final $$MonthsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.monthKey,
+      referencedTable: $db.months,
+      getReferencedColumn: (t) => t.monthKey,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MonthsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.months,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MonthEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MonthEntriesTable,
+          MonthEntryRow,
+          $$MonthEntriesTableFilterComposer,
+          $$MonthEntriesTableOrderingComposer,
+          $$MonthEntriesTableAnnotationComposer,
+          $$MonthEntriesTableCreateCompanionBuilder,
+          $$MonthEntriesTableUpdateCompanionBuilder,
+          (MonthEntryRow, $$MonthEntriesTableReferences),
+          MonthEntryRow,
+          PrefetchHooks Function({bool monthKey})
+        > {
+  $$MonthEntriesTableTableManager(_$AppDatabase db, $MonthEntriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MonthEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MonthEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MonthEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> monthKey = const Value.absent(),
+                Value<EntryKind> kind = const Value.absent(),
+                Value<EntrySource> source = const Value.absent(),
+                Value<int?> sourceId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> baseCents = const Value.absent(),
+                Value<int> plannedCents = const Value.absent(),
+                Value<int?> actualCents = const Value.absent(),
+                Value<int?> goalCents = const Value.absent(),
+                Value<int?> paidWithCardId = const Value.absent(),
+                Value<bool> isInvestmentMove = const Value.absent(),
+                Value<EntryStatus> status = const Value.absent(),
+                Value<int?> day = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => MonthEntriesCompanion(
+                id: id,
+                monthKey: monthKey,
+                kind: kind,
+                source: source,
+                sourceId: sourceId,
+                name: name,
+                baseCents: baseCents,
+                plannedCents: plannedCents,
+                actualCents: actualCents,
+                goalCents: goalCents,
+                paidWithCardId: paidWithCardId,
+                isInvestmentMove: isInvestmentMove,
+                status: status,
+                day: day,
+                note: note,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int monthKey,
+                required EntryKind kind,
+                required EntrySource source,
+                Value<int?> sourceId = const Value.absent(),
+                required String name,
+                required int baseCents,
+                required int plannedCents,
+                Value<int?> actualCents = const Value.absent(),
+                Value<int?> goalCents = const Value.absent(),
+                Value<int?> paidWithCardId = const Value.absent(),
+                Value<bool> isInvestmentMove = const Value.absent(),
+                required EntryStatus status,
+                Value<int?> day = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                required DateTime updatedAt,
+              }) => MonthEntriesCompanion.insert(
+                id: id,
+                monthKey: monthKey,
+                kind: kind,
+                source: source,
+                sourceId: sourceId,
+                name: name,
+                baseCents: baseCents,
+                plannedCents: plannedCents,
+                actualCents: actualCents,
+                goalCents: goalCents,
+                paidWithCardId: paidWithCardId,
+                isInvestmentMove: isInvestmentMove,
+                status: status,
+                day: day,
+                note: note,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$MonthEntriesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({monthKey = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (monthKey) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.monthKey,
+                                referencedTable: $$MonthEntriesTableReferences
+                                    ._monthKeyTable(db),
+                                referencedColumn: $$MonthEntriesTableReferences
+                                    ._monthKeyTable(db)
+                                    .monthKey,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$MonthEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MonthEntriesTable,
+      MonthEntryRow,
+      $$MonthEntriesTableFilterComposer,
+      $$MonthEntriesTableOrderingComposer,
+      $$MonthEntriesTableAnnotationComposer,
+      $$MonthEntriesTableCreateCompanionBuilder,
+      $$MonthEntriesTableUpdateCompanionBuilder,
+      (MonthEntryRow, $$MonthEntriesTableReferences),
+      MonthEntryRow,
+      PrefetchHooks Function({bool monthKey})
+    >;
+typedef $$InvestmentMovesTableCreateCompanionBuilder =
+    InvestmentMovesCompanion Function({
+      Value<int> id,
+      required int monthKey,
+      required int day,
+      required int amountCents,
+      Value<String?> note,
+    });
+typedef $$InvestmentMovesTableUpdateCompanionBuilder =
+    InvestmentMovesCompanion Function({
+      Value<int> id,
+      Value<int> monthKey,
+      Value<int> day,
+      Value<int> amountCents,
+      Value<String?> note,
+    });
+
+class $$InvestmentMovesTableFilterComposer
+    extends Composer<_$AppDatabase, $InvestmentMovesTable> {
+  $$InvestmentMovesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get monthKey => $composableBuilder(
+    column: $table.monthKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$InvestmentMovesTableOrderingComposer
+    extends Composer<_$AppDatabase, $InvestmentMovesTable> {
+  $$InvestmentMovesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get monthKey => $composableBuilder(
+    column: $table.monthKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$InvestmentMovesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $InvestmentMovesTable> {
+  $$InvestmentMovesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get monthKey =>
+      $composableBuilder(column: $table.monthKey, builder: (column) => column);
+
+  GeneratedColumn<int> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get amountCents => $composableBuilder(
+    column: $table.amountCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+}
+
+class $$InvestmentMovesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $InvestmentMovesTable,
+          InvestmentMoveRow,
+          $$InvestmentMovesTableFilterComposer,
+          $$InvestmentMovesTableOrderingComposer,
+          $$InvestmentMovesTableAnnotationComposer,
+          $$InvestmentMovesTableCreateCompanionBuilder,
+          $$InvestmentMovesTableUpdateCompanionBuilder,
+          (
+            InvestmentMoveRow,
+            BaseReferences<
+              _$AppDatabase,
+              $InvestmentMovesTable,
+              InvestmentMoveRow
+            >,
+          ),
+          InvestmentMoveRow,
+          PrefetchHooks Function()
+        > {
+  $$InvestmentMovesTableTableManager(
+    _$AppDatabase db,
+    $InvestmentMovesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$InvestmentMovesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$InvestmentMovesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$InvestmentMovesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> monthKey = const Value.absent(),
+                Value<int> day = const Value.absent(),
+                Value<int> amountCents = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+              }) => InvestmentMovesCompanion(
+                id: id,
+                monthKey: monthKey,
+                day: day,
+                amountCents: amountCents,
+                note: note,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int monthKey,
+                required int day,
+                required int amountCents,
+                Value<String?> note = const Value.absent(),
+              }) => InvestmentMovesCompanion.insert(
+                id: id,
+                monthKey: monthKey,
+                day: day,
+                amountCents: amountCents,
+                note: note,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$InvestmentMovesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $InvestmentMovesTable,
+      InvestmentMoveRow,
+      $$InvestmentMovesTableFilterComposer,
+      $$InvestmentMovesTableOrderingComposer,
+      $$InvestmentMovesTableAnnotationComposer,
+      $$InvestmentMovesTableCreateCompanionBuilder,
+      $$InvestmentMovesTableUpdateCompanionBuilder,
+      (
+        InvestmentMoveRow,
+        BaseReferences<_$AppDatabase, $InvestmentMovesTable, InvestmentMoveRow>,
+      ),
+      InvestmentMoveRow,
+      PrefetchHooks Function()
+    >;
+typedef $$SettingsEntriesTableCreateCompanionBuilder =
+    SettingsEntriesCompanion Function({
+      required String key,
+      required String value,
+      Value<int> rowid,
+    });
+typedef $$SettingsEntriesTableUpdateCompanionBuilder =
+    SettingsEntriesCompanion Function({
+      Value<String> key,
+      Value<String> value,
+      Value<int> rowid,
+    });
+
+class $$SettingsEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $SettingsEntriesTable> {
+  $$SettingsEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SettingsEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SettingsEntriesTable> {
+  $$SettingsEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SettingsEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SettingsEntriesTable> {
+  $$SettingsEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$SettingsEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SettingsEntriesTable,
+          SettingsEntryRow,
+          $$SettingsEntriesTableFilterComposer,
+          $$SettingsEntriesTableOrderingComposer,
+          $$SettingsEntriesTableAnnotationComposer,
+          $$SettingsEntriesTableCreateCompanionBuilder,
+          $$SettingsEntriesTableUpdateCompanionBuilder,
+          (
+            SettingsEntryRow,
+            BaseReferences<
+              _$AppDatabase,
+              $SettingsEntriesTable,
+              SettingsEntryRow
+            >,
+          ),
+          SettingsEntryRow,
+          PrefetchHooks Function()
+        > {
+  $$SettingsEntriesTableTableManager(
+    _$AppDatabase db,
+    $SettingsEntriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SettingsEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SettingsEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SettingsEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> value = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SettingsEntriesCompanion(
+                key: key,
+                value: value,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String value,
+                Value<int> rowid = const Value.absent(),
+              }) => SettingsEntriesCompanion.insert(
+                key: key,
+                value: value,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SettingsEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SettingsEntriesTable,
+      SettingsEntryRow,
+      $$SettingsEntriesTableFilterComposer,
+      $$SettingsEntriesTableOrderingComposer,
+      $$SettingsEntriesTableAnnotationComposer,
+      $$SettingsEntriesTableCreateCompanionBuilder,
+      $$SettingsEntriesTableUpdateCompanionBuilder,
+      (
+        SettingsEntryRow,
+        BaseReferences<_$AppDatabase, $SettingsEntriesTable, SettingsEntryRow>,
+      ),
+      SettingsEntryRow,
+      PrefetchHooks Function()
+    >;
+
+class $AppDatabaseManager {
+  final _$AppDatabase _db;
+  $AppDatabaseManager(this._db);
+  $$RecurringItemsTableTableManager get recurringItems =>
+      $$RecurringItemsTableTableManager(_db, _db.recurringItems);
+  $$AnnualItemsTableTableManager get annualItems =>
+      $$AnnualItemsTableTableManager(_db, _db.annualItems);
+  $$CardsTableTableManager get cards =>
+      $$CardsTableTableManager(_db, _db.cards);
+  $$MonthsTableTableManager get months =>
+      $$MonthsTableTableManager(_db, _db.months);
+  $$MonthEntriesTableTableManager get monthEntries =>
+      $$MonthEntriesTableTableManager(_db, _db.monthEntries);
+  $$InvestmentMovesTableTableManager get investmentMoves =>
+      $$InvestmentMovesTableTableManager(_db, _db.investmentMoves);
+  $$SettingsEntriesTableTableManager get settingsEntries =>
+      $$SettingsEntriesTableTableManager(_db, _db.settingsEntries);
+}

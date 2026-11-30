@@ -1,6 +1,6 @@
 # Estratégia de produto e arquitetura — Carteira Educada
 
-> Versão 2 · 2026-11-30 · Incorpora as **decisões definitivas do Neto** (✅) e a leitura da planilha original.
+> Versão 3 · 2026-11-30 · Incorpora as **decisões definitivas do Neto** (✅), inclusive D1, D2 e D12 a D15, e a leitura da planilha original.
 > Este documento não contém código do app. O que está marcado como 🟦 **proposta** só vale depois do OK do Neto (veja a tabela de decisões no `ROADMAP.md`).
 
 ## 1. Proposta de valor e público
@@ -15,7 +15,7 @@ O usuário monta **uma vez** o seu **mês base** (salário, aluguel, escola, ass
 - **Pagamento único** (~R$ 19,90), sem compras no app. A maior parte dos apps de finanças do mercado cobra assinatura, pede cadastro ou conexão com o banco.
 - **Método simples (mês base + confirmação)** em vez de anotar cada gasto. Leva poucos minutos por semana.
 - **Meta por cartão de crédito**, que é onde o orçamento costuma estourar.
-- **Visão de futuro:** os próximos meses aparecem como projeção, com as despesas anuais (IPVA, IPTU, matrícula) já no mês certo.
+- **Visão de futuro:** os próximos meses aparecem já preenchidos, com as despesas anuais (IPVA, IPTU, matrícula) no mês certo, e podem ser editados para programar receitas e despesas futuras.
 
 **Público principal**
 
@@ -40,7 +40,7 @@ A planilha (Google Sheets) tem 14 abas: Meta, Patrimônio e Janeiro a Dezembro.
 | Cada cartão tem meta, real e saldo = meta − real | Igual |
 | O conjunto de cartões muda durante o ano (apelido + final) | Cartões com apelido, final e vigência |
 | Saldo do mês = receitas − despesas | Igual |
-| Reserva de emergência e patrimônio investido são separados | 🟦 Proposta: um **saldo único de investimentos** (D12, a confirmar) |
+| Reserva de emergência e patrimônio investido são separados | ✅ Um **saldo único chamado "Investimento"**. Não existe reserva de emergência no app (D12) |
 | Despesas anuais (IPTU, IPVA) ficam só no Patrimônio | **Itens anuais** entram inteiros no mês deles |
 | O Patrimônio tem taxa de 10% a.a. e projeções de 1 a 30 anos | Projeções de patrimônio ficam no pós-MVP |
 | O catálogo de receitas e despesas é vivo e há seções para itens não previstos | O mês aceita **itens avulsos** sem alterar o mês base |
@@ -55,9 +55,9 @@ A planilha (Google Sheets) tem 14 abas: Meta, Patrimônio e Janeiro a Dezembro.
 | **Lançamento do mês** | Uma linha do mês (receita, despesa ou fatura de cartão), gerada a partir do mês base, de um item anual ou criada à mão (avulsa ou de ajuste). |
 | **Pago no cartão** | Despesa que é cobrada na fatura de um cartão. É detalhe da fatura e não soma de novo no caixa. |
 | **Depósito / saque** | Depósito no investimento é lançado como **despesa**; saque do investimento, como **receita**. Os dois são marcados como movimento do investimento. |
-| **Investimento** | Um saldo único: valor inicial, resultado dos meses fechados e rendimentos. |
+| **Investimento** | O saldo único do app (não há reserva de emergência): valor inicial, resultado dos meses fechados e rendimentos. Perda entra como despesa extra. |
 | **Mês gerado** | Mês que já tem lançamentos gravados no banco. |
-| **Projeção** | Mês futuro ainda não gerado. É calculado na hora, sem gravar nada. |
+| **Projeção** | Mês ainda não gerado. É calculado na hora a partir do mês base e é **editável**: a primeira edição grava o mês. |
 
 ## 3. O ciclo do mês
 
@@ -75,8 +75,8 @@ Cada lançamento guarda o **valor do mês base** (`baseCents`), o **valor previs
 
 - **Mês atual:** gerado na primeira abertura do app no mês.
 - **Meses passados sem uso:** se o usuário ficou sem abrir o app, os meses entre o último gerado e o atual são gerados ao abrir, com tudo "previsto", para ele conferir e fechar em ordem.
-- **Meses futuros:** ficam como **projeção** (calculados, não gravados). Viram mês gerado só quando o usuário altera algo neles (ex.: "em março o curso sobe") ou quando chegam.
-- **Antes da instalação:** o primeiro mês é o mês do onboarding. Não há meses anteriores a ele.
+- **Meses futuros (✅ D15):** aparecem calculados a partir do mês base e **podem ser editados** como qualquer outro. A pessoa pode programar receitas e despesas futuras (ex.: "em março o curso sobe", "em julho tem a viagem"). Um mês futuro editado **passa a ser gravado**; até lá, segue o mês base.
+- **Primeiro mês:** é o mês da instalação (ou o que o usuário escolher nas Configurações). O valor investido inicial é o saldo no começo dele. Meses anteriores podem ser vistos e editados, mas não contam no investimento nem fecham.
 
 **Virada de mês (🟦 D5):** o app abre sempre no mês atual, mesmo com meses anteriores abertos, e avisa no Início ("novembro ainda não foi fechado"). A virada **não fecha** o mês: fechar é uma ação do usuário (seção 3.5).
 
@@ -98,7 +98,7 @@ O **valor de um lançamento** é sempre `actualCents ?? plannedCents`. No banco 
 
 **Dia e data (✅):** cada cartão e cada despesa tem o **seu próprio dia**, definido no mês base e alterável em cada mês. Em meses mais curtos, os dias 29, 30 e 31 viram o último dia do mês. Receitas também podem ter um dia (opcional). Itens avulsos têm a data informada na hora.
 
-**Mês em que conta (✅ para a fatura; vale igual para as outras despesas):** o pagamento conta no **mês em que é pago**. Se a data confirmada cair em outro mês, o lançamento passa para esse mês. Ele guarda o mês de origem (`referenceMonthKey`) para não ser gerado de novo, e o mês de destino pode então mostrar dois pagamentos do mesmo item (o atrasado e o dele). Nenhum lançamento entra num mês fechado.
+**Mês em que conta (✅ para a fatura; vale igual para as outras despesas):** o pagamento conta no **mês em que é pago**. Se a data confirmada cair em outro mês, o lançamento passa para esse mês. Ele guarda o mês de origem (`referenceMonthKey`) para não ser gerado de novo, e o mês de destino pode então mostrar dois pagamentos do mesmo item (o atrasado e o dele). Se o destino estiver fechado, ele é reaberto (seção 3.5).
 
 ### 3.3 Editar o mês base com meses já gerados (🟦 D6)
 
@@ -112,6 +112,8 @@ Toda edição do mês base pergunta **"Aplicar a partir de:"**, com o **mês atu
 - **Projeções** refletem a mudança automaticamente, porque são recalculadas.
 
 A mesma regra vale para cartões (meta e dia) e itens anuais.
+
+**Na versão 0.2.0:** a edição do mês base vale sempre a partir do mês atual (sem escolher o mês) e altera o próprio item, sem guardar versões. Meses gravados e abertos (o atual e os futuros) recebem a mudança só nos lançamentos intocados; meses anteriores e fechados ficam como estão.
 
 **Itens não previstos:** o catálogo é vivo. Cada mês aceita receitas e despesas **avulsas**, numa seção própria ("Não previstos"), **sem alterar o mês base**.
 
@@ -132,23 +134,25 @@ Exemplo: salário de R$ 5.000, contas de R$ 3.000 e depósito de R$ 500. Despesa
 
 ✅ Toda sobra vai para o investimento, todo déficit sai dele e, **se algo não bate, o app não deixa fechar o mês e sugere uma receita ou despesa extra de ajuste**.
 
-🟦 **Proposta para o que o app confere (D13):**
+✅ **Princípio (D15): o app é o mais livre possível.** Todo mês pode ser editado, inclusive passados, futuros e fechados. Só existem **travas lógicas**, as que impedem um resultado sem sentido:
 
-| Verificação | Se falhar |
+| Trava lógica (D13) | Se falhar |
 |---|---|
-| O mês não é futuro e o mês anterior está fechado | Indica qual mês fechar antes |
-| Todo lançamento do caixa está confirmado ou "não ocorreu"; toda fatura tem valor real e data de pagamento | Lista o que falta |
-| **Conferência:** o app mostra o saldo esperado do investimento depois do fechamento e o usuário confirma, ou informa o saldo que realmente tem | Real **maior**: sugere **receita extra** de ajuste no valor da diferença. Real **menor**: sugere **despesa extra**. Se a diferença for rendimento, lembra do botão "Adicionar rendimento" |
+| O mês não é futuro (o saldo real dele ainda não existe) | "Feche quando ele chegar" |
+| O mês não é anterior ao primeiro mês do app | Indica o primeiro mês, que pode ser mudado nas Configurações |
+| O mês anterior (a partir do primeiro mês) está fechado, porque o saldo esperado depende dele | Indica qual mês fechar antes |
+| **Conferência:** o app mostra o saldo esperado do investimento depois do fechamento e o usuário confirma, ou informa o saldo que realmente tem | Real **maior**: sugere **receita extra** de ajuste no valor da diferença. Real **menor**: sugere **despesa extra**. **Perda no investimento entra como despesa extra** (✅). Se a diferença for rendimento, lembra do botão "Adicionar rendimento" |
 | O saldo do investimento não fica negativo (déficit maior que o saldo) | Sugere **receita extra** no valor que falta (ex.: um empréstimo ou uma receita esquecida) |
 
+- Lançamentos ainda não confirmados e faturas sem valor real **não travam**: aparecem como aviso. Eles já somam no mês pelo previsto.
 - O ajuste é **sugerido**, nunca criado sozinho. O usuário pode aceitar (vira um item avulso marcado como "ajuste", sem alterar o mês base) ou corrigir os lançamentos.
-- O mês só fecha quando tudo bate. No fechamento, o app grava o resultado levado ao investimento e o saldo final.
-- Mês fechado é **só de leitura**. 🟦 Proposta (D15): permitir **reabrir apenas o último mês fechado**, o que desfaz o resultado dele no investimento.
-- O mês atual pode ser fechado assim que as verificações passarem.
+- O mês só fecha quando as travas passam. No fechamento, o app grava o resultado levado ao investimento e o saldo final.
+- **Mês fechado continua editável.** Editar um mês fechado (ou lançar um rendimento nele) o **reabre**, junto com os meses fechados depois dele, porque o saldo esperado deles muda. O app avisa quais meses foram reabertos, e basta fechá-los de novo. Também há o botão "Reabrir mês" em qualquer mês fechado. Não existe a regra de reabrir só o último mês.
+- O mês atual pode ser fechado assim que as travas passarem.
 
 ## 4. Fluxo de cada aba
 
-O **mês selecionado** é um estado global compartilhado pelas abas 1 a 4: um cabeçalho com `‹ dezembro de 2026 ›` (setas e deslize lateral) e um atalho "Hoje". Ao abrir o app, ele volta sempre para o mês atual. Meses futuros mostram a faixa "Projeção" e meses fechados, a faixa "Fechado".
+O **mês selecionado** é um estado global compartilhado pelas abas 1 a 4: um cabeçalho com `‹ dezembro de 2026 ›` (setas e deslize lateral) e um atalho "Hoje". Ao abrir o app, ele volta sempre para o mês atual. Meses ainda não gravados mostram a faixa "Projeção · editar grava o mês" e meses fechados, a faixa "Fechado". Todos são editáveis.
 
 ### 4.1 Início
 
@@ -158,7 +162,7 @@ O **mês selecionado** é um estado global compartilhado pelas abas 1 a 4: um ca
 - **Pendências:** itens não confirmados com data já passada e meses anteriores não fechados.
 - **Investimentos:** saldo atual e quanto vai entrar ou sair no fechamento.
 - **Fechar mês:** abre as verificações da seção 3.5.
-- **Mês passado aberto:** pode ser editado e fechado. **Mês fechado:** só leitura. **Mês futuro:** projeção, e qualquer alteração gera o mês.
+- **Mês passado aberto:** pode ser editado e fechado. **Mês fechado:** pode ser editado; a edição o reabre (seção 3.5). **Mês futuro:** editável; a primeira alteração grava o mês.
 
 ### 4.2 Receitas
 
@@ -181,19 +185,20 @@ O **mês selecionado** é um estado global compartilhado pelas abas 1 a 4: um ca
 - **Topo:** saldo atual.
 - **Previsão do mês aberto:** depósitos, saques, sobra ou déficit e o saldo esperado após o fechamento.
 - **Extrato:** valor inicial, resultado de cada mês fechado (separando depósitos, saques e sobra/déficit) e rendimentos.
-- **"Adicionar rendimento":** valor e data. Soma direto no saldo e **não** entra nas receitas nem no saldo do mês. A data precisa ser de um mês aberto.
+- **"Adicionar rendimento":** valor e data. Soma direto no saldo e **não** entra nas receitas nem no saldo do mês. Em mês fechado, reabre o mês. **Perda não é rendimento negativo:** entra como despesa extra no mês.
 - Não há edição direta do saldo, cotação automática nem cadastro de vários investimentos.
 
 **Saldo atual** = valor inicial + variação dos meses fechados + rendimentos.
 
-🟦 **Proposta a confirmar com o Neto (D12):** a planilha separa reserva de emergência e patrimônio investido. O MVP **unifica os dois num saldo de investimentos**; a "reserva de emergência" pode virar uma subdivisão depois do MVP.
+✅ **D12:** um **saldo único chamado "Investimento"**. A planilha separa reserva de emergência e patrimônio investido; o app **não tem reserva de emergência**, nem como subdivisão.
 
 ### 4.5 Configurações
 
 - **Mês base:** receitas e despesas recorrentes, com valor, dia, forma de pagamento (caixa ou **paga no cartão X**) e a marca de depósito ou saque. Criar, editar com "aplicar a partir de", encerrar e reordenar.
 - **Cartões:** apelido, final, cor, **dia de pagamento** e meta mensal. De 1 a 5 ativos por mês. O conjunto pode mudar durante o ano: adicionar e encerrar com vigência. Ao encerrar um cartão, o app pede para trocar a forma de pagamento das despesas ligadas a ele.
 - **Itens anuais:** nome, receita/despesa, mês, dia, valor e forma de pagamento.
-- **Investimento:** **valor investido inicial** (o que existia no começo do primeiro mês). Depois do primeiro fechamento, mudar esse valor pede confirmação, porque recalcula o saldo.
+- **Investimento:** **valor investido inicial** (o que existia no começo do primeiro mês). Mudar esse valor recalcula o saldo e reabre os meses fechados para conferir de novo.
+- **Primeiro mês do app:** padrão é o mês da instalação; pode voltar até 2 anos.
 - **Backup:** exportar, restaurar e data do último backup.
 - **Sobre:** versão, política de privacidade (também offline) e ajuda rápida do método.
 
@@ -209,7 +214,8 @@ Assistente curto, com tudo editável depois: (1) receitas fixas → (2) cartões
 - O app **não controla fechamento nem ciclo de fatura**.
 - Cada cartão tem, por mês, **meta**, **real** e **saldo = meta − real** (negativo quando estoura).
 - **Valor da fatura no caixa:** enquanto o real não é informado (mês planejado), vale a **meta** (ou o previsto, se alterado); depois, vale o **real**, como na planilha.
-- O usuário atualiza o **total real** quantas vezes quiser. O botão **"+ Somar compra"** soma um valor ao total sem guardar a compra. Informar o real não marca a fatura como paga. 🟦 **A confirmar (D14):** com um real ainda parcial, abaixo da meta, a previsão do mês cai. A alternativa é usar o maior entre real e meta até a fatura ser paga.
+- O usuário atualiza o **total real** quantas vezes quiser. O botão **"+ Somar compra"** soma um valor ao total sem guardar a compra. Informar o real não marca a fatura como paga.
+- ✅ **D14 · Fatura abaixo da meta:** vale o **valor real**, e a diferença para a meta vira **sobra** do mês (vai para o investimento no fechamento).
 - **Total das faturas:** soma calculada dos cartões (a "Fatura máxima" da planilha). Não é um lançamento extra.
 - **Despesa "paga no cartão X":** recorrente, anual ou avulsa. Aparece como detalhe da fatura, **não soma no caixa** e não precisa de confirmação própria. Ela não aumenta a previsão da fatura: o valor já está dentro da meta ou do real. O app avisa quando a soma dessas despesas passa do valor da fatura. Depósito no investimento não pode ser pago no cartão.
 
@@ -223,26 +229,28 @@ Assistente curto, com tudo editável depois: (1) receitas fixas → (2) cartões
 
 Regras gerais: **dinheiro em centavos (`int`)**; mês como `int` no formato `yyyymm`; nada é apagado de verdade quando tem histórico (usa `archivedAt` ou `validTo`); ids inteiros autoincrementais.
 
+Esquema v1 implementado (`lib/data/db/tables.dart`):
+
 ```
-RecurringItem 1──N RecurringItemVersion
-Card          1──N CardVersion
 Month         1──N MonthEntry            (receitas, despesas, faturas)
-Month         1──N InvestmentYield       (rendimentos)
 AnnualItem, Card, RecurringItem ──(origem)── MonthEntry
 Card          1──N MonthEntry             (despesas "pagas no cartão")
+InvestmentMove                            (rendimentos, por mês)
 ```
 
 | Tabela | Campos principais |
 |---|---|
-| `recurring_items` | id, kind (`income`/`expense`), name, sortOrder, archivedAt |
-| `recurring_item_versions` | id, itemId, amountCents, day (obrigatório em despesa), paidWithCardId (opcional), isInvestmentMove, validFrom, validTo |
-| `annual_items` | id, kind, name, monthOfYear (1–12), day, amountCents, paidWithCardId, isInvestmentMove, validFromYear, validToYear |
-| `cards` | id, nickname, lastDigits, color, sortOrder, archivedAt |
-| `card_versions` | id, cardId, goalCents, paymentDay, validFrom, validTo |
+| `recurring_items` | id, kind (`income`/`expense`), name, amountCents, day (obrigatório em despesa na interface), paidWithCardId, isInvestmentMove, validFrom, validTo, sortOrder |
+| `annual_items` | id, kind, name, monthOfYear (1–12), day, amountCents, paidWithCardId, isInvestmentMove, validFrom, validTo |
+| `cards` | id, nickname, lastDigits, goalCents, paymentDay, validFrom, validTo, sortOrder |
 | `months` | monthKey (PK, `yyyymm`), generatedAt, closedAt, investmentDeltaCents, closingBalanceCents |
-| `month_entries` | id, monthKey (onde conta), referenceMonthKey (onde foi gerado), kind (`income`/`expense`/`card`), sourceType (`recurring`/`annual`/`card`/`oneOff`/`adjustment`), sourceId, name (cópia), baseCents, plannedCents, actualCents, goalCents (só cartão), paidWithCardId, isInvestmentMove, status (`pending`/`done`/`skipped`), day, paidOn, updatedAt, note |
-| `investment_yields` | id, monthKey, date, amountCents, note |
-| `app_settings` | chave/valor: firstMonth, initialInvestmentCents, onboardingDone, lastBackupAt |
+| `month_entries` | id, monthKey, kind (`income`/`expense`/`card`), source (`recurring`/`annual`/`card`/`oneOff`/`adjustment`), sourceId, name (cópia), baseCents, plannedCents, actualCents, goalCents (só cartão), paidWithCardId, isInvestmentMove, status (`pending`/`done`/`skipped`), day, note, updatedAt |
+| `investment_moves` | id, monthKey, day, amountCents, note (no MVP, só rendimentos) |
+| `settings_entries` | chave/valor: `firstMonth`, `initialInvestmentCents` |
+
+`validFrom` nulo significa "desde sempre"; encerrar um item grava `validTo` = mês anterior ao atual.
+
+Ainda não implementado (próximas fatias): versões por vigência do mês base (`*_versions`, D6, para "aplicar a partir de" um mês escolhido), `referenceMonthKey` (pagamento em outro mês), cor do cartão e `lastBackupAt`. O esquema não foi publicado, então muda sem migração até a primeira versão nas lojas.
 
 `isInvestmentMove` numa despesa é um **depósito**; numa receita, um **saque**.
 
@@ -250,14 +258,14 @@ Notas:
 
 - Só os últimos 4 dígitos do cartão (`lastDigits`) são guardados, nunca o número completo.
 - `month_entries.name` é **cópia**: renomear um item do mês base não reescreve o histórico.
-- Índice único em `(referenceMonthKey, sourceType, sourceId)` para origens do mês base, anuais e cartões evita lançamento duplicado ao gerar o mês duas vezes.
+- Índice único em `(monthKey, source, sourceId)` evita lançamento duplicado ao gerar o mês duas vezes (avulsos e ajustes têm `sourceId` nulo e não são bloqueados).
 - O limite de 5 cartões e a regra "paga no cartão não soma no caixa" são regras de domínio.
 - `investmentDeltaCents` e `closingBalanceCents` são o retrato do fechamento. Mudar o valor inicial recalcula os saldos.
 - O esquema do banco tem versão e migrações testadas desde a versão 1.
 
 ## 8. Arquitetura recomendada
 
-### 8.1 Banco local — **Drift (SQLite)** · proposta D2
+### 8.1 Banco local — **Drift (SQLite)** · ✅ D2
 
 - O modelo é **relacional** (versões, origens, meses) e precisa de **transações** (gerar um mês e aplicar a edição do mês base são operações atômicas).
 - **Consultas reativas** (`watch`): a tela se atualiza sozinha quando um lançamento muda.
@@ -266,14 +274,16 @@ Notas:
 - Por que não as outras: `sqflite` exige SQL à mão sem tipagem nem reatividade; Hive CE e similares são chave-valor e não servem bem para consultas por mês com relações e migrações.
 - Custo: geração de código (`build_runner`). Aceitável.
 
-### 8.2 Gerenciamento de estado — **Riverpod** (`flutter_riverpod`) · proposta D1
+### 8.2 Gerenciamento de estado — **Signals** (`package:signals`), igual ao dpa · ✅ D1
 
-- **Injeção de dependência** simples: o banco e os repositórios são providers e, nos testes, são trocados por um banco em memória.
-- Combina com o Drift: `StreamProvider` sobre as consultas reativas e `family` por mês (`monthSummaryProvider(202612)`).
-- O **mês selecionado** vira um provider global, consumido pelas abas 1 a 4.
-- Lógica fora dos widgets, testável sem Flutter.
-- Sugestão: sem o gerador de código do Riverpod no início (o Drift já usa codegen); dá para adotar depois.
-- Alternativa mais enxuta: `ValueNotifier` com injeção manual. Serve no começo, mas a quantidade de telas que dependem do mesmo mês e do mesmo banco favorece o Riverpod.
+Substitui a proposta anterior de Riverpod. Segue o padrão do app dpa do Neto:
+
+- **Pacote:** `signals: ^6.0.2`, importado como `package:signals/signals_flutter.dart`.
+- **Stores** são classes simples (sem `ChangeNotifier`) com campos `Signal<T>`, valores derivados com `computed(...)` e efeitos com `effect(...)` (o retorno é a função de limpeza). Elas assinam os `watch()` do Drift com `StreamSubscription` em `startListening()` e cancelam em `dispose()`.
+- **Widgets** leem os signals dentro de `Watch((context) { ... })` e chamam métodos da store. Regras de negócio ficam no domínio, não no widget.
+- **Injeção de dependência** com `GetIt` em `lib/app/setup.dart` (`setupDependencies`), que nos testes recebe um banco em memória e um "hoje" fixo.
+- Stores atuais: `BaseStore` (mês base, cartões, anuais, configurações e avisos), `InvestmentStore` (meses gravados, rendimentos, saldo e extrato) e `MonthStore` (mês selecionado, compartilhado pelas abas, lançamentos, resumo e fechamento).
+- Proibido: Riverpod, Provider, Bloc e `ChangeNotifier` para estado global.
 
 ### 8.3 Navegação
 
@@ -286,26 +296,29 @@ Notas:
 ```
 lib/
   main.dart
-  app/            # MaterialApp, tema, locale pt-BR, shell com as 5 abas
+  app/            # app.dart (MaterialApp, tema, pt-BR), app_shell.dart (5 abas),
+                  # setup.dart (GetIt)
   core/
-    money/        # Money (centavos), formatação e parsing em R$
+    money/        # centavos: formatação e leitura em R$
     month/        # MonthKey (yyyymm), navegação entre meses, dia dentro do mês
   domain/         # Dart puro, SEM Flutter e SEM Drift
     models/       # entidades imutáveis
-    rules/        # month_generator, month_summary, month_closing,
-                  # base_edit_propagation, investment_balance
+    rules/        # month_generator (gerar e reconciliar), entry_state,
+                  # month_summary, month_closing, investment_balance, card_rules
   data/
-    db/           # tabelas Drift, DAOs, migrações
+    db/           # tabelas Drift e banco (código gerado em *.g.dart)
     repositories/ # converte Drift ↔ domínio; transações
-    backup/       # exportar e importar JSON
+    backup/       # (próxima fatia) exportar e importar JSON
   features/
-    home/  incomes/  expenses/  investments/  settings/  onboarding/
-                  # cada uma com screens/, widgets/ e providers
+    home/  incomes/  expenses/  investments/  settings/  shared/
+                  # cada uma com screens/, widgets/ e store/
 test/
   domain/         # testes unitários das regras (a maior parte dos testes)
-  data/           # repositórios com banco em memória; migrações
-  features/       # widget tests dos fluxos críticos
+  data/           # repositório com banco em memória
+  features/       # stores e widget tests dos fluxos
 ```
+
+Codegen do Drift: `dart run build_runner build --force-jit` (o `--force-jit` é necessário porque o `sqlite3` 3.x usa build hooks).
 
 ### 8.5 Testes
 
@@ -317,7 +330,7 @@ test/
 
 ### 8.6 Dependências previstas (todas offline)
 
-`drift`, `drift_flutter`, `path_provider`, `flutter_riverpod`, `intl` (pt-BR e R$), `share_plus` (exportar backup pela folha de compartilhamento do sistema), `file_picker` (restaurar). Fontes no próprio app, sem download em tempo de execução. Nenhuma exige a permissão `INTERNET`. Confira isso em cada dependência nova.
+Em uso: `drift`, `drift_flutter`, `path_provider`, `signals`, `get_it` e `flutter_localizations` (SDK). Dev: `drift_dev` e `build_runner`. Previstas: `share_plus` (exportar backup pela folha de compartilhamento do sistema), `file_picker` (restaurar). Fontes no próprio app, sem download em tempo de execução. Nenhuma exige a permissão `INTERNET`. Confira isso em cada dependência nova.
 
 ## 9. Backup e exportação (proposta D8)
 
@@ -344,7 +357,7 @@ test/
 
 **MVP (1.0)**
 
-- Onboarding; 5 abas; seletor de mês com passado e projeção.
+- Onboarding; 5 abas; seletor de mês com passado e futuro, todos editáveis.
 - Mês base com vigência; itens anuais inteiros no mês; geração automática; estados previsto/alterado/confirmado/ajustado/não ocorreu; itens avulsos ("Não previstos").
 - Dia próprio para cada cartão e cada despesa; o pagamento conta no mês em que é feito.
 - 1 a 5 cartões ativos (apelido e final, com mudança ao longo do ano), com meta, real, saldo, dia de pagamento e "+ Somar compra".
@@ -360,18 +373,17 @@ test/
 1. Compromissos parcelados por cartão (v1.1).
 2. Notificações locais (dias de pagamento, itens a confirmar, mês a fechar). Offline, via agendamento local.
 3. Exportação CSV e relatório anual (gráfico de sobra e de faturas vs. meta).
-4. Reserva de emergência como subdivisão do investimento (depende da D12).
-5. Projeções de patrimônio de 1 a 30 anos, com taxa anual (a planilha usa 10% a.a.).
-6. Bloqueio com biometria ou PIN.
-7. Categorias e lançamento detalhado de compras na fatura.
-8. Widget na tela inicial do celular.
+4. Projeções de patrimônio de 1 a 30 anos, com taxa anual (a planilha usa 10% a.a.).
+5. Bloqueio com biometria ou PIN.
+6. Categorias e lançamento detalhado de compras na fatura.
+7. Widget na tela inicial do celular.
 
 ## 12. Riscos
 
 | Risco | Mitigação |
 |---|---|
 | A propagação de edições do mês base gera inconsistência | Regra única em Dart puro, coberta por testes de cada estado; vigência em vez de sobrescrever |
-| O fechamento obrigatório trava o usuário | Mostrar exatamente o que falta, sugerir o ajuste com um toque e não impedir o uso dos meses seguintes |
+| O fechamento obrigatório trava o usuário | Só travas lógicas; pendências viram aviso; sugerir o ajuste com um toque; todo mês segue editável |
 | Ajustes viram um jeito de esconder erros | Ajustes identificados no mês e no extrato |
 | Despesa no cartão contada duas vezes | Marca "paga no cartão X", excluída do caixa por regra de domínio testada |
 | Perda de dados (sem nuvem) | Backup JSON, lembrete, backup do sistema e testes de migração |
@@ -383,11 +395,7 @@ test/
 
 ## 13. Perguntas para o Neto
 
-As perguntas da versão 1 sobre fatura, dia de cada cartão, sobra, anuais, investimentos, planilha e venda estão **resolvidas**. Falta:
+Resolvidas: fatura, dia de cada cartão, sobra, anuais, investimentos, planilha, venda, **D1** (signals, como no dpa), **D2** (Drift), **D12** (saldo único "Investimento", sem reserva de emergência), **D13** (só travas lógicas; perda entra como despesa extra), **D14** (fatura abaixo da meta vale o real; a diferença vira sobra) e **D15** (todo mês é editável, inclusive passados, futuros e fechados). Falta:
 
-1. **D12 · Investimento:** pode unificar reserva de emergência e patrimônio investido num saldo só, deixando a reserva como subdivisão depois do MVP?
-2. **D13 · Fechamento:** o "bater" é a conferência da seção 3.5 (itens resolvidos, saldo esperado igual ao real e saldo não negativo)? E uma **perda** no investimento entra como despesa de ajuste?
-3. **D14 · Fatura parcial:** com um real parcial abaixo da meta, a previsão usa o real (proposta, como na planilha) ou o maior dos dois até pagar?
-4. **D15 · Reabertura:** pode reabrir o último mês fechado para corrigir um erro?
-5. **D9 · Identificador:** qual domínio e qual identificador definitivo?
-6. **Propostas técnicas e de produto:** aprova D1 (Riverpod), D2 (Drift), D4 (sem parcelas no MVP), D5 (virada de mês), D6 ("aplicar a partir de") e D8 (backup em JSON)?
+1. **D9 · Identificador:** qual domínio e qual identificador definitivo?
+2. **Propostas de produto:** aprova D4 (sem parcelas no MVP), D5 (virada de mês), D6 ("aplicar a partir de") e D8 (backup em JSON)?

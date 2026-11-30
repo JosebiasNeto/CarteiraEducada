@@ -17,7 +17,7 @@ App de organização financeira mensal, baseado na planilha **Carteira Educada**
 1. **Início:** resumo do mês (receitas, despesas e saldo), cartões (meta, real e saldo = meta − real), pendências e fechamento do mês.
 2. **Receitas:** receitas do mês, inclusive saques do investimento e itens não previstos.
 3. **Despesas:** faturas, contas, depósitos no investimento e itens não previstos.
-4. **Investimentos:** saldo, previsão do mês, extrato e botão **"Adicionar rendimento"**.
+4. **Investimentos:** o saldo único **"Investimento"**, previsão do mês, extrato e botão **"Adicionar rendimento"**.
 5. **Configurações:** mês base, cartões, itens anuais, **valor investido inicial** e backup.
 
 ### Regras de negócio definidas pelo Neto
@@ -26,7 +26,12 @@ App de organização financeira mensal, baseado na planilha **Carteira Educada**
 - **Cada cartão e cada despesa tem o seu próprio dia.**
 - Toda **sobra** do mês vai para o investimento e todo **déficit** sai dele. Se algo não bate, o app **não deixa fechar o mês** e sugere uma **receita ou despesa extra de ajuste**.
 - Itens anuais entram **inteiros** no mês deles.
+- Existe **um saldo único chamado "Investimento"**. **Não existe "reserva de emergência"** no app.
 - O valor investido inicial fica nas Configurações. Depois, o investimento só muda por receitas e despesas (sobra/déficit, depósitos/saques) e por "Adicionar rendimento".
+- **Perda no investimento entra como despesa extra** no mês (não existe rendimento negativo).
+- **Fatura abaixo da meta vale o valor real**; a diferença vira sobra para investir.
+- **Todo mês pode ser editado**, inclusive passados, futuros e fechados. A pessoa pode programar receitas e despesas futuras; um mês futuro editado passa a ser gravado. Editar um mês fechado o reabre (e os fechados depois dele).
+- **O app é o mais livre possível.** Só existem **travas lógicas** (ex.: o mês não fecha se o saldo não bate, e o app sugere o ajuste; mês futuro não fecha; o mês anterior precisa estar fechado). Pendências são aviso, não trava. Não crie regras como "reabrir só o último mês" ou "mês futuro só leitura".
 - App **pago direto** (~R$ 19,90) na Play Store e na App Store, **sem teste grátis e sem compras no app**.
 
 ### Regras vindas da planilha
@@ -38,13 +43,14 @@ App de organização financeira mensal, baseado na planilha **Carteira Educada**
 - O conjunto de cartões (apelido e final) pode mudar durante o ano.
 - O mês aceita itens avulsos **sem alterar o mês base**.
 
-Detalhes, propostas ainda pendentes e escopo do MVP: `docs/ESTRATEGIA.md` e `ROADMAP.md`. Entre as pendências está unificar a reserva de emergência com o investimento (D12, **confirmar com o Neto**).
+Detalhes, propostas ainda pendentes (D4, D5, D6, D8 e D9) e escopo do MVP: `docs/ESTRATEGIA.md` e `ROADMAP.md`.
 
 ## Stack
 
 - Flutter (Dart), somente **iOS e Android**.
 - **100% offline:** sem Firebase, sem backend, sem web, sem chamadas de rede. Não adicione dependência que exija internet (analytics, anúncios, crash report remoto, fontes baixadas em tempo de execução) nem a permissão `INTERNET` no manifest de release (os manifests de debug e profile a usam para o tooling do Flutter).
-- Gerenciamento de estado e banco local: **em aberto** (veja o `ROADMAP.md`). Não escolha sem o Neto.
+- **Estado: signals, igual ao dpa** (D1). Pacote `signals` (`^6.0.2`), importado como `package:signals/signals_flutter.dart`. Stores são classes simples em `lib/features/<aba>/store/` com campos `Signal<T>`, `computed(...)` e `effect(...)`; assinam os `watch()` do Drift em `startListening()` e cancelam em `dispose()`. Widgets leem com `Watch((context) { ... })` e só chamam métodos da store. Injeção de dependência com `GetIt` em `lib/app/setup.dart`. **Proibido:** Riverpod, Provider, Bloc e `ChangeNotifier` para estado global.
+- **Banco local: Drift (SQLite)** (D2), em `lib/data/db/`. Depois de mudar tabelas, rode `dart run build_runner build --force-jit` e versione o `*.g.dart` gerado.
 - Pacote Dart: `carteira_educada`.
 - Identificador **provisório** no Android e no iOS: `com.example.carteiraeducada`. O definitivo está pendente (D9, ainda sem domínio). Não publique com o provisório nem escolha outro sem o Neto.
 
@@ -53,7 +59,7 @@ Detalhes, propostas ainda pendentes e escopo do MVP: `docs/ESTRATEGIA.md` e `ROA
 - Código (identificadores) em inglês. Textos da interface, documentação e commits em português.
 - Interface em pt-BR, valores em reais (R$) e datas no formato brasileiro.
 - Dinheiro é sempre **inteiro em centavos**, nunca `double`.
-- Regras de cálculo (totais, fatura vs. meta, saldo, fechamento do mês) ficam em Dart puro, separadas dos widgets e cobertas por testes.
+- Regras de cálculo (totais, fatura vs. meta, saldo, fechamento do mês) ficam em Dart puro em `lib/domain/rules/`, sem Flutter e sem Drift, separadas dos widgets e cobertas por testes em `test/domain/`.
 - Arquivos em `snake_case`, classes em `PascalCase`. Lints de `flutter_lints`.
 - Commits no padrão Conventional Commits.
 - Atualize o `CHANGELOG.md` a cada entrega e o `ROADMAP.md` quando o escopo ou uma decisão mudar.
