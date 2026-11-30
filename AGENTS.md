@@ -10,13 +10,35 @@ Vale para qualquer IA (Claude Code, Antigravity, Cursor). **Responda sempre em p
 
 ## Visão do projeto
 
-App para organizar o uso dos cartões de crédito, baseado na planilha **Carteira Educada**:
+App de organização financeira mensal, baseado na planilha **Carteira Educada**. O usuário monta um **mês base** (receitas e despesas recorrentes e **de 1 a 5 cartões**, cada um com meta), o app gera cada mês, e o usuário confirma o que aconteceu e **fecha o mês**.
 
-- Um **mês-base** com receitas fixas, gastos fixos e uma **meta por cartão de crédito** (de 1 a 5 cartões).
-- Durante o mês, o usuário lança os gastos em cada cartão.
-- O app compara a **fatura com a meta** de cada cartão e ajuda o usuário a se organizar.
+### As 5 abas
 
-Produto pago, vendido na Play Store e na App Store por cerca de **R$ 19,90**.
+1. **Início:** resumo do mês (receitas, despesas e saldo), cartões (meta, real e saldo = meta − real), pendências e fechamento do mês.
+2. **Receitas:** receitas do mês, inclusive saques do investimento e itens não previstos.
+3. **Despesas:** faturas, contas, depósitos no investimento e itens não previstos.
+4. **Investimentos:** saldo, previsão do mês, extrato e botão **"Adicionar rendimento"**.
+5. **Configurações:** mês base, cartões, itens anuais, **valor investido inicial** e backup.
+
+### Regras de negócio definidas pelo Neto
+
+- A fatura do cartão é **um pagamento como qualquer outro**: paga 1 vez no mês, na data que o usuário escolhe, e **conta no mês em que é paga**. Não há lógica de fechamento da fatura.
+- **Cada cartão e cada despesa tem o seu próprio dia.**
+- Toda **sobra** do mês vai para o investimento e todo **déficit** sai dele. Se algo não bate, o app **não deixa fechar o mês** e sugere uma **receita ou despesa extra de ajuste**.
+- Itens anuais entram **inteiros** no mês deles.
+- O valor investido inicial fica nas Configurações. Depois, o investimento só muda por receitas e despesas (sobra/déficit, depósitos/saques) e por "Adicionar rendimento".
+- App **pago direto** (~R$ 19,90) na Play Store e na App Store, **sem teste grátis e sem compras no app**.
+
+### Regras vindas da planilha
+
+- O status confirmado/pago **não filtra a soma**; "não ocorreu" fica fora.
+- Saldo do mês = receitas − despesas.
+- Despesa marcada como **"paga no cartão X"** é detalhe da fatura e **não soma de novo** no caixa.
+- Antes de ter o valor real, a fatura vale a meta. O total das faturas é calculado, não é um lançamento extra.
+- O conjunto de cartões (apelido e final) pode mudar durante o ano.
+- O mês aceita itens avulsos **sem alterar o mês base**.
+
+Detalhes, propostas ainda pendentes e escopo do MVP: `docs/ESTRATEGIA.md` e `ROADMAP.md`. Entre as pendências está unificar a reserva de emergência com o investimento (D12, **confirmar com o Neto**).
 
 ## Stack
 
@@ -24,13 +46,14 @@ Produto pago, vendido na Play Store e na App Store por cerca de **R$ 19,90**.
 - **100% offline:** sem Firebase, sem backend, sem web, sem chamadas de rede. Não adicione dependência que exija internet (analytics, anúncios, crash report remoto, fontes baixadas em tempo de execução) nem a permissão `INTERNET` no manifest de release (os manifests de debug e profile a usam para o tooling do Flutter).
 - Gerenciamento de estado e banco local: **em aberto** (veja o `ROADMAP.md`). Não escolha sem o Neto.
 - Pacote Dart: `carteira_educada`.
+- Identificador **provisório** no Android e no iOS: `com.example.carteiraeducada`. O definitivo está pendente (D9, ainda sem domínio). Não publique com o provisório nem escolha outro sem o Neto.
 
 ## Convenções
 
 - Código (identificadores) em inglês. Textos da interface, documentação e commits em português.
 - Interface em pt-BR, valores em reais (R$) e datas no formato brasileiro.
 - Dinheiro é sempre **inteiro em centavos**, nunca `double`.
-- Regras de cálculo (totais, fatura vs. meta, saldo) ficam em Dart puro, separadas dos widgets e cobertas por testes.
+- Regras de cálculo (totais, fatura vs. meta, saldo, fechamento do mês) ficam em Dart puro, separadas dos widgets e cobertas por testes.
 - Arquivos em `snake_case`, classes em `PascalCase`. Lints de `flutter_lints`.
 - Commits no padrão Conventional Commits.
 - Atualize o `CHANGELOG.md` a cada entrega e o `ROADMAP.md` quando o escopo ou uma decisão mudar.

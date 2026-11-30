@@ -1,4 +1,4 @@
-package br.com.carteiraeducada.carteira_educada
+package com.example.carteiraeducada
 
 import io.flutter.embedding.android.FlutterActivity
 
