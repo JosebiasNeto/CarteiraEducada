@@ -3,6 +3,7 @@ import 'package:carteira_educada/data/db/app_database.dart';
 import 'package:carteira_educada/data/repositories/finance_repository.dart';
 import 'package:carteira_educada/domain/models/models.dart';
 import 'package:carteira_educada/domain/rules/backup_codec.dart';
+import 'package:carteira_educada/domain/rules/backup_import.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -341,6 +342,63 @@ void main() {
       jan2.where((e) => e.isMoved).single.referenceMonthKey,
       dec,
     );
+  });
+
+  test('arquivo da IA: reimportar não muda nada e cartão novo é gravado', () async {
+    await repo.bootstrap();
+    await repo.completeOnboarding(
+      initialInvestmentCents: 500000,
+      cards: const [
+        CreditCard(id: -1, nickname: 'Azul', goalCents: 80000, paymentDay: 31),
+      ],
+      recurring: const [
+        RecurringItem(
+          id: 0,
+          kind: FlowKind.expense,
+          name: 'Streaming',
+          amountCents: 4000,
+          paidWithCardId: -1,
+        ),
+        RecurringItem(
+          id: 0,
+          kind: FlowKind.income,
+          name: 'Bico',
+          amountCents: 10000,
+        ),
+      ],
+    );
+    final bico = (await repo.readRecurring()).last;
+    await repo.archiveRecurring(bico);
+    final invoice = (await repo.readEntries(
+      dec,
+    )).singleWhere((e) => e.kind == EntryKind.card);
+    await repo.moveEntry(invoice, jan);
+
+    Future<BackupImport> preview(String json) async {
+      final current = await repo.exportBackupData();
+      final parsed = parseAndValidateBackup(json, current: current, today: dec);
+      return planImport(
+        current: current,
+        incoming: (parsed as BackupParseSuccess).data,
+        today: dec,
+      );
+    }
+
+    final same = await preview(encodeBackupJson(await repo.exportBackupData()));
+    expect(same.changes, isEmpty);
+
+    final plan = await preview(
+      '{"cartoes": [{"id": 1}, {"id": null, "apelido": "Verde", '
+      '"metaCentavos": 30000, "diaPagamento": 8}]}',
+    );
+    await repo.restoreBackupData(plan.data);
+    expect((await repo.readCards()).map((c) => c.nickname), ['Azul', 'Verde']);
+    expect(
+      (await repo.readEntries(dec)).where((e) => e.name == 'Verde').single.day,
+      8,
+    );
+    // O que foi gravado é exatamente o que a prévia mostrou.
+    expect(diffBackups(plan.data, await repo.exportBackupData()), isEmpty);
   });
 
   test('migração de banco v1 para v2 preserva dados e permite mover itens', () async {

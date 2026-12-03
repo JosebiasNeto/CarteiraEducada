@@ -1,8 +1,19 @@
 import '../../domain/rules/backup_codec.dart';
+import '../../domain/rules/backup_import.dart';
 import '../repositories/finance_repository.dart';
 import 'backup_io.dart';
 
-/// Orquestra exportação e restauração de backup JSON (D8).
+/// O arquivo escolhido não passou na validação. `message` é para o usuário.
+class InvalidBackupException implements Exception {
+  const InvalidBackupException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+/// Orquestra a exportação e a importação do arquivo único (D8 e D20).
 class BackupService {
   BackupService({required FinanceRepository repository, BackupIO? io})
     : _repository = repository,
@@ -16,23 +27,41 @@ class BackupService {
   Future<bool> exportAndShare() async {
     final data = await _repository.exportBackupData();
     final jsonText = encodeBackupJson(data);
-    final fileName = backupFileName(data.exportedAt);
+    final exportedAt = data.exportedAt ?? _repository.now;
+    final fileName = backupFileName(exportedAt);
     final shared = await _io.shareBackupFile(
       fileName: fileName,
       jsonContent: jsonText,
     );
     if (shared) {
-      await _repository.recordLastBackupAt(data.exportedAt);
+      await _repository.recordLastBackupAt(exportedAt);
     }
     return shared;
   }
 
-  /// Abre o seletor de arquivos e valida o JSON escolhido.
-  /// Devolve `null` se o usuário cancelou a seleção.
-  Future<BackupParseResult?> pickAndValidate() async {
+  /// Abre o seletor de arquivos, valida o conteúdo e calcula a prévia, sem
+  /// gravar nada. Devolve `null` se o usuário cancelou a seleção e lança
+  /// [InvalidBackupException] se o arquivo não puder ser importado.
+  Future<BackupImport?> pickAndPreview() async {
     final raw = await _io.pickBackupFileContent();
     if (raw == null) return null;
-    return parseAndValidateBackup(raw);
+    final current = await _repository.exportBackupData();
+    final today = _repository.today;
+    return switch (parseAndValidateBackup(
+      raw,
+      current: current,
+      today: today,
+    )) {
+      BackupParseFailure(:final message) => throw InvalidBackupException(
+        message,
+      ),
+      BackupParseSuccess(:final data, :final warnings) => planImport(
+        current: current,
+        incoming: data,
+        today: today,
+        warnings: warnings,
+      ),
+    };
   }
 
   /// Faz uma cópia automática de segurança do estado atual e substitui o
@@ -40,7 +69,7 @@ class BackupService {
   Future<void> restoreConfirmed(BackupData data) async {
     final current = await _repository.exportBackupData();
     final currentJson = encodeBackupJson(current);
-    final ts = current.exportedAt.millisecondsSinceEpoch;
+    final ts = _repository.now.millisecondsSinceEpoch;
     try {
       await _io.saveAutoSafetyBackup(
         fileName: 'auto-antes-restaurar-$ts.json',

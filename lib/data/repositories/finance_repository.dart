@@ -35,8 +35,8 @@ class FinanceRepository {
   final MonthKey Function() _today;
   final DateTime Function() _now;
 
-  static const _kFirstMonth = 'firstMonth';
-  static const _kInitialInvestment = 'initialInvestmentCents';
+  static const _kFirstMonth = settingFirstMonth;
+  static const _kInitialInvestment = settingInitialInvestment;
   static const _kOnboardingCompleted = 'onboardingCompleted';
   static const _kLastBackupAt = 'lastBackupAt';
   static const _kInstalledAt = 'installedAt';
@@ -994,7 +994,6 @@ class FinanceRepository {
             .map(moveFromRow)
             .toList();
     return BackupData(
-      schemaVersion: backupSchemaVersion,
       appVersion: backupAppVersion,
       exportedAt: now,
       settings: {for (final r in settingsRows) r.key: r.value},
@@ -1049,7 +1048,6 @@ class FinanceRepository {
             .into(_db.cardVersions)
             .insert(
               CardVersionsCompanion(
-                id: v.id != null ? Value(v.id!) : const Value.absent(),
                 cardId: Value(c.id),
                 nickname: Value(v.nickname),
                 lastDigits: Value(v.lastDigits),
@@ -1084,7 +1082,6 @@ class FinanceRepository {
             .into(_db.recurringVersions)
             .insert(
               RecurringVersionsCompanion(
-                id: v.id != null ? Value(v.id!) : const Value.absent(),
                 itemId: Value(r.id),
                 name: Value(v.name),
                 amountCents: Value(v.amountCents),
@@ -1120,7 +1117,6 @@ class FinanceRepository {
             .into(_db.annualVersions)
             .insert(
               AnnualVersionsCompanion(
-                id: v.id != null ? Value(v.id!) : const Value.absent(),
                 itemId: Value(a.id),
                 kind: Value(v.kind),
                 name: Value(v.name),

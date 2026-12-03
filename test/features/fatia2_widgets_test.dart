@@ -407,18 +407,33 @@ void main() {
       find.byKey(const Key('backup-restore')),
       200,
     );
-    await tester.tap(find.byKey(const Key('backup-restore')));
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('backup-restore')));
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+    });
     await tester.pumpAndSettle();
-    expect(find.text('Backup inválido'), findsOneWidget);
+    expect(find.text('Arquivo inválido'), findsOneWidget);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
 
-    // 3) Restaurar o JSON válido mostra resumo, confirma, faz cópia automática e restaura.
+    // 3) Importar o JSON válido mostra a prévia, confirma, faz cópia automática e restaura.
     fakeIO.nextPickedJson = exportedJson;
-    await tester.tap(find.byKey(const Key('backup-restore')));
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('backup-restore')));
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+    });
     await tester.pumpAndSettle();
-    expect(find.text('Restaurar backup?'), findsOneWidget);
+    expect(find.text('Conferir importação'), findsOneWidget);
     expect(find.textContaining('1 cartão'), findsOneWidget);
+    expect(
+      find.text('Novos: 0 · Alterados: 1 · Removidos: 0'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('R\$ 500,00 → R\$ 10.000,00'),
+      findsOneWidget,
+    );
+    expect(fakeIO.lastSafetyJson, isNull);
 
     await tester.tap(find.byKey(const Key('confirm-restore')));
     await tester.pumpAndSettle();

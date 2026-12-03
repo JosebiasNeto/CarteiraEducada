@@ -15,7 +15,8 @@ abstract class BackupIO {
     required String jsonContent,
   });
 
-  /// Abre o seletor de arquivos do sistema para escolher um backup `.json`.
+  /// Abre o seletor de arquivos do sistema para escolher o arquivo do app.
+  /// Aceita `.txt` porque algumas IAs devolvem o JSON assim.
   /// Devolve o conteúdo UTF-8 do arquivo ou `null` se o usuário cancelou.
   Future<String?> pickBackupFileContent();
 
@@ -54,9 +55,9 @@ class SystemBackupIO implements BackupIO {
   @override
   Future<String?> pickBackupFileContent() async {
     final picked = await FilePicker.pickFile(
-      dialogTitle: 'Restaurar backup',
+      dialogTitle: 'Importar arquivo',
       type: FileType.custom,
-      allowedExtensions: const ['json'],
+      allowedExtensions: const ['json', 'txt'],
     );
     if (picked == null) return null;
     final bytes = await picked.readAsBytes();

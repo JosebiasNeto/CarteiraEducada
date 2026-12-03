@@ -199,7 +199,7 @@ O **mês selecionado** é um estado global compartilhado pelas abas 1 a 4: um ca
 - **Itens anuais:** nome, receita/despesa, mês, dia, valor e forma de pagamento.
 - **Investimento:** **valor investido inicial** (o que existia no começo do primeiro mês). Mudar esse valor recalcula o saldo e reabre os meses fechados para conferir de novo.
 - **Primeiro mês do app:** padrão é o mês da instalação; pode voltar até 2 anos.
-- **Backup:** exportar, restaurar e data do último backup.
+- **Backup e conversa com IA:** exportar, importar com prévia e data do último backup.
 - **Sobre:** versão, política de privacidade (também offline) e ajuda rápida do método.
 
 ### 4.6 Onboarding (primeira abertura)
@@ -308,7 +308,7 @@ lib/
   data/
     db/           # tabelas Drift e banco (código gerado em *.g.dart)
     repositories/ # converte Drift ↔ domínio; transações
-    backup/       # (próxima fatia) exportar e importar JSON
+    backup/       # exportar e importar o arquivo único (JSON)
   features/
     home/  incomes/  expenses/  investments/  settings/  shared/
                   # cada uma com screens/, widgets/ e store/
@@ -334,9 +334,11 @@ Em uso: `drift`, `drift_flutter`, `path_provider`, `signals`, `get_it` e `flutte
 
 ## 9. Backup e exportação (✅ D8)
 
-- **MVP:** backup em **JSON** com tudo (`schemaVersion`, `appVersion`, `exportedAt` e todas as tabelas). Arquivo `carteira-educada-AAAA-MM-DD.json`.
-- **Exportar:** pela folha de compartilhamento do sistema. O usuário escolhe onde salvar (Arquivos, Drive, e-mail). O app não usa a rede: quem envia é o sistema.
-- **Restaurar:** escolher o arquivo → validar a versão → mostrar um resumo ("3 cartões, 14 meses, …") → confirmar → **backup automático do estado atual** → substituir tudo numa transação.
+- **Um arquivo só (✅ D20):** o mesmo JSON serve de backup, de restauração e de conversa com a IA que a pessoa já usa. Arquivo `carteira-educada-AAAA-MM-DD.json`, formato v2 (`versaoFormato`), com instruções para a IA e todas as seções descritas, mesmo vazias.
+- **Exportar:** pela folha de compartilhamento do sistema. O usuário escolhe onde salvar ou para qual app enviar. O app não usa a rede: quem envia é o sistema.
+- **Importar:** escolher o arquivo → validar → mostrar a **prévia** (novos, alterados e removidos) → confirmar → **backup automático do estado atual** → gravar tudo numa transação. Arquivo inválido nunca é aplicado.
+- **Regras da importação:** item que sumiu de uma lista é removido; seção ausente mantém os dados atuais; o mês base novo vale do mês atual em diante; mês fechado que não bate mais é reaberto. O formato antigo (v1, `schemaVersion`) continua aceito.
+- **Catálogo:** campo novo no app entra em `lib/domain/rules/backup_schema.dart`, que gera as descrições, a validação e os textos da prévia.
 - **Lembrete:** se o último backup tiver mais de 30 dias, um aviso discreto no Início.
 - **Backup do sistema:** o banco fica na pasta de dados do app e entra no backup do iCloud e no Auto Backup do Android. Manter isso ativo e explicar na ajuda. É uma rede de segurança que não depende do app.
 - **Sem criptografia no MVP**: o arquivo fica sob controle do usuário. Pós-MVP: exportação **CSV** por mês (para planilha) e bloqueio do app com biometria ou PIN.

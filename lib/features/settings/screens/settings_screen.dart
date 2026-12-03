@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:signals/signals_flutter.dart';
 
 import '../../../app/setup.dart';
@@ -6,16 +7,17 @@ import '../../../core/money/money.dart';
 import '../../../core/month/month_key.dart';
 import '../../../data/backup/backup_service.dart';
 import '../../../domain/models/models.dart';
-import '../../../domain/rules/backup_codec.dart';
+import '../../../domain/rules/backup_import.dart';
 import '../../../domain/rules/base_versioning.dart';
 import '../../investments/store/investment_store.dart';
 import '../../shared/widgets/entry_tile.dart';
 import '../../shared/widgets/form_fields.dart';
 import '../store/base_store.dart';
 import '../widgets/base_item_sheets.dart';
+import 'import_preview_screen.dart';
 
 /// Configurações: mês base, cartões, anuais, investimento inicial,
-/// primeiro mês e backup JSON.
+/// primeiro mês e o arquivo único de backup e conversa com IA.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -105,26 +107,36 @@ class SettingsScreen extends StatelessWidget {
               trailing: Text(settings.firstMonth.label),
               onTap: () => _editFirstMonth(context, store, settings),
             ),
-            const SectionHeader('Backup (JSON)'),
+            const SectionHeader('Backup e conversa com IA'),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'O mesmo arquivo serve para guardar seus dados e para conversar '
+                'com a IA que você já usa (ChatGPT, Claude, Gemini). Envie o '
+                'arquivo para ela, peça mudanças e importe o arquivo que ela '
+                'devolver. O app não acessa a internet: você escolhe com quem '
+                'compartilhar.',
+              ),
+            ),
             ListTile(
               key: const Key('backup-export'),
               leading: const Icon(Icons.ios_share),
-              title: const Text('Exportar backup'),
+              title: const Text('Exportar meus dados'),
               subtitle: Text(
                 settings.lastBackupAt == null
-                    ? 'Nenhum backup feito ainda · salve no Arquivos ou Drive'
-                    : 'Último backup: ${_formatDate(settings.lastBackupAt!)}',
+                    ? 'Nenhum backup feito ainda'
+                    : 'Último backup: ${formatBackupDate(settings.lastBackupAt!)}',
               ),
               onTap: () => _exportBackup(context, store, backup),
             ),
             ListTile(
               key: const Key('backup-restore'),
-              leading: const Icon(Icons.restore),
-              title: const Text('Restaurar de arquivo'),
+              leading: const Icon(Icons.file_open_outlined),
+              title: const Text('Importar arquivo'),
               subtitle: const Text(
-                'Valida o JSON e pede confirmação antes de sobrescrever',
+                'Backup ou arquivo da IA. Você vê o que muda antes de confirmar',
               ),
-              onTap: () => _restoreBackup(context, store, backup),
+              onTap: () => _importBackup(context, store, backup),
             ),
           ],
         );
@@ -237,95 +249,61 @@ class SettingsScreen extends StatelessWidget {
       }
     } catch (e) {
       if (!context.mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Não foi possível exportar'),
-          content: Text('$e'),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
+      await _showError(context, 'Não foi possível exportar', '$e');
     }
   }
 
-  Future<void> _restoreBackup(
+  Future<void> _importBackup(
     BuildContext context,
     BaseStore store,
     BackupService backup,
   ) async {
-    BackupParseResult? result;
     try {
-      result = await backup.pickAndValidate();
-    } catch (e) {
-      if (!context.mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Erro ao ler o arquivo'),
-          content: Text('$e'),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('OK'),
-            ),
-          ],
+      final plan = await backup.pickAndPreview();
+      if (plan == null || !context.mounted) return;
+      final confirmed = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => ImportPreviewScreen(plan: plan),
         ),
       );
-      return;
-    }
-    if (result == null || !context.mounted) return;
-
-    switch (result) {
-      case BackupParseFailure(:final message):
-        await showDialog<void>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Backup inválido'),
-            content: Text(message),
-            actions: [
-              FilledButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('OK'),
-              ),
-            ],
-          ),
-        );
-      case BackupParseSuccess(:final data, :final summary):
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Restaurar backup?'),
-            content: Text(
-              'Backup de ${_formatDate(summary.exportedAt)} '
-              '(versão ${summary.appVersion}):\n'
-              '${summary.description}.\n\n'
-              'Os dados atuais serão substituídos. Uma cópia de segurança '
-              'automática do estado atual será salva antes.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancelar'),
-              ),
-              FilledButton(
-                key: const Key('confirm-restore'),
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Restaurar'),
-              ),
-            ],
-          ),
-        );
-        if (confirmed == true) {
-          await backup.restoreConfirmed(data);
-          store.notice.value = 'Backup restaurado com sucesso.';
-        }
+      if (confirmed != true) return;
+      await backup.restoreConfirmed(plan.data);
+      store.notice.value = 'Dados importados com sucesso.';
+    } on InvalidBackupException catch (e) {
+      if (!context.mounted) return;
+      await _showError(context, 'Arquivo inválido', e.message, canCopy: true);
+    } catch (e) {
+      if (!context.mounted) return;
+      await _showError(context, 'Não foi possível importar', '$e');
     }
   }
+
+  /// `canCopy`: o texto pode ser colado na IA para ela corrigir o arquivo.
+  Future<void> _showError(
+    BuildContext context,
+    String title,
+    String message, {
+    bool canCopy = false,
+  }) => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      scrollable: true,
+      title: Text(title),
+      content: Text('$message\n\nNada foi alterado no app.'),
+      actions: [
+        if (canCopy)
+          TextButton(
+            onPressed: () => Clipboard.setData(ClipboardData(text: message)),
+            child: const Text('Copiar para a IA'),
+          ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('OK'),
+        ),
+      ],
+    ),
+  );
 
   Future<void> _editInitial(
     BuildContext context,
@@ -399,10 +377,6 @@ class SettingsScreen extends StatelessWidget {
       await store.setFirstMonth(chosen);
     }
   }
-
-  String _formatDate(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')}/'
-      '${d.month.toString().padLeft(2, '0')}/${d.year}';
 }
 
 class _AddTile extends StatelessWidget {

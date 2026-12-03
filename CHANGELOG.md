@@ -4,6 +4,24 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ## [Não lançado]
 
+## [0.5.0] - 2026-12-03
+
+Um arquivo só para backup, restauração e conversa com a IA que a pessoa já usa. O app continua 100% offline.
+
+### Adicionado
+
+- **Formato v2 do arquivo** (`lib/domain/rules/backup_schema.dart` e `backup_codec.dart`): chaves em português, instruções para a IA e todas as seções com a descrição dos campos, mesmo vazias.
+- **Prévia da importação** (`backup_import.dart` e `import_preview_screen.dart`): mostra itens novos, alterados e removidos, avisos e meses que serão reabertos. Nada é gravado antes da confirmação.
+- **Importação tolerante:** seção ausente mantém os dados atuais, campo desconhecido vira aviso e texto em volta do JSON é ignorado. Valor, dia, mês ou id inválido recusa o arquivo, com a lista de erros pronta para copiar para a IA.
+- Cartões e itens fixos novos do arquivo já entram no mês atual. Mês fechado que não bate mais com os dados é reaberto.
+- 23 novos testes (total de 114).
+
+### Alterado
+
+- Configurações: a seção de backup explica os dois usos do arquivo e aceita também `.txt`.
+- O backup antigo (v1, do app 0.3.0 e 0.4.0) continua aceito e passa pela mesma prévia.
+- `pubspec.yaml`: versão `0.5.0+5`.
+
 ## [0.4.0] - 2026-12-03
 
 Ajustes do teste do Neto no iPhone: valores com máscara de moeda, cartões ilimitados, onboarding de um campo e Início com foco nas metas dos cartões.

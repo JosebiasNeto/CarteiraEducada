@@ -51,6 +51,7 @@ Pronto quando o usuário configura o mês base, confirma e fecha o mês, vê o i
 ## Fase 4 — Segurança dos dados · 0.3.0
 
 - [x] **Backup** em JSON pela folha de compartilhamento do sistema e **restauração** a partir de arquivo, com validação, resumo, confirmação e backup automático local antes de sobrescrever (D8)
+- [x] **Arquivo único de backup e conversa com IA** (formato v2), com prévia do que muda antes de importar (D20, 0.5.0)
 - [x] Lembrete de backup (mais de 30 dias) no Início
 - [x] Testar a migração de dados entre versões do esquema (v1 → v2; repetir a cada nova versão publicada)
 
@@ -106,6 +107,7 @@ Todo envio depende de aprovação do Neto.
 | D17 ✅ | **Modelo mental:** receitas fixas, despesas fixas e uma meta para cada cartão, acompanhando tudo no mês. O **Início** destaca as metas dos cartões. As 5 abas continuam |
 | D18 ✅ | **Cartões ilimitados** |
 | D19 ✅ | **Onboarding só com o valor investido inicial.** O primeiro mês é o atual, editável em Configurações |
+| D20 ✅ | **Um arquivo só** para backup, restauração e conversa com a IA que a pessoa já tem. O app não acessa a internet: a pessoa compartilha o arquivo e importa o que a IA devolver, depois de conferir a prévia |
 
 ### Pendentes
 

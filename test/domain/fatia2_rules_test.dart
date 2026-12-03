@@ -456,7 +456,6 @@ void main() {
   group('backup_codec (D8)', () {
     test('serializa, valida e restaura sem perda', () {
       final data = BackupData(
-        schemaVersion: backupSchemaVersion,
         appVersion: backupAppVersion,
         exportedAt: DateTime(2026, 12, 15, 10, 30),
         settings: const {
