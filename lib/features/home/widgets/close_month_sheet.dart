@@ -9,7 +9,7 @@ import '../store/month_store.dart';
 /// usuário confirma ou informa o real, e o app sugere o ajuste se não bater.
 Future<void> showCloseMonthSheet(BuildContext context, MonthStore store) {
   final informed = TextEditingController(
-    text: centsToInput(store.expectedBalance.value),
+    text: formatCents(store.expectedBalance.value),
   );
 
   return showFormSheet<void>(

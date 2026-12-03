@@ -37,7 +37,6 @@ class SettingsScreen extends StatelessWidget {
           today: store.today,
           months: investment.months.value,
         );
-        final canAddAnyCard = applyChoices.any(store.canAddCardIn);
 
         return ListView(
           padding: const EdgeInsets.only(bottom: 24),
@@ -67,18 +66,17 @@ class SettingsScreen extends StatelessWidget {
                 applyFromChoices: applyChoices,
               ),
             ),
-            SectionHeader('Cartões (${cards.length} de 5)'),
+            const SectionHeader('Cartões e metas'),
             for (final c in cards) _cardTile(context, store, c, applyChoices),
-            if (canAddAnyCard)
-              _AddTile(
-                key: const Key('add-card'),
-                label: 'Adicionar cartão',
-                onTap: () => showCardEditSheet(
-                  context,
-                  store,
-                  applyFromChoices: applyChoices,
-                ),
+            _AddTile(
+              key: const Key('add-card'),
+              label: 'Adicionar cartão',
+              onTap: () => showCardEditSheet(
+                context,
+                store,
+                applyFromChoices: applyChoices,
               ),
+            ),
             const SectionHeader('Itens anuais'),
             for (final a in annual) _annualTile(context, store, a, applyChoices),
             _AddTile(
@@ -335,7 +333,7 @@ class SettingsScreen extends StatelessWidget {
     AppSettings settings,
   ) {
     final value = TextEditingController(
-      text: centsToInput(settings.initialInvestmentCents),
+      text: formatCents(settings.initialInvestmentCents),
     );
     final formKey = GlobalKey<FormState>();
     return showFormSheet<void>(

@@ -120,83 +120,85 @@ void main() {
 
   tearDown(() => getIt.reset());
 
-  testWidgets('onboarding no primeiro uso configura tudo e abre o Início', (
+  testWidgets('onboarding pede só o investido e o Início convida a cadastrar metas', (
     tester,
   ) async {
     await _pumpWithSeed(tester, completeOnboarding: false);
 
-    // Passo 1: saldo inicial do investimento.
-    expect(find.textContaining('Passo 1 de 4'), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('onboarding-initial')), '10000');
-    await tester.tap(find.byKey(const Key('onboarding-next')));
-    await tester.pumpAndSettle();
-
-    // Passo 2: receitas fixas.
-    expect(find.textContaining('Passo 2 de 4'), findsOneWidget);
+    expect(find.byType(TextFormField), findsOneWidget);
     await tester.enterText(
-      find.byKey(const Key('onboarding-income-name')),
-      'Salário',
+      find.byKey(const Key('onboarding-initial')),
+      '1000000',
     );
-    await tester.enterText(
-      find.byKey(const Key('onboarding-income-value')),
-      '5000',
-    );
-    await tester.enterText(find.byKey(const Key('onboarding-income-day')), '5');
-    await tester.tap(find.byKey(const Key('onboarding-add-income')));
-    await tester.pumpAndSettle();
-    expect(find.text('Salário'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('onboarding-next')));
-    await tester.pumpAndSettle();
-
-    // Passo 3: cartões com meta e dia.
-    expect(find.textContaining('Passo 3 de 4'), findsOneWidget);
-    await tester.enterText(
-      find.byKey(const Key('onboarding-card-name')),
-      'Roxinho',
-    );
-    await tester.enterText(
-      find.byKey(const Key('onboarding-card-goal')),
-      '1000',
-    );
-    await tester.enterText(find.byKey(const Key('onboarding-card-day')), '15');
-    await tester.tap(find.byKey(const Key('onboarding-add-card')));
-    await tester.pumpAndSettle();
-    expect(find.text('Roxinho'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('onboarding-next')));
-    await tester.pumpAndSettle();
-
-    // Passo 4: despesas fixas.
-    expect(find.textContaining('Passo 4 de 4'), findsOneWidget);
-    await tester.enterText(
-      find.byKey(const Key('onboarding-expense-name')),
-      'Aluguel',
-    );
-    await tester.enterText(
-      find.byKey(const Key('onboarding-expense-value')),
-      '2000',
-    );
-    await tester.enterText(
-      find.byKey(const Key('onboarding-expense-day')),
-      '10',
-    );
-    await tester.tap(find.byKey(const Key('onboarding-add-expense')));
-    await tester.pumpAndSettle();
-    expect(find.text('Aluguel'), findsOneWidget);
-
     await tester.runAsync(() async {
       await tester.tap(find.byKey(const Key('onboarding-finish')));
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
     await tester.pumpAndSettle();
 
-    // Abriu no Início com tudo preenchido.
+    // Entrou no app, no mês atual e sem cartões.
     expect(find.text('Resumo do mês'), findsOneWidget);
-    expect(find.text('R\$ 5.000,00'), findsWidgets);
-    expect(find.text('R\$ 3.000,00'), findsWidgets); // 2.000 aluguel + 1.000 meta
-    expect(find.text('R\$ 10.000,00'), findsWidgets); // investimento inicial
-    expect(find.text('Roxinho'), findsWidgets);
+    expect(find.text('dezembro de 2026'), findsWidgets);
+    expect(find.text('R\$ 10.000,00'), findsWidgets);
+    expect(getIt<BaseStore>().settings.value.firstMonth, dec);
+    expect(find.byKey(const Key('goals-total')), findsNothing);
+
+    // O estado vazio leva ao cadastro do cartão, sem contador de caracteres.
+    await tester.tap(find.byKey(const Key('register-goals')));
+    await tester.pumpAndSettle();
+    expect(find.text('Novo cartão'), findsOneWidget);
+    expect(find.textContaining('0/'), findsNothing);
+    await tester.enterText(find.byKey(const Key('card-name')), 'Roxinho');
+    await tester.enterText(find.byKey(const Key('card-goal')), '100000');
+    await tester.enterText(find.byKey(const Key('card-day')), '15');
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('card-save')));
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+    });
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('register-goals')), findsNothing);
+    expect(find.byKey(const Key('goals-total')), findsOneWidget);
+    expect(find.text('R\$ 0,00 de R\$ 1.000,00'), findsNWidgets(2));
+  });
+
+  testWidgets('Início: barra geral no topo, uma por cartão e alerta acima da meta', (
+    tester,
+  ) async {
+    await _pumpWithSeed(tester);
+    await tester.runAsync(() async {
+      // Mais de 5 cartões: não há limite.
+      for (var i = 1; i <= 5; i++) {
+        await getIt<BaseStore>().saveCard(
+          CreditCard(
+            id: 0,
+            nickname: 'Extra $i',
+            goalCents: 20000,
+            paymentDay: 10,
+          ),
+          applyFrom: dec,
+        );
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      final store = getIt<MonthStore>();
+      final card = store.summary.value.cards.firstWhere(
+        (c) => c.entry.name.startsWith('Roxinho'),
+      );
+      await store.setCardActual(card.entry, 120000);
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+    });
+    await tester.pumpAndSettle();
+
+    // Geral: 1.200 de 2.000 (60%). Roxinho: 1.200 de 1.000 (120%).
+    expect(find.byType(LinearProgressIndicator), findsNWidgets(7));
+    expect(find.text('R\$ 1.200,00 de R\$ 2.000,00'), findsOneWidget);
+    expect(find.text('60%'), findsOneWidget);
+    expect(find.text('120%'), findsOneWidget);
+    expect(find.text('passou R\$ 200,00'), findsOneWidget);
+    expect(find.byIcon(Icons.error_outline), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(const Key('goals-total'))).dy,
+      lessThan(tester.getTopLeft(find.text('Resumo do mês')).dy),
+    );
   });
 
   testWidgets('Início mostra pendências do mês (com atrasados) e aviso de mês anterior aberto', (
@@ -299,7 +301,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Troca o valor para R$ 6.000 e escolhe "janeiro de 2027".
-    await tester.enterText(find.byKey(const Key('base-value')), '6000');
+    await tester.enterText(find.byKey(const Key('base-value')), '600000');
     await tester.tap(find.byKey(const Key('apply-from-dropdown')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('janeiro de 2027').last);
@@ -339,7 +341,7 @@ void main() {
     // Adiciona rendimento de R$ 250,00.
     await tester.tap(find.byKey(const Key('add-yield-fab')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('yield-value')), '250');
+    await tester.enterText(find.byKey(const Key('yield-value')), '25000');
     await tester.enterText(find.byKey(const Key('yield-note')), 'CDB');
     await tester.runAsync(() async {
       await tester.tap(find.byKey(const Key('yield-save')));
@@ -439,7 +441,7 @@ void main() {
     await tester.tap(find.text('Roxinho •1234').last);
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byKey(const Key('card-purchase-field')), '350');
+    await tester.enterText(find.byKey(const Key('card-purchase-field')), '35000');
     await tester.runAsync(() async {
       await tester.tap(find.byKey(const Key('card-add-purchase')));
       await Future<void>.delayed(const Duration(milliseconds: 120));

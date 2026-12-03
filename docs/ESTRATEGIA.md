@@ -19,7 +19,7 @@ O usuário monta **uma vez** o seu **mês base** (salário, aluguel, escola, ass
 
 **Público principal**
 
-- Pessoas com renda previsível (CLT, servidor, autônomo com receita regular) e de 1 a 5 cartões, que hoje usam planilha (inclusive a própria Carteira Educada), caderno ou nada.
+- Pessoas com renda previsível (CLT, servidor, autônomo com receita regular) e um ou mais cartões, que hoje usam planilha (inclusive a própria Carteira Educada), caderno ou nada.
 - Quem desistiu de apps que exigem lançar cada gasto ou que pedem acesso ao banco.
 - Quem valoriza privacidade e não quer assinatura.
 
@@ -157,8 +157,8 @@ O **mês selecionado** é um estado global compartilhado pelas abas 1 a 4: um ca
 ### 4.1 Início
 
 - Abre sempre no mês atual.
+- **Metas dos cartões (no topo):** barra geral com o gasto de todos os cartões contra a soma das metas e, abaixo, uma barra por cartão (valor real vs. meta: verde, amarelo a partir de 80%, vermelho acima da meta). Tocar no cartão atualiza o valor. Sem cartão ou meta, um convite leva ao cadastro.
 - **Cartão de resumo:** receitas, despesas e saldo do mês (sobra ou déficit), com o andamento de recebidos e pagos.
-- **Cartões de crédito:** uma barra por cartão (valor real vs. meta, com verde / amarelo a partir de 80% / vermelho acima da meta), o saldo (meta − real), o dia do pagamento e atalho para atualizar o valor. Mostra o total das faturas.
 - **Pendências:** itens não confirmados com data já passada e meses anteriores não fechados.
 - **Investimentos:** saldo atual e quanto vai entrar ou sair no fechamento.
 - **Fechar mês:** abre as verificações da seção 3.5.
@@ -195,7 +195,7 @@ O **mês selecionado** é um estado global compartilhado pelas abas 1 a 4: um ca
 ### 4.5 Configurações
 
 - **Mês base:** receitas e despesas recorrentes, com valor, dia, forma de pagamento (caixa ou **paga no cartão X**) e a marca de depósito ou saque. Criar, editar com "aplicar a partir de", encerrar e reordenar.
-- **Cartões:** apelido, final, cor, **dia de pagamento** e meta mensal. De 1 a 5 ativos por mês. O conjunto pode mudar durante o ano: adicionar e encerrar com vigência. Ao encerrar um cartão, o app pede para trocar a forma de pagamento das despesas ligadas a ele.
+- **Cartões:** apelido, final, cor, **dia de pagamento** e meta mensal. Sem limite de quantidade. O conjunto pode mudar durante o ano: adicionar e encerrar com vigência. Ao encerrar um cartão, o app pede para trocar a forma de pagamento das despesas ligadas a ele.
 - **Itens anuais:** nome, receita/despesa, mês, dia, valor e forma de pagamento.
 - **Investimento:** **valor investido inicial** (o que existia no começo do primeiro mês). Mudar esse valor recalcula o saldo e reabre os meses fechados para conferir de novo.
 - **Primeiro mês do app:** padrão é o mês da instalação; pode voltar até 2 anos.
@@ -204,7 +204,7 @@ O **mês selecionado** é um estado global compartilhado pelas abas 1 a 4: um ca
 
 ### 4.6 Onboarding (primeira abertura)
 
-Assistente curto, com tudo editável depois: (1) receitas fixas → (2) cartões com dia de pagamento e meta → (3) despesas fixas, com dia e "paga no cartão X" → (4) anuais (opcional) → (5) valor investido inicial (pode ser zero). No fim, o mês atual é gerado e o app abre no Início.
+Pede **só o valor investido inicial** (pode ficar em branco) e abre o app no Início. O primeiro mês é o atual, editável em Configurações. Receitas, despesas e cartões são cadastrados depois, em Configurações.
 
 ## 5. Cartão de crédito (✅)
 
@@ -259,7 +259,7 @@ Notas:
 - Só os últimos 4 dígitos do cartão (`lastDigits`) são guardados, nunca o número completo.
 - `month_entries.name` é **cópia**: renomear um item do mês base não reescreve o histórico.
 - Índice único em `(monthKey, source, sourceId)` evita lançamento duplicado ao gerar o mês duas vezes (avulsos e ajustes têm `sourceId` nulo e não são bloqueados).
-- O limite de 5 cartões e a regra "paga no cartão não soma no caixa" são regras de domínio.
+- "Paga no cartão não soma no caixa" é regra de domínio.
 - `investmentDeltaCents` e `closingBalanceCents` são o retrato do fechamento. Mudar o valor inicial recalcula os saldos.
 - O esquema do banco tem versão e migrações testadas desde a versão 1.
 
@@ -360,7 +360,7 @@ Em uso: `drift`, `drift_flutter`, `path_provider`, `signals`, `get_it` e `flutte
 - Onboarding; 5 abas; seletor de mês com passado e futuro, todos editáveis.
 - Mês base com vigência; itens anuais inteiros no mês; geração automática; estados previsto/alterado/confirmado/ajustado/não ocorreu; itens avulsos ("Não previstos").
 - Dia próprio para cada cartão e cada despesa; o pagamento conta no mês em que é feito.
-- 1 a 5 cartões ativos (apelido e final, com mudança ao longo do ano), com meta, real, saldo, dia de pagamento e "+ Somar compra".
+- Cartões sem limite de quantidade (apelido e final, com mudança ao longo do ano), com meta, real, saldo, dia de pagamento e "+ Somar compra".
 - Despesas "pagas no cartão X", sem duplicar no caixa.
 - **Fechamento do mês** com conferência e ajuste sugerido; sobra e déficit vão para o investimento.
 - Investimento: saldo único, valor inicial nas Configurações, depósitos e saques via Despesas e Receitas, "Adicionar rendimento" e extrato.

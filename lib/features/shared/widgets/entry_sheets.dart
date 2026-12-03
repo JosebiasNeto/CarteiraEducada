@@ -12,7 +12,7 @@ Future<void> showEntrySheet(
   MonthStore store,
   MonthEntry entry,
 ) {
-  final value = TextEditingController(text: centsToInput(entry.valueCents));
+  final value = TextEditingController(text: formatCents(entry.valueCents));
   final day = TextEditingController(text: entry.day?.toString() ?? '');
   final formKey = GlobalKey<FormState>();
 
@@ -133,7 +133,7 @@ Future<void> showCardSheet(
   MonthEntry card,
 ) {
   final actual = TextEditingController(
-    text: card.actualCents == null ? '' : centsToInput(card.actualCents!),
+    text: card.actualCents == null ? '' : formatCents(card.actualCents!),
   );
   final purchase = TextEditingController();
   final day = TextEditingController(text: card.day?.toString() ?? '');

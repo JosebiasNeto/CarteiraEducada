@@ -6,7 +6,6 @@ import '../../../core/month/month_key.dart';
 import '../../../data/repositories/finance_repository.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/rules/backup_codec.dart';
-import '../../../domain/rules/card_rules.dart' as card_rules;
 
 /// Mês base (recorrentes, cartões, anuais) e configurações.
 class BaseStore {
@@ -42,9 +41,6 @@ class BaseStore {
   late final activeCards = computed(
     () => cards.value.where((c) => c.isActiveOrFuture(today)).toList(),
   );
-  late final canAddCard = computed(
-    () => card_rules.canAddCard(cards.value, today),
-  );
   late final backupReminderDue = computed(
     () => isBackupReminderDue(
       lastBackupAt: settings.value.lastBackupAt,
@@ -52,9 +48,6 @@ class BaseStore {
       now: now,
     ),
   );
-
-  bool canAddCardIn(MonthKey month) =>
-      card_rules.canAddCard(cards.value, month);
 
   void startListening() {
     if (_subs.isNotEmpty) return;
@@ -91,13 +84,8 @@ class BaseStore {
   Future<void> archiveAnnual(AnnualItem item, {MonthKey? endFrom}) =>
       _repository.archiveAnnual(item, endFrom: endFrom);
 
-  /// Devolve `false` se já houver 5 cartões ativos no mês escolhido.
-  Future<bool> saveCard(CreditCard card, {MonthKey? applyFrom}) async {
-    final target = applyFrom ?? today;
-    if (card.id <= 0 && !canAddCardIn(target)) return false;
-    await _repository.saveCard(card, applyFrom: applyFrom);
-    return true;
-  }
+  Future<void> saveCard(CreditCard card, {MonthKey? applyFrom}) =>
+      _repository.saveCard(card, applyFrom: applyFrom);
 
   Future<void> archiveCard(CreditCard card, {MonthKey? endFrom}) =>
       _repository.archiveCard(card, endFrom: endFrom);

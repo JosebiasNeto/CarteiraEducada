@@ -108,7 +108,7 @@ void main() {
     await pumpApp(tester);
     await tester.tap(find.byKey(const Key('close-month')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('informed-balance')), '4900');
+    await tester.enterText(find.byKey(const Key('informed-balance')), '490000');
     await tester.pumpAndSettle();
     expect(find.textContaining('despesa extra de ajuste'), findsWidgets);
     final button = tester.widget<FilledButton>(

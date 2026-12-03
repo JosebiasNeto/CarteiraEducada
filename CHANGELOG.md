@@ -4,6 +4,27 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ## [Não lançado]
 
+## [0.4.0] - 2026-12-03
+
+Ajustes do teste do Neto no iPhone: valores com máscara de moeda, cartões ilimitados, onboarding de um campo e Início com foco nas metas dos cartões.
+
+### Adicionado
+
+- **Máscara de moeda** (`lib/features/shared/widgets/money_field.dart`): os centavos são preenchidos automaticamente (1, 2, 3, 4 → R$ 0,01, R$ 0,12, R$ 1,23, R$ 12,34), apagar desfaz da direita e o teclado é numérico. É o único campo de valor do app.
+- **Metas dos cartões no topo do Início:** barra geral (gasto de todos os cartões contra a soma das metas) e uma barra por cartão, com alerta a partir de 80% e acima da meta. Sem cartão ou meta, um convite leva ao cadastro.
+- Testes da máscara de moeda, das regras de meta, do onboarding e do novo Início (total de 91).
+
+### Alterado
+
+- **Onboarding** pede só o valor investido inicial e entra no app. O primeiro mês é o atual e continua editável em Configurações.
+- `pubspec.yaml`: versão `0.4.0+4`.
+- iOS: versão mínima 14.0 e time de assinatura.
+
+### Removido
+
+- Limite de 5 cartões e o contador de caracteres no cadastro do cartão.
+- Cadastro de receitas, despesas e cartões no onboarding (continua em Configurações).
+
 ## [0.3.0] - 2026-11-30
 
 Segunda fatia do MVP: onboarding, backup JSON, vigência do mês base (D6), pagamento que passa para outro mês, deslizar para confirmar, pendências no Início e exclusão de rendimento.

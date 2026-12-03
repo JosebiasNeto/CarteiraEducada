@@ -5,7 +5,7 @@ import '../models/models.dart';
 
 const backupAppId = 'carteira_educada';
 const backupSchemaVersion = 2;
-const backupAppVersion = '0.3.0';
+const backupAppVersion = '0.4.0';
 
 /// Retrato completo do banco em JSON (D8).
 class BackupData {

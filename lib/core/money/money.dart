@@ -46,12 +46,3 @@ int? parseCents(String input) {
   final cents = int.parse(intPart) * 100 + int.parse(fracPart.padRight(2, '0'));
   return negative ? -cents : cents;
 }
-
-/// Texto para preencher um campo de edição (`1234,56`, sem símbolo e sem
-/// separador de milhar).
-String centsToInput(int cents) {
-  final negative = cents < 0;
-  final abs = cents.abs();
-  final text = '${abs ~/ 100},${(abs % 100).toString().padLeft(2, '0')}';
-  return negative ? '-$text' : text;
-}

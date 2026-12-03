@@ -3,39 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/money/money.dart';
 
-/// Campo de valor em reais. Lê e escreve centavos.
-class MoneyField extends StatelessWidget {
-  const MoneyField({
-    super.key,
-    required this.controller,
-    this.label = 'Valor (R\$)',
-    this.allowEmpty = false,
-    this.autofocus = false,
-    this.onChanged,
-  });
-
-  final TextEditingController controller;
-  final String label;
-  final bool allowEmpty;
-  final bool autofocus;
-  final ValueChanged<String>? onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextFormField(
-      controller: controller,
-      autofocus: autofocus,
-      onChanged: onChanged,
-      decoration: InputDecoration(labelText: label, prefixText: 'R\$ '),
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-      validator: (v) {
-        if ((v == null || v.trim().isEmpty) && allowEmpty) return null;
-        return parseCents(v ?? '') == null ? 'Informe um valor' : null;
-      },
-    );
-  }
-}
+export 'money_field.dart';
 
 /// Campo de dia do mês (1 a 31). Vazio é permitido quando `required` é falso.
 class DayField extends StatelessWidget {

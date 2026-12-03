@@ -33,14 +33,15 @@ Legenda: `[ ]` a fazer · `[x]` feito · 🔶 **decisão em aberto** · 🟦 **p
 
 ## Fase 3 — MVP das cinco abas · 0.2.0 / 0.3.0
 
-- [x] **Onboarding:** saldo inicial do investimento, receitas fixas, cartões com meta e dia, e despesas fixas (com "paga no cartão X")
-- [x] **Configurações:** receitas e despesas fixas, cartões (até 5 ativos, apelido, final, dia de pagamento e meta), "paga no cartão X", itens anuais (inteiros no mês), "aplicar a partir de" (D6), valor investido inicial, primeiro mês e backup JSON
+- [x] **Onboarding:** pede só o valor investido inicial e entra no app (0.4.0)
+- [x] **Configurações:** receitas e despesas fixas, cartões (sem limite de quantidade, apelido, final, dia de pagamento e meta), "paga no cartão X", itens anuais (inteiros no mês), "aplicar a partir de" (D6), valor investido inicial, primeiro mês e backup JSON
 - [ ] **Configurações (acabamento):** reordenar itens, cor do cartão, troca da forma de pagamento ao encerrar um cartão e tela Sobre (política de privacidade offline e ajuda rápida)
+- [x] **Campo de valor único** com máscara de moeda e teclado numérico (0.4.0)
 - [x] **Receitas:** confirmar, ajustar, alterar o previsto, "não ocorreu", desfazer, receita avulsa e saque do investimento
 - [x] **Despesas:** contas com o mesmo fluxo, cada uma com seu dia; faturas com meta, real, saldo, dia de pagamento e "+ Somar compra"; detalhe "pago no cartão"; depósito no investimento; seção "Não previstas"
 - [x] **Receitas e Despesas:** deslizar para confirmar e pagamento que passa para outro mês (mover para o mês seguinte / voltar para a origem)
 - [x] **Investimentos:** saldo, previsão do mês, extrato, "Adicionar rendimento" e excluir rendimento pela interface
-- [x] **Início:** resumo do mês, barras fatura vs. meta, investimento, lista de pendências do mês (com destaque para data passada), aviso de meses anteriores não fechados (D5), navegação e deslize lateral entre meses (todos editáveis)
+- [x] **Início:** metas dos cartões no topo (barra geral e uma por cartão, 0.4.0), resumo do mês, investimento, lista de pendências do mês (com destaque para data passada), aviso de meses anteriores não fechados (D5), navegação e deslize lateral entre meses (todos editáveis)
 - [x] **Fechar mês:** travas lógicas, conferência do saldo real, ajuste sugerido (receita ou despesa extra; perda como despesa), sobra e déficit no investimento, reabrir qualquer mês
 - [x] Abertura no mês atual e geração dos meses sem uso desde o primeiro mês
 - [x] Widget tests dos fluxos principais (onboarding, abas, pendências, deslizar para confirmar, mover pagamento, D6 em Configurações, fatura, fechamento, exclusão de rendimento e backup JSON)
@@ -60,7 +61,7 @@ Todo envio depende de aprovação do Neto.
 - [ ] Nome, ícone, splash e identidade visual
 - [ ] Registrar o domínio (se for o caso) e trocar o identificador provisório pelo definitivo (D9), antes de criar o app nas lojas
 - [ ] Contas de desenvolvedor (Google Play e Apple), contratos de apps pagos, dados fiscais e bancários e inscrição nos programas de comissão reduzida
-- [ ] Assinatura: keystore Android e time Apple (o projeto está sem `DEVELOPMENT_TEAM`)
+- [ ] Assinatura: keystore Android (o time Apple já está no projeto)
 - [ ] Política de privacidade e formulários de dados das lojas ("nenhum dado coletado")
 - [ ] Capturas de tela, textos da ficha e preço
 - [ ] Testes fechados (TestFlight e faixa de teste do Play) e envio para revisão
@@ -97,6 +98,14 @@ Todo envio depende de aprovação do Neto.
 | D14 ✅ | **Fatura abaixo da meta vale o valor real**, e a diferença vira **sobra** para investir |
 | D15 ✅ | **Todo mês pode ser editado**, inclusive passados, futuros e fechados. A pessoa pode programar receitas e despesas futuras; um mês futuro editado passa a ser gravado. Editar um mês fechado o reabre (e os fechados depois dele). Fora as travas lógicas, o app é o mais livre possível. Saem as regras de "reabrir só o último mês" e de meses futuros como projeção não editável |
 | D16 ✅ | O **valor investido inicial** fica nas Configurações. A aba Investimentos só muda por receitas e despesas (sobra/déficit, depósitos/saques) e pelo botão **"Adicionar rendimento"** na própria aba |
+
+### Definitivas (Neto, 2026-12-03, teste da 0.3.0 no iPhone)
+
+| ID | Decisão |
+|----|---------|
+| D17 ✅ | **Modelo mental:** receitas fixas, despesas fixas e uma meta para cada cartão, acompanhando tudo no mês. O **Início** destaca as metas dos cartões. As 5 abas continuam |
+| D18 ✅ | **Cartões ilimitados** |
+| D19 ✅ | **Onboarding só com o valor investido inicial.** O primeiro mês é o atual, editável em Configurações |
 
 ### Pendentes
 

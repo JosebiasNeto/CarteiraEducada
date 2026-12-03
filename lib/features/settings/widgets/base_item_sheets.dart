@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/money/money.dart';
 import '../../../core/month/month_key.dart';
@@ -18,7 +19,7 @@ Future<void> showRecurringSheet(
   final current = item?.currentOrNext(store.today);
   final name = TextEditingController(text: current?.name ?? '');
   final value = TextEditingController(
-    text: current == null ? '' : centsToInput(current.amountCents),
+    text: current == null ? '' : formatCents(current.amountCents),
   );
   final day = TextEditingController(text: current?.day?.toString() ?? '');
   final formKey = GlobalKey<FormState>();
@@ -146,7 +147,7 @@ Future<void> showCardEditSheet(
   final name = TextEditingController(text: current?.nickname ?? '');
   final digits = TextEditingController(text: current?.lastDigits ?? '');
   final goal = TextEditingController(
-    text: current == null ? '' : centsToInput(current.goalCents),
+    text: current == null ? '' : formatCents(current.goalCents),
   );
   final day = TextEditingController(text: current?.paymentDay.toString() ?? '');
   final formKey = GlobalKey<FormState>();
@@ -169,8 +170,11 @@ Future<void> showCardEditSheet(
             ),
             TextFormField(
               controller: digits,
-              maxLength: 4,
               keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(4),
+              ],
               decoration: const InputDecoration(
                 labelText: 'Últimos 4 dígitos (opcional)',
               ),
@@ -178,7 +182,7 @@ Future<void> showCardEditSheet(
             MoneyField(
               key: const Key('card-goal'),
               controller: goal,
-              label: 'Meta mensal (R\$)',
+              label: 'Meta mensal',
             ),
             DayField(
               key: const Key('card-day'),
@@ -201,7 +205,7 @@ Future<void> showCardEditSheet(
               child: const Text('Salvar'),
               onPressed: () async {
                 if (!formKey.currentState!.validate()) return;
-                final ok = await store.saveCard(
+                await store.saveCard(
                   CreditCard(
                     id: card?.id ?? 0,
                     nickname: name.text.trim(),
@@ -216,15 +220,7 @@ Future<void> showCardEditSheet(
                   ),
                   applyFrom: applyFrom,
                 );
-                if (!context.mounted) return;
-                if (!ok) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Máximo de 5 cartões ativos neste mês.'),
-                    ),
-                  );
-                }
-                Navigator.pop(context);
+                if (context.mounted) Navigator.pop(context);
               },
             ),
             if (card != null)
@@ -253,7 +249,7 @@ Future<void> showAnnualSheet(
   final current = item?.currentOrNext(store.today);
   final name = TextEditingController(text: current?.name ?? '');
   final value = TextEditingController(
-    text: current == null ? '' : centsToInput(current.amountCents),
+    text: current == null ? '' : formatCents(current.amountCents),
   );
   final day = TextEditingController(text: current?.day?.toString() ?? '');
   final formKey = GlobalKey<FormState>();
@@ -295,7 +291,7 @@ Future<void> showAnnualSheet(
               ],
               onChanged: (v) => setState(() => monthOfYear = v ?? monthOfYear),
             ),
-            MoneyField(controller: value, label: 'Valor inteiro (R\$)'),
+            MoneyField(controller: value, label: 'Valor inteiro'),
             DayField(controller: day),
             _ApplyFromField(
               value: applyFrom,

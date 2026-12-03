@@ -166,7 +166,7 @@ void main() {
       final card = gen(dec).singleWhere((e) => e.kind == EntryKind.card);
       final s = MonthSummary.of([card.copyWith(actualCents: () => 120000)]);
       expect(s.cards.single.balanceCents, -20000);
-      expect(s.cards.single.usage, closeTo(1.2, 1e-9));
+      expect(s.cards.single.progress.percent, 120);
     });
 
     test('não ocorreu fica fora; status não filtra a soma', () {
@@ -260,12 +260,43 @@ void main() {
     });
   });
 
-  test('no máximo 5 cartões ativos', () {
-    final cards = [
-      for (var i = 1; i <= 5; i++)
-        CreditCard(id: i, nickname: 'C$i', goalCents: 1, paymentDay: 1),
-    ];
-    expect(canAddCard(cards.take(4).toList(), dec), isTrue);
-    expect(canAddCard(cards, dec), isFalse);
+  group('meta dos cartões', () {
+    GoalProgress p(int spent, int goal) =>
+        GoalProgress(spentCents: spent, goalCents: goal);
+
+    test('alerta a partir de 80% e acima da meta', () {
+      expect(p(7999, 10000).level, GoalLevel.ok);
+      expect(p(8000, 10000).level, GoalLevel.near);
+      expect(p(10000, 10000).level, GoalLevel.near);
+      expect(p(10001, 10000).level, GoalLevel.over);
+      expect(p(10001, 10000).fraction, 1);
+      expect(p(12000, 10000).remainingCents, -2000);
+    });
+
+    test('meta zero não divide por zero', () {
+      expect(p(0, 0).level, GoalLevel.ok);
+      expect(p(0, 0).fraction, 0);
+      expect(p(1, 0).level, GoalLevel.over);
+      expect(p(1, 0).percent, isNull);
+    });
+
+    test('barra geral soma todos os cartões, sem limite de quantidade', () {
+      final entries = generateMonth(
+        month: dec,
+        recurring: const [],
+        annual: const [],
+        cards: [
+          for (var i = 1; i <= 8; i++)
+            CreditCard(id: i, nickname: 'C$i', goalCents: 10000, paymentDay: 1),
+        ],
+      );
+      final total = MonthSummary.of([
+        entries.first.copyWith(actualCents: () => 20000),
+        ...entries.skip(1),
+      ]).cardsProgress;
+      expect(total.goalCents, 80000);
+      expect(total.spentCents, 20000);
+      expect(total.percent, 25);
+    });
   });
 }

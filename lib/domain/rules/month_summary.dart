@@ -1,4 +1,5 @@
 import '../models/models.dart';
+import 'card_rules.dart';
 
 /// Situação de um cartão no mês: meta, real e saldo = meta − real.
 class CardStatus {
@@ -19,8 +20,9 @@ class CardStatus {
   /// meta; a diferença vira sobra); senão, o previsto (a meta).
   int get valueCents => entry.valueCents;
 
-  /// Fração do real sobre a meta (para a barra). 0 sem real.
-  double get usage => goalCents <= 0 ? 0 : (actualCents ?? 0) / goalCents;
+  /// Gasto (o real da fatura; 0 enquanto não informado) contra a meta.
+  GoalProgress get progress =>
+      GoalProgress(spentCents: actualCents ?? 0, goalCents: goalCents);
 
   bool get detailExceedsInvoice => detailCents > valueCents;
 }
@@ -116,6 +118,10 @@ class MonthSummary {
   final int receivedCents;
   final int paidCents;
   final List<CardStatus> cards;
+
+  /// Gasto de todos os cartões do mês contra a soma das metas.
+  GoalProgress get cardsProgress =>
+      GoalProgress.total(cards.map((c) => c.progress));
 
   /// Lançamentos ainda não confirmados (só informativo).
   final int pendingCount;

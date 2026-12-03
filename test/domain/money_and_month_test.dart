@@ -30,9 +30,9 @@ void main() {
       expect(parseCents('1,234'), isNull);
     });
 
-    test('ida e volta com centsToInput', () {
+    test('ida e volta com formatCents', () {
       for (final v in [0, 1, 99, 100, 123456, -4200]) {
-        expect(parseCents(centsToInput(v)), v);
+        expect(parseCents(formatCents(v)), v);
       }
     });
   });

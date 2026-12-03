@@ -10,11 +10,11 @@ Vale para qualquer IA (Claude Code, Antigravity, Cursor). **Responda sempre em p
 
 ## Visão do projeto
 
-App de organização financeira mensal, baseado na planilha **Carteira Educada**. O usuário monta um **mês base** (receitas e despesas recorrentes e **de 1 a 5 cartões**, cada um com meta), o app gera cada mês, e o usuário confirma o que aconteceu e **fecha o mês**.
+App de organização financeira mensal, baseado na planilha **Carteira Educada**. O usuário monta um **mês base** (receitas e despesas recorrentes e **cartões, sem limite de quantidade**, cada um com meta), o app gera cada mês, e o usuário confirma o que aconteceu e **fecha o mês**.
 
 ### As 5 abas
 
-1. **Início:** resumo do mês (receitas, despesas e saldo), cartões (meta, real e saldo = meta − real), pendências e fechamento do mês.
+1. **Início:** metas dos cartões no topo (barra geral e uma por cartão), resumo do mês (receitas, despesas e saldo), investimento, pendências e fechamento do mês.
 2. **Receitas:** receitas do mês, inclusive saques do investimento e itens não previstos.
 3. **Despesas:** faturas, contas, depósitos no investimento e itens não previstos.
 4. **Investimentos:** o saldo único **"Investimento"**, previsão do mês, extrato e botão **"Adicionar rendimento"**.
@@ -58,7 +58,7 @@ Detalhes, decisão ainda pendente (D9) e escopo do MVP: `docs/ESTRATEGIA.md` e `
 
 - Código (identificadores) em inglês. Textos da interface, documentação e commits em português.
 - Interface em pt-BR, valores em reais (R$) e datas no formato brasileiro.
-- Dinheiro é sempre **inteiro em centavos**, nunca `double`.
+- Dinheiro é sempre **inteiro em centavos**, nunca `double`. Todo campo de valor usa o `MoneyField`.
 - Regras de cálculo (totais, fatura vs. meta, saldo, fechamento do mês) ficam em Dart puro em `lib/domain/rules/`, sem Flutter e sem Drift, separadas dos widgets e cobertas por testes em `test/domain/`.
 - Arquivos em `snake_case`, classes em `PascalCase`. Lints de `flutter_lints`.
 - Commits no padrão Conventional Commits.

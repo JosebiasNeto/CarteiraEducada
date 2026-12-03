@@ -5,18 +5,22 @@ import '../../../app/setup.dart';
 import '../../../core/money/money.dart';
 import '../../../core/month/month_key.dart';
 import '../../../domain/models/models.dart';
+import '../../../domain/rules/base_versioning.dart';
 import '../../../domain/rules/month_pendencies.dart';
 import '../../../domain/rules/month_summary.dart';
 import '../../investments/store/investment_store.dart';
 import '../../settings/store/base_store.dart';
+import '../../settings/widgets/base_item_sheets.dart';
 import '../../shared/widgets/entry_sheets.dart';
 import '../../shared/widgets/entry_tile.dart';
 import '../../shared/widgets/form_fields.dart';
 import '../../shared/widgets/month_header.dart';
 import '../store/month_store.dart';
+import '../widgets/card_goals_card.dart';
 import '../widgets/close_month_sheet.dart';
 
-/// Início: resumo do mês, cartões, investimento, pendências, avisos e fechamento.
+/// Início: metas dos cartões no topo; depois, resumo do mês, investimento,
+/// pendências, avisos e fechamento.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, this.onOpenSettings});
 
@@ -41,6 +45,14 @@ class HomeScreen extends StatelessWidget {
               return ListView(
                 padding: const EdgeInsets.all(12),
                 children: [
+                  if (s.cardsProgress.goalCents > 0)
+                    CardGoalsCard(store: store, summary: s)
+                  else if (s.cards.isNotEmpty ||
+                      base.activeCards.value.isEmpty)
+                    CardGoalsEmpty(
+                      onRegister: () =>
+                          _registerGoals(context, base, investment, s),
+                    ),
                   if (unclosed.isNotEmpty)
                     _UnclosedBanner(
                       months: unclosed,
@@ -49,7 +61,6 @@ class HomeScreen extends StatelessWidget {
                   if (backupDue)
                     _BackupReminderCard(onOpenSettings: onOpenSettings),
                   _SummaryCard(summary: s),
-                  if (s.cards.isNotEmpty) _CardsCard(store: store, summary: s),
                   _InvestmentCard(
                     balance: investment.currentBalance.value,
                     delta: s.investmentDeltaCents,
@@ -79,6 +90,25 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Abre o cadastro: o cartão do mês que está sem meta ou, sem nenhum, um novo.
+void _registerGoals(
+  BuildContext context,
+  BaseStore base,
+  InvestmentStore investment,
+  MonthSummary summary,
+) {
+  final cardId = summary.cards.firstOrNull?.entry.sourceId;
+  showCardEditSheet(
+    context,
+    base,
+    card: base.cards.value.where((c) => c.id == cardId).firstOrNull,
+    applyFromChoices: applyFromOptions(
+      today: base.today,
+      months: investment.months.value,
+    ),
+  );
 }
 
 class _UnclosedBanner extends StatelessWidget {
@@ -235,67 +265,6 @@ class _SummaryCard extends StatelessWidget {
               'pago ${formatCents(summary.paidCents)}',
               style: Theme.of(context).textTheme.bodySmall,
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CardsCard extends StatelessWidget {
-  const _CardsCard({required this.store, required this.summary});
-
-  final MonthStore store;
-  final MonthSummary summary;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: ValueRow(
-                'Cartões (total das faturas)',
-                summary.cardsTotalCents,
-                bold: true,
-              ),
-            ),
-            for (final c in summary.cards)
-              ListTile(
-                onTap: () => showCardSheet(context, store, c.entry),
-                title: Text(c.entry.name),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 4),
-                    LinearProgressIndicator(
-                      value: c.usage.clamp(0, 1).toDouble(),
-                      color: c.usage > 1
-                          ? cs.error
-                          : c.usage >= 0.8
-                          ? Colors.amber.shade700
-                          : Colors.green.shade700,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Meta ${formatCents(c.goalCents)} · real '
-                      '${c.actualCents == null ? '—' : formatCents(c.actualCents!)}'
-                      ' · dia ${c.entry.day ?? '—'}',
-                    ),
-                  ],
-                ),
-                trailing: Text(
-                  formatCents(c.balanceCents),
-                  style: TextStyle(
-                    color: balanceColor(context, c.balanceCents),
-                  ),
-                ),
-              ),
           ],
         ),
       ),
