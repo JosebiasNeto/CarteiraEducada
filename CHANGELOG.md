@@ -4,6 +4,29 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ## [Não lançado]
 
+## [0.6.0] - 2026-12-03
+
+Relatórios: cada um é uma estrutura completa e isolada do app. Importar um arquivo sempre cria um relatório novo.
+
+### Adicionado
+
+- **Relatórios em Configurações:** lista com o ativo marcado. Tocar troca o relatório das 5 abas. Dá para renomear e excluir (o padrão não pode ser excluído). O nome do ativo aparece no Início.
+- **Esquema Drift v3**, com migração testada: os dados que já existiam viram o "Relatório padrão".
+- O arquivo exportado leva o nome do relatório (`nomeRelatorio`), que também é a sugestão de nome do arquivo.
+
+### Alterado
+
+- **Importar cria um relatório novo**, com o nome do arquivo e só com o conteúdo dele. Nome repetido ganha um sufixo. Depois, o app pergunta se a pessoa quer usá-lo como ativo.
+- A prévia de diferenças virou um **resumo do relatório** que vai ser criado, com a quantidade de itens de cada seção e os avisos.
+- Os lançamentos do arquivo prevalecem sobre o mês base. O app só cria os que faltam do mês atual em diante.
+- As instruções para a IA pedem o arquivo completo, com todas as seções e itens.
+- A data do último backup e o lembrete de 30 dias são de cada relatório.
+- `pubspec.yaml`: versão `0.6.0+6`.
+
+### Removido
+
+- Mescla e comparação do arquivo com os dados atuais, e a cópia automática antes de importar (nada mais é sobrescrito).
+
 ## [0.5.0] - 2026-12-03
 
 Um arquivo só para backup, restauração e conversa com a IA que a pessoa já usa. O app continua 100% offline.

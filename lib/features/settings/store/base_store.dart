@@ -7,7 +7,8 @@ import '../../../data/repositories/finance_repository.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/rules/backup_codec.dart';
 
-/// Mês base (recorrentes, cartões, anuais) e configurações.
+/// Relatórios e, do relatório ativo, o mês base (recorrentes, cartões, anuais)
+/// e as configurações.
 class BaseStore {
   BaseStore({
     required FinanceRepository repository,
@@ -19,6 +20,7 @@ class BaseStore {
 
   final FinanceRepository _repository;
 
+  final reports = Signal<List<Report>>(const []);
   final recurring = Signal<List<RecurringItem>>(const []);
   final annual = Signal<List<AnnualItem>>(const []);
   final cards = Signal<List<CreditCard>>(const []);
@@ -32,6 +34,9 @@ class BaseStore {
   MonthKey get today => _repository.today;
   DateTime get now => _repository.now;
 
+  late final activeReport = computed(
+    () => reports.value.where((r) => r.isActive).firstOrNull,
+  );
   late final activeRecurring = computed(
     () => recurring.value.where((i) => i.isActiveOrFuture(today)).toList(),
   );
@@ -52,6 +57,7 @@ class BaseStore {
   void startListening() {
     if (_subs.isNotEmpty) return;
     _subs
+      ..add(_repository.watchReports().listen((v) => reports.value = v))
       ..add(_repository.watchRecurring().listen((v) => recurring.value = v))
       ..add(_repository.watchAnnual().listen((v) => annual.value = v))
       ..add(_repository.watchCards().listen((v) => cards.value = v))
@@ -63,6 +69,13 @@ class BaseStore {
     final card = cards.value.where((c) => c.id == id).firstOrNull;
     return card?.currentOrNext(today).label;
   }
+
+  Future<void> selectReport(int id) => _repository.selectReport(id);
+
+  Future<void> renameReport(int id, String name) =>
+      _repository.renameReport(id, name);
+
+  Future<void> deleteReport(int id) => _repository.deleteReport(id);
 
   Future<void> completeOnboarding({
     int initialInvestmentCents = 0,

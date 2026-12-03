@@ -23,6 +23,7 @@ String encodeBackupJson(BackupData data) {
     'app': jsonEncode(backupAppId),
     'versaoFormato': '$backupFormatVersion',
     'versaoApp': jsonEncode(data.appVersion),
+    'nomeRelatorio': jsonEncode(data.reportName),
     'exportadoEm': jsonEncode(data.exportedAt?.toIso8601String()),
     'instrucoesParaIA': _indented(backupAiInstructions),
     for (final s in backupSections) s.key: _encodeSection(s, rows[s.key]!),
@@ -55,8 +56,8 @@ String _encodeSection(BackupSection section, List<BackupRow> rows) {
   return '$open,\n    "${section.rowsKey}": $values\n  }';
 }
 
-/// Os dados no formato do arquivo, por seção. Também serve para comparar
-/// dois retratos na prévia da importação.
+/// Os dados no formato do arquivo, por seção. Também serve para contar os
+/// itens no resumo da importação.
 Map<String, List<BackupRow>> backupRows(BackupData d) => {
   'configuracoes': [
     {
@@ -183,13 +184,8 @@ BackupRow backupEntryRow(MonthEntry e) => {
 
 /// Lê e valida um arquivo (v1 ou v2). Nunca lança exceção: devolve os erros.
 ///
-/// No v2, o que faltar é completado com `current` (os dados do aparelho):
-/// seções ausentes e campos omitidos de itens que já existem.
-BackupParseResult parseAndValidateBackup(
-  String rawJson, {
-  BackupData? current,
-  MonthKey? today,
-}) {
+/// O arquivo é o relatório inteiro: seção ausente fica vazia, com aviso.
+BackupParseResult parseAndValidateBackup(String rawJson, {MonthKey? today}) {
   final decoded = _decodeLenient(rawJson);
   if (decoded == null) {
     return const BackupParseFailure(
@@ -229,7 +225,7 @@ BackupParseResult parseAndValidateBackup(
       'despesasFixas...).',
     );
   }
-  return _Reader(decoded, current, today ?? MonthKey.current()).read();
+  return _Reader(decoded, today ?? MonthKey.current()).read();
 }
 
 /// Aceita texto em volta do JSON (ex.: bloco de código da IA).
@@ -255,22 +251,20 @@ class _FieldError implements Exception {
 }
 
 class _Reader {
-  _Reader(this.decoded, this.current, this.today)
-    : currentRows = current == null ? const {} : backupRows(current);
+  _Reader(this.decoded, this.today);
 
   static const _maxErrors = 12;
   static const _metaKeys = {
     'app',
     'versaoFormato',
     'versaoApp',
+    'nomeRelatorio',
     'exportadoEm',
     'instrucoesParaIA',
   };
 
   final Map<String, Object?> decoded;
-  final BackupData? current;
   final MonthKey today;
-  final Map<String, List<BackupRow>> currentRows;
   final errors = <String>[];
   final warnings = <String>{};
 
@@ -297,7 +291,6 @@ class _Reader {
   }
 
   List<BackupRow> _readSection(BackupSection section) {
-    final existing = currentRows[section.key];
     var raw = decoded[section.key];
     if (raw is Map<String, Object?>) {
       // "valores" pode vir solto, sem o cabeçalho da seção.
@@ -307,16 +300,16 @@ class _Reader {
     }
     if (raw == null) {
       warnings.add(
-        '"${section.title}" não veio no arquivo: ficam os dados atuais.',
+        '"${section.title}" não veio no arquivo: o relatório fica sem esses '
+        'dados.',
       );
-      return existing ?? (section.single ? [_readRow(section, {}, null)] : []);
+      return section.single ? [_readRow(section, {})] : [];
     }
     if (section.single) {
       if (raw is Map<String, Object?>) {
-        return [_readRow(section, raw, existing?.single)];
+        return [_readRow(section, raw)];
       }
     } else if (raw is List<Object?>) {
-      final byId = {for (final r in existing ?? const []) r[section.idKey]: r};
       final result = <BackupRow>[];
       for (final (i, item) in raw.indexed) {
         if (item is! Map<String, Object?>) {
@@ -327,7 +320,6 @@ class _Reader {
           _readRow(
             section,
             item,
-            byId[_idOf(section, item)],
             where: '${section.title}, item ${i + 1}${_nameOf(item)}',
           ),
         );
@@ -338,16 +330,6 @@ class _Reader {
     return const [];
   }
 
-  Object? _idOf(BackupSection section, BackupRow item) {
-    final raw = item[section.idKey];
-    if (section.idKey != 'mes') return raw;
-    try {
-      return _readMonth(raw);
-    } on _FieldError {
-      return null;
-    }
-  }
-
   String _nameOf(BackupRow item) {
     final name = item['apelido'] ?? item['nome'];
     return name is String ? ' ("$name")' : '';
@@ -355,13 +337,12 @@ class _Reader {
 
   BackupRow _readRow(
     BackupSection section,
-    BackupRow raw,
-    BackupRow? existing, {
+    BackupRow raw, {
     String? where,
   }) {
     final place = where ?? section.title;
-    final row = _readFields(section.fields, raw, existing, place, section);
-    if (section.hasVersions && existing == null) {
+    final row = _readFields(section.fields, raw, place, section);
+    if (section.hasVersions) {
       // Item novo sem início definido vale a partir do mês atual.
       final isNew = raw['id'] == null && raw['validoDesde'] == null;
       if (isNew || !raw.containsKey('validoDesde')) {
@@ -374,7 +355,6 @@ class _Reader {
   BackupRow _readFields(
     Iterable<BackupField> fields,
     BackupRow raw,
-    BackupRow? existing,
     String place,
     BackupSection section,
   ) {
@@ -388,10 +368,6 @@ class _Reader {
     }
     final row = <String, Object?>{};
     for (final f in fields) {
-      if (!raw.containsKey(f.key) && existing != null) {
-        row[f.key] = existing[f.key];
-        continue;
-      }
       try {
         final value = f.type == BackupFieldType.versions
             ? _readVersions(section, raw[f.key], place)
@@ -420,7 +396,6 @@ class _Reader {
           _readFields(
             section.versionFields,
             v,
-            null,
             '$place, versoesAnteriores',
             section,
           )
@@ -478,8 +453,8 @@ class _Reader {
         if (raw is String && DateTime.tryParse(raw) != null) return raw;
         throw const _FieldError('deve ser uma data ISO 8601');
       case BackupFieldType.choice:
-        if (f.choices.containsKey(raw)) return raw;
-        throw _FieldError('deve ser um destes: ${f.choices.keys.join(', ')}');
+        if (f.choices.contains(raw)) return raw;
+        throw _FieldError('deve ser um destes: ${f.choices.join(', ')}');
       case BackupFieldType.versions:
         throw StateError('lido em _readVersions');
     }
@@ -499,10 +474,7 @@ class _Reader {
   /// Dá um id ainda não usado a cada item novo.
   void _assignIds(Map<String, List<BackupRow>> rows) {
     var last = 0;
-    for (final row in [
-      ...rows.values.expand((r) => r),
-      ...currentRows.values.expand((r) => r),
-    ]) {
+    for (final row in rows.values.expand((r) => r)) {
       for (final id in [row['id'], row['origemId']]) {
         if (id is int && id > last) last = id;
       }
@@ -593,7 +565,6 @@ class _Reader {
       appVersion: '${decoded['versaoApp'] ?? backupAppVersion}',
       exportedAt: DateTime.tryParse('${decoded['exportadoEm']}'),
       settings: {
-        ...?current?.settings,
         settingFirstMonth: '${first.value}',
         settingInitialInvestment: '$initial',
       },
@@ -772,20 +743,19 @@ MonthKey? _month(Object? text) => text == null
 MonthKey? _monthFromInt(int? value) =>
     value == null ? null : MonthKey.fromInt(value);
 
-Iterable<String> _choices(String section, String field) => backupSections
+List<String> _choices(String section, String field) => backupSections
     .firstWhere((s) => s.key == section)
     .fields
     .firstWhere((f) => f.key == field)
-    .choices
-    .keys;
+    .choices;
 
 /// As opções do arquivo seguem a ordem do enum do domínio.
 String _choiceText(String section, String field, Enum value) =>
-    _choices(section, field).elementAt(value.index);
+    _choices(section, field)[value.index];
 
 T _choice<T extends Enum>(
   String section,
   String field,
   Object? text,
   List<T> values,
-) => values[_choices(section, field).toList().indexOf('$text')];
+) => values[_choices(section, field).indexOf('$text')];

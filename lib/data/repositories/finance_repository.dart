@@ -7,6 +7,7 @@ import '../../domain/rules/base_versioning.dart';
 import '../../domain/rules/entry_move.dart';
 import '../../domain/rules/month_closing.dart';
 import '../../domain/rules/month_generator.dart';
+import '../../domain/rules/report_names.dart';
 import '../db/app_database.dart';
 import 'mappers.dart';
 
@@ -14,6 +15,9 @@ import 'mappers.dart';
 ///
 /// Todo mês pode ser editado. Mês sem registro é projeção: a primeira
 /// edição grava o mês (gerado do mês base) e aplica a mudança.
+///
+/// Tudo aqui lê e edita só o relatório ativo. As leituras reativas consultam
+/// qual é o ativo no próprio SQL, então trocar de relatório atualiza as telas.
 class FinanceRepository {
   FinanceRepository(
     this._db, {
@@ -44,6 +48,63 @@ class FinanceRepository {
   MonthKey get today => _today();
   DateTime get now => _now();
 
+  // ------------------------------------------------------------- relatórios
+
+  /// Filtra pelas linhas do relatório ativo.
+  Expression<bool> _inActive(Expression<int> reportId) => reportId.equalsExp(
+    subqueryExpression<int>(
+      _db.selectOnly(_db.reports)
+        ..addColumns([_db.reports.id])
+        ..where(_db.reports.isActive),
+    ),
+  );
+
+  Future<Report> readActiveReport() async => reportFromRow(
+    await (_db.select(_db.reports)..where((t) => t.isActive)).getSingle(),
+  );
+
+  Future<Value<int>> _activeId() async => Value((await readActiveReport()).id);
+
+  SimpleSelectStatement<$ReportsTable, ReportRow> _reportsQuery() =>
+      _db.select(_db.reports)..orderBy([(t) => OrderingTerm.asc(t.id)]);
+
+  Stream<List<Report>> watchReports() =>
+      _reportsQuery().watch().map((rows) => rows.map(reportFromRow).toList());
+
+  Future<List<Report>> readReports() async =>
+      (await _reportsQuery().get()).map(reportFromRow).toList();
+
+  /// Torna o relatório ativo e grava os meses dele até hoje.
+  Future<void> selectReport(int id) => _db.transaction(() async {
+    final exists = (await readReports()).any((r) => r.id == id);
+    if (!exists) throw ArgumentError.value(id, 'id', 'Relatório inexistente');
+    await _db
+        .update(_db.reports)
+        .write(ReportsCompanion.custom(isActive: _db.reports.id.equals(id)));
+    await bootstrap();
+  });
+
+  Future<void> renameReport(int id, String name) => _db.transaction(() async {
+    final others = (await readReports()).where((r) => r.id != id);
+    final unique = uniqueReportName(name.trim(), others.map((r) => r.name));
+    await (_db.update(_db.reports)..where((t) => t.id.equals(id))).write(
+      ReportsCompanion(name: Value(unique)),
+    );
+  });
+
+  /// Exclui o relatório com todos os dados dele. Se era o ativo, o padrão
+  /// volta a ser o ativo.
+  Future<void> deleteReport(int id) => _db.transaction(() async {
+    if (id == defaultReportId) {
+      throw ArgumentError.value(id, 'id', 'O padrão não pode ser excluído');
+    }
+    if ((await readActiveReport()).id == id) {
+      await selectReport(defaultReportId);
+    }
+    // As outras tabelas são limpas em cascata.
+    await (_db.delete(_db.reports)..where((t) => t.id.equals(id))).go();
+  });
+
   // ---------------------------------------------------------------- leitura
 
   JoinedSelectStatement<HasResultSet, dynamic> _recurringQuery() =>
@@ -52,7 +113,9 @@ class FinanceRepository {
           _db.recurringVersions,
           _db.recurringVersions.itemId.equalsExp(_db.recurringItems.id),
         ),
-      ])..orderBy([
+      ])
+        ..where(_inActive(_db.recurringItems.reportId))
+        ..orderBy([
         OrderingTerm.asc(_db.recurringItems.sortOrder),
         OrderingTerm.asc(_db.recurringItems.id),
         OrderingTerm.asc(_db.recurringVersions.id),
@@ -81,7 +144,9 @@ class FinanceRepository {
           _db.annualVersions,
           _db.annualVersions.itemId.equalsExp(_db.annualItems.id),
         ),
-      ])..orderBy([
+      ])
+        ..where(_inActive(_db.annualItems.reportId))
+        ..orderBy([
         OrderingTerm.asc(_db.annualItems.monthOfYear),
         OrderingTerm.asc(_db.annualItems.id),
         OrderingTerm.asc(_db.annualVersions.id),
@@ -110,7 +175,9 @@ class FinanceRepository {
           _db.cardVersions,
           _db.cardVersions.cardId.equalsExp(_db.cards.id),
         ),
-      ])..orderBy([
+      ])
+        ..where(_inActive(_db.cards.reportId))
+        ..orderBy([
         OrderingTerm.asc(_db.cards.sortOrder),
         OrderingTerm.asc(_db.cards.id),
         OrderingTerm.asc(_db.cardVersions.id),
@@ -153,40 +220,52 @@ class FinanceRepository {
 
   Stream<List<MonthRecord>> watchMonths() =>
       (_db.select(_db.months)
+            ..where((t) => _inActive(t.reportId))
             ..orderBy([(t) => OrderingTerm(expression: t.monthKey)]))
           .watch()
           .map((rows) => rows.map(monthFromRow).toList());
 
   Stream<List<MonthEntry>> watchEntries(MonthKey month) =>
       (_db.select(_db.monthEntries)
-            ..where((t) => t.monthKey.equals(month.value))
+            ..where(
+              (t) => _inActive(t.reportId) & t.monthKey.equals(month.value),
+            )
             ..orderBy([(t) => OrderingTerm(expression: t.id)]))
           .watch()
           .map((rows) => rows.map(entryFromRow).toList());
 
   Stream<List<InvestmentMove>> watchMoves() =>
-      (_db.select(_db.investmentMoves)..orderBy([
-            (t) => OrderingTerm(expression: t.monthKey),
-            (t) => OrderingTerm(expression: t.day),
-          ]))
+      (_db.select(_db.investmentMoves)
+            ..where((t) => _inActive(t.reportId))
+            ..orderBy([
+              (t) => OrderingTerm(expression: t.monthKey),
+              (t) => OrderingTerm(expression: t.day),
+            ]))
           .watch()
           .map((rows) => rows.map(moveFromRow).toList());
 
+  SimpleSelectStatement<$SettingsEntriesTable, SettingsEntryRow>
+  _settingsQuery() =>
+      _db.select(_db.settingsEntries)..where((t) => _inActive(t.reportId));
+
   Stream<AppSettings> watchSettings() =>
-      _db.select(_db.settingsEntries).watch().map(_settingsFromRows);
+      _settingsQuery().watch().map(_settingsFromRows);
 
   Future<AppSettings> readSettings() async =>
-      _settingsFromRows(await _db.select(_db.settingsEntries).get());
+      _settingsFromRows(await _settingsQuery().get());
 
   Future<List<MonthEntry>> readEntries(MonthKey month) async =>
       (await (_db.select(
             _db.monthEntries,
-          )..where((t) => t.monthKey.equals(month.value))).get())
+          )..where(
+            (t) => _inActive(t.reportId) & t.monthKey.equals(month.value),
+          )).get())
           .map(entryFromRow)
           .toList();
 
   Future<List<MonthRecord>> readMonths() async =>
       (await (_db.select(_db.months)
+                ..where((t) => _inActive(t.reportId))
                 ..orderBy([(t) => OrderingTerm(expression: t.monthKey)]))
               .get())
           .map(monthFromRow)
@@ -209,7 +288,7 @@ class FinanceRepository {
   /// Primeira abertura: grava o primeiro mês. Depois, garante gravados os
   /// meses do primeiro até o atual (os que ficaram sem uso entram previstos).
   Future<void> bootstrap() async {
-    final rows = await _db.select(_db.settingsEntries).get();
+    final rows = await _settingsQuery().get();
     final map = {for (final r in rows) r.key: r.value};
     if (!map.containsKey(_kFirstMonth)) {
       await _putSetting(_kFirstMonth, '${today.value}');
@@ -219,9 +298,9 @@ class FinanceRepository {
     }
     if (!map.containsKey(_kOnboardingCompleted)) {
       final hasBaseData =
-          (await _db.select(_db.recurringItems).get()).isNotEmpty ||
-          (await _db.select(_db.cards).get()).isNotEmpty ||
-          (await _db.select(_db.annualItems).get()).isNotEmpty ||
+          (await readRecurring()).isNotEmpty ||
+          (await readCards()).isNotEmpty ||
+          (await readAnnual()).isNotEmpty ||
           (int.tryParse(map[_kInitialInvestment] ?? '') ?? 0) != 0;
       if (hasBaseData) {
         await _putSetting(_kOnboardingCompleted, 'true');
@@ -248,6 +327,7 @@ class FinanceRepository {
           .into(_db.cards)
           .insert(
             CardsCompanion(
+              reportId: await _activeId(),
               nickname: Value(c.nickname),
               lastDigits: Value(c.lastDigits),
               goalCents: Value(c.goalCents),
@@ -281,6 +361,7 @@ class FinanceRepository {
           .into(_db.recurringItems)
           .insert(
             RecurringItemsCompanion(
+              reportId: await _activeId(),
               kind: Value(item.kind),
               name: Value(item.name),
               amountCents: Value(item.amountCents),
@@ -317,21 +398,24 @@ class FinanceRepository {
   Future<void> ensureMonth(MonthKey month) => _db.transaction(() async {
     final exists = await (_db.select(
       _db.months,
-    )..where((t) => t.monthKey.equals(month.value))).getSingleOrNull();
+    )..where(
+      (t) => _inActive(t.reportId) & t.monthKey.equals(month.value),
+    )).getSingleOrNull();
     if (exists != null) return;
     final stamp = now;
     await _db
         .into(_db.months)
         .insert(
           MonthsCompanion.insert(
-            monthKey: Value(month.value),
+            reportId: (await _activeId()).value,
+            monthKey: month.value,
             generatedAt: stamp,
           ),
         );
     final movedOut = await _movedOutOriginKeys(month);
     for (final e in await generateProjection(month)) {
       if (e.originKey != null && movedOut.contains(e.originKey)) continue;
-      await _db.into(_db.monthEntries).insert(entryToCompanion(e, stamp));
+      await _insertEntry(e, stamp);
     }
   });
 
@@ -355,7 +439,9 @@ class FinanceRepository {
     for (final m in toReopen) {
       await (_db.update(
         _db.months,
-      )..where((t) => t.monthKey.equals(m.value))).write(
+      )..where(
+        (t) => _inActive(t.reportId) & t.monthKey.equals(m.value),
+      )).write(
         const MonthsCompanion(
           closedAt: Value(null),
           investmentDeltaCents: Value(null),
@@ -373,7 +459,9 @@ class FinanceRepository {
     await ensureMonth(month);
     await (_db.update(
       _db.months,
-    )..where((t) => t.monthKey.equals(month.value))).write(
+    )..where(
+      (t) => _inActive(t.reportId) & t.monthKey.equals(month.value),
+    )).write(
       MonthsCompanion(
         closedAt: Value(now),
         investmentDeltaCents: Value(deltaCents),
@@ -397,9 +485,7 @@ class FinanceRepository {
         if (id == null) {
           final row = await _findPersistedRow(entry);
           if (row == null) {
-            await _db
-                .into(_db.monthEntries)
-                .insert(entryToCompanion(entry, now));
+            await _insertEntry(entry, now);
             return _reopenFor(entry.monthKey);
           }
           id = row.id;
@@ -443,9 +529,16 @@ class FinanceRepository {
     return toReopen;
   });
 
+  Future<void> _insertEntry(MonthEntry entry, DateTime stamp) async => _db
+      .into(_db.monthEntries)
+      .insert(
+        entryToCompanion(entry, stamp).copyWith(reportId: await _activeId()),
+      );
+
   Future<MonthEntryRow?> _findPersistedRow(MonthEntry entry) =>
       (_db.select(_db.monthEntries)..where(
             (t) =>
+                _inActive(t.reportId) &
                 t.monthKey.equals(entry.monthKey.value) &
                 t.source.equalsValue(entry.source) &
                 t.sourceId.equalsNullable(entry.sourceId) &
@@ -457,9 +550,7 @@ class FinanceRepository {
   Future<List<MonthKey>> addEntry(MonthEntry entry) =>
       _db.transaction(() async {
         await ensureMonth(entry.monthKey);
-        await _db
-            .into(_db.monthEntries)
-            .insert(entryToCompanion(entry, now));
+        await _insertEntry(entry, now);
         return _reopenFor(entry.monthKey);
       });
 
@@ -485,6 +576,7 @@ class FinanceRepository {
         .into(_db.investmentMoves)
         .insert(
           InvestmentMovesCompanion.insert(
+            reportId: (await _activeId()).value,
             monthKey: month.value,
             day: month.clampDay(day),
             amountCents: amountCents,
@@ -524,10 +616,14 @@ class FinanceRepository {
   Future<void> recordLastBackupAt(DateTime at) =>
       _putSetting(_kLastBackupAt, at.toIso8601String());
 
-  Future<void> _putSetting(String key, String value) => _db
+  Future<void> _putSetting(String key, String value) async => _db
       .into(_db.settingsEntries)
       .insertOnConflictUpdate(
-        SettingsEntriesCompanion.insert(key: key, value: value),
+        SettingsEntriesCompanion.insert(
+          reportId: (await _activeId()).value,
+          key: key,
+          value: value,
+        ),
       );
 
   // ------------------------------------------------------------ mês base (D6)
@@ -542,6 +638,7 @@ class FinanceRepository {
               .into(_db.recurringItems)
               .insert(
                 RecurringItemsCompanion(
+                  reportId: await _activeId(),
                   kind: Value(item.kind),
                   name: Value(item.name),
                   amountCents: Value(item.amountCents),
@@ -603,6 +700,7 @@ class FinanceRepository {
               .into(_db.annualItems)
               .insert(
                 AnnualItemsCompanion(
+                  reportId: await _activeId(),
                   kind: Value(item.kind),
                   name: Value(item.name),
                   monthOfYear: Value(item.monthOfYear),
@@ -668,6 +766,7 @@ class FinanceRepository {
               .into(_db.cards)
               .insert(
                 CardsCompanion(
+                  reportId: await _activeId(),
                   nickname: Value(card.nickname),
                   lastDigits: Value(card.lastDigits),
                   goalCents: Value(card.goalCents),
@@ -933,6 +1032,7 @@ class FinanceRepository {
     final rows =
         await (_db.select(_db.monthEntries)..where(
               (t) =>
+                  _inActive(t.reportId) &
                   t.referenceMonthKey.equals(month.value) &
                   t.monthKey.equals(month.value).not(),
             ))
@@ -957,7 +1057,7 @@ class FinanceRepository {
       if (plan.isEmpty) continue;
       final stamp = now;
       for (final e in plan.toInsert) {
-        await _db.into(_db.monthEntries).insert(entryToCompanion(e, stamp));
+        await _insertEntry(e, stamp);
       }
       for (final e in plan.toUpdate) {
         await (_db.update(
@@ -974,217 +1074,189 @@ class FinanceRepository {
 
   // ------------------------------------------------------------ backup (D8)
 
-  /// Lê todo o banco numa transação para gerar o backup JSON completo.
+  /// Lê o relatório ativo inteiro numa transação para gerar o arquivo.
   Future<BackupData> exportBackupData() => _db.transaction(() async {
-    final settingsRows = await _db.select(_db.settingsEntries).get();
-    final recurring = await readRecurring();
-    final annual = await readAnnual();
-    final cards = await readCards();
-    final months = await readMonths();
+    final settingsRows = await _settingsQuery().get();
     final entries =
-        (await (_db.select(_db.monthEntries)
-                  ..orderBy([(t) => OrderingTerm.asc(t.id)]))
-                .get())
-            .map(entryFromRow)
-            .toList();
+        await (_db.select(_db.monthEntries)
+              ..where((t) => _inActive(t.reportId))
+              ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+            .get();
     final moves =
-        (await (_db.select(_db.investmentMoves)
-                  ..orderBy([(t) => OrderingTerm.asc(t.id)]))
-                .get())
-            .map(moveFromRow)
-            .toList();
+        await (_db.select(_db.investmentMoves)
+              ..where((t) => _inActive(t.reportId))
+              ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+            .get();
     return BackupData(
+      reportName: (await readActiveReport()).name,
       appVersion: backupAppVersion,
       exportedAt: now,
       settings: {for (final r in settingsRows) r.key: r.value},
-      recurringItems: recurring,
-      annualItems: annual,
-      cards: cards,
-      months: months,
-      entries: entries,
-      investmentMoves: moves,
+      recurringItems: await readRecurring(),
+      annualItems: await readAnnual(),
+      cards: await readCards(),
+      months: await readMonths(),
+      entries: entries.map(entryFromRow).toList(),
+      investmentMoves: moves.map(moveFromRow).toList(),
     );
   });
 
-  /// Substitui todo o banco pelo conteúdo validado de `data` numa transação.
-  Future<void> restoreBackupData(BackupData data) => _db.transaction(() async {
-    // Apaga na ordem segura para chaves estrangeiras.
-    await _db.delete(_db.monthEntries).go();
-    await _db.delete(_db.months).go();
-    await _db.delete(_db.investmentMoves).go();
-    await _db.delete(_db.recurringVersions).go();
-    await _db.delete(_db.annualVersions).go();
-    await _db.delete(_db.cardVersions).go();
-    await _db.delete(_db.recurringItems).go();
-    await _db.delete(_db.annualItems).go();
-    await _db.delete(_db.cards).go();
-    await _db.delete(_db.settingsEntries).go();
+  /// Cria um relatório novo com o conteúdo de `data`, sem tocar nos outros e
+  /// sem torná-lo ativo. Os itens ganham ids novos. Devolve o id do relatório.
+  Future<int> createReport(String name, BackupData data) =>
+      _db.transaction(() async {
+        final reportId = await _db
+            .into(_db.reports)
+            .insert(
+              ReportsCompanion.insert(
+                name: uniqueReportName(
+                  name,
+                  (await readReports()).map((r) => r.name),
+                ),
+              ),
+            );
+        final settings = {
+          _kFirstMonth: '${today.value}',
+          ...data.settings,
+          _kInstalledAt: now.toIso8601String(),
+          _kOnboardingCompleted: 'true',
+        };
+        for (final MapEntry(:key, :value) in settings.entries) {
+          await _db
+              .into(_db.settingsEntries)
+              .insert(
+                SettingsEntriesCompanion.insert(
+                  reportId: reportId,
+                  key: key,
+                  value: value,
+                ),
+              );
+        }
 
-    final restoredSettings = Map<String, String>.from(data.settings);
-    restoredSettings.putIfAbsent(_kFirstMonth, () => '${today.value}');
-    restoredSettings.putIfAbsent(_kInstalledAt, () => now.toIso8601String());
-    restoredSettings[_kOnboardingCompleted] = 'true';
-    for (final entry in restoredSettings.entries) {
-      await _putSetting(entry.key, entry.value);
-    }
+        final ids = await _insertBase(reportId, data);
+        final stamp = now;
+        for (final m in data.months) {
+          await _db
+              .into(_db.months)
+              .insert(
+                MonthsCompanion.insert(
+                  reportId: reportId,
+                  monthKey: m.monthKey.value,
+                  generatedAt: m.generatedAt ?? stamp,
+                  closedAt: Value(m.closedAt),
+                  investmentDeltaCents: Value(m.investmentDeltaCents),
+                  closingBalanceCents: Value(m.closingBalanceCents),
+                ),
+              );
+        }
+        for (final e in data.entries) {
+          await _db
+              .into(_db.monthEntries)
+              .insert(
+                entryToCompanion(e, stamp).copyWith(
+                  reportId: Value(reportId),
+                  sourceId: Value(ids[(e.source, e.sourceId)]),
+                  paidWithCardId: Value(
+                    ids[(EntrySource.card, e.paidWithCardId)],
+                  ),
+                ),
+              );
+        }
+        for (final mv in data.investmentMoves) {
+          await _db
+              .into(_db.investmentMoves)
+              .insert(
+                InvestmentMovesCompanion.insert(
+                  reportId: reportId,
+                  monthKey: mv.monthKey.value,
+                  day: mv.day,
+                  amountCents: mv.amountCents,
+                  note: Value(mv.note),
+                ),
+              );
+        }
+        return reportId;
+      });
+
+  /// Grava cartões, itens fixos e anuais. Devolve id do arquivo → id no banco.
+  Future<Map<(EntrySource, int?), int>> _insertBase(
+    int reportId,
+    BackupData data,
+  ) async {
+    final ids = <(EntrySource, int?), int>{};
 
     for (final c in data.cards) {
-      await _db
+      final id = await _db
           .into(_db.cards)
           .insert(
-            CardsCompanion(
-              id: Value(c.id),
-              nickname: Value(c.nickname),
-              lastDigits: Value(c.lastDigits),
-              goalCents: Value(c.goalCents),
-              paymentDay: Value(c.paymentDay),
-              validFrom: Value(c.validFrom?.value),
-              validTo: Value(c.validTo?.value),
+            CardsCompanion.insert(
+              reportId: reportId,
+              nickname: c.nickname,
+              goalCents: c.goalCents,
+              paymentDay: c.paymentDay,
               sortOrder: Value(c.sortOrder),
             ),
           );
-      for (final v in c.effectiveVersions) {
-        await _db
-            .into(_db.cardVersions)
-            .insert(
-              CardVersionsCompanion(
-                cardId: Value(c.id),
-                nickname: Value(v.nickname),
-                lastDigits: Value(v.lastDigits),
-                goalCents: Value(v.goalCents),
-                paymentDay: Value(v.paymentDay),
-                validFrom: Value(v.validFrom?.value),
-                validTo: Value(v.validTo?.value),
-              ),
-            );
-      }
+      ids[(EntrySource.card, c.id)] = id;
+      await _writeCardVersions(id, c.sortOrder, c.effectiveVersions);
+    }
+    // Fatura de um cartão que já saiu da lista: reserva um id só para ela,
+    // para as despesas pagas nesse cartão continuarem ligadas à fatura.
+    for (final e in data.entries) {
+      final key = (EntrySource.card, e.sourceId);
+      if (e.source != EntrySource.card || ids.containsKey(key)) continue;
+      ids[key] = await _db
+          .into(_db.cards)
+          .insert(
+            CardsCompanion.insert(
+              reportId: reportId,
+              nickname: e.name,
+              goalCents: 0,
+              paymentDay: 1,
+            ),
+          );
+      await (_db.delete(_db.cards)..where((t) => t.id.equals(ids[key]!))).go();
     }
 
+    int? card(int? id) => ids[(EntrySource.card, id)];
+
     for (final r in data.recurringItems) {
-      await _db
+      final id = await _db
           .into(_db.recurringItems)
           .insert(
-            RecurringItemsCompanion(
-              id: Value(r.id),
-              kind: Value(r.kind),
-              name: Value(r.name),
-              amountCents: Value(r.amountCents),
-              day: Value(r.day),
-              paidWithCardId: Value(r.paidWithCardId),
-              isInvestmentMove: Value(r.isInvestmentMove),
-              validFrom: Value(r.validFrom?.value),
-              validTo: Value(r.validTo?.value),
+            RecurringItemsCompanion.insert(
+              reportId: reportId,
+              kind: r.kind,
+              name: r.name,
+              amountCents: r.amountCents,
               sortOrder: Value(r.sortOrder),
             ),
           );
-      for (final v in r.effectiveVersions) {
-        await _db
-            .into(_db.recurringVersions)
-            .insert(
-              RecurringVersionsCompanion(
-                itemId: Value(r.id),
-                name: Value(v.name),
-                amountCents: Value(v.amountCents),
-                day: Value(v.day),
-                paidWithCardId: Value(v.paidWithCardId),
-                isInvestmentMove: Value(v.isInvestmentMove),
-                validFrom: Value(v.validFrom?.value),
-                validTo: Value(v.validTo?.value),
-              ),
-            );
-      }
+      ids[(EntrySource.recurring, r.id)] = id;
+      await _writeRecurringVersions(id, r.kind, r.sortOrder, [
+        for (final v in r.effectiveVersions)
+          v.copyWith(paidWithCardId: () => card(v.paidWithCardId)),
+      ]);
     }
 
     for (final a in data.annualItems) {
-      await _db
+      final id = await _db
           .into(_db.annualItems)
           .insert(
-            AnnualItemsCompanion(
-              id: Value(a.id),
-              kind: Value(a.kind),
-              name: Value(a.name),
-              monthOfYear: Value(a.monthOfYear),
-              day: Value(a.day),
-              amountCents: Value(a.amountCents),
-              paidWithCardId: Value(a.paidWithCardId),
-              isInvestmentMove: Value(a.isInvestmentMove),
-              validFrom: Value(a.validFrom?.value),
-              validTo: Value(a.validTo?.value),
+            AnnualItemsCompanion.insert(
+              reportId: reportId,
+              kind: a.kind,
+              name: a.name,
+              monthOfYear: a.monthOfYear,
+              amountCents: a.amountCents,
             ),
           );
-      for (final v in a.effectiveVersions) {
-        await _db
-            .into(_db.annualVersions)
-            .insert(
-              AnnualVersionsCompanion(
-                itemId: Value(a.id),
-                kind: Value(v.kind),
-                name: Value(v.name),
-                monthOfYear: Value(v.monthOfYear),
-                day: Value(v.day),
-                amountCents: Value(v.amountCents),
-                paidWithCardId: Value(v.paidWithCardId),
-                isInvestmentMove: Value(v.isInvestmentMove),
-                validFrom: Value(v.validFrom?.value),
-                validTo: Value(v.validTo?.value),
-              ),
-            );
-      }
+      ids[(EntrySource.annual, a.id)] = id;
+      await _writeAnnualVersions(id, [
+        for (final v in a.effectiveVersions)
+          v.copyWith(paidWithCardId: () => card(v.paidWithCardId)),
+      ]);
     }
-
-    final stamp = now;
-    for (final m in data.months) {
-      await _db
-          .into(_db.months)
-          .insert(
-            MonthsCompanion(
-              monthKey: Value(m.monthKey.value),
-              generatedAt: Value(m.generatedAt ?? stamp),
-              closedAt: Value(m.closedAt),
-              investmentDeltaCents: Value(m.investmentDeltaCents),
-              closingBalanceCents: Value(m.closingBalanceCents),
-            ),
-          );
-    }
-
-    for (final e in data.entries) {
-      await _db
-          .into(_db.monthEntries)
-          .insert(
-            MonthEntriesCompanion(
-              id: e.id != null ? Value(e.id!) : const Value.absent(),
-              monthKey: Value(e.monthKey.value),
-              referenceMonthKey: Value(e.effectiveReferenceMonth.value),
-              kind: Value(e.kind),
-              source: Value(e.source),
-              sourceId: Value(e.sourceId),
-              name: Value(e.name),
-              baseCents: Value(e.baseCents),
-              plannedCents: Value(e.plannedCents),
-              actualCents: Value(e.actualCents),
-              goalCents: Value(e.goalCents),
-              paidWithCardId: Value(e.paidWithCardId),
-              isInvestmentMove: Value(e.isInvestmentMove),
-              status: Value(e.status),
-              day: Value(e.day),
-              note: Value(e.note),
-              updatedAt: Value(stamp),
-            ),
-          );
-    }
-
-    for (final mv in data.investmentMoves) {
-      await _db
-          .into(_db.investmentMoves)
-          .insert(
-            InvestmentMovesCompanion(
-              id: Value(mv.id),
-              monthKey: Value(mv.monthKey.value),
-              day: Value(mv.day),
-              amountCents: Value(mv.amountCents),
-              note: Value(mv.note),
-            ),
-          );
-    }
-  });
+    return ids;
+  }
 }

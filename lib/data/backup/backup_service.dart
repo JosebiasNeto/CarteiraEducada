@@ -1,5 +1,6 @@
 import '../../domain/rules/backup_codec.dart';
 import '../../domain/rules/backup_import.dart';
+import '../../domain/rules/report_names.dart';
 import '../repositories/finance_repository.dart';
 import 'backup_io.dart';
 
@@ -22,13 +23,13 @@ class BackupService {
   final FinanceRepository _repository;
   final BackupIO _io;
 
-  /// Exporta o banco completo em JSON pela folha de compartilhamento e
+  /// Exporta o relatório ativo em JSON pela folha de compartilhamento e
   /// atualiza a data do último backup se o usuário não cancelou.
   Future<bool> exportAndShare() async {
     final data = await _repository.exportBackupData();
     final jsonText = encodeBackupJson(data);
     final exportedAt = data.exportedAt ?? _repository.now;
-    final fileName = backupFileName(exportedAt);
+    final fileName = reportFileName(data.reportName!);
     final shared = await _io.shareBackupFile(
       fileName: fileName,
       jsonContent: jsonText,
@@ -39,46 +40,31 @@ class BackupService {
     return shared;
   }
 
-  /// Abre o seletor de arquivos, valida o conteúdo e calcula a prévia, sem
-  /// gravar nada. Devolve `null` se o usuário cancelou a seleção e lança
+  /// Abre o seletor de arquivos, valida o conteúdo e monta o relatório novo,
+  /// sem gravar nada. Devolve `null` se o usuário cancelou a seleção e lança
   /// [InvalidBackupException] se o arquivo não puder ser importado.
-  Future<BackupImport?> pickAndPreview() async {
-    final raw = await _io.pickBackupFileContent();
-    if (raw == null) return null;
-    final current = await _repository.exportBackupData();
+  Future<ReportImport?> pickAndPreview() async {
+    final file = await _io.pickBackupFile();
+    if (file == null) return null;
     final today = _repository.today;
-    return switch (parseAndValidateBackup(
-      raw,
-      current: current,
-      today: today,
-    )) {
-      BackupParseFailure(:final message) => throw InvalidBackupException(
-        message,
-      ),
-      BackupParseSuccess(:final data, :final warnings) => planImport(
-        current: current,
-        incoming: data,
-        today: today,
-        warnings: warnings,
-      ),
-    };
+    switch (parseAndValidateBackup(file.content, today: today)) {
+      case BackupParseFailure(:final message):
+        throw InvalidBackupException(message);
+      case BackupParseSuccess(:final data, :final warnings):
+        final reports = await _repository.readReports();
+        return planReport(
+          name: uniqueReportName(
+            reportNameFromFile(file.name),
+            reports.map((r) => r.name),
+          ),
+          incoming: data,
+          today: today,
+          warnings: warnings,
+        );
+    }
   }
 
-  /// Faz uma cópia automática de segurança do estado atual e substitui o
-  /// banco pelo backup validado numa transação.
-  Future<void> restoreConfirmed(BackupData data) async {
-    final current = await _repository.exportBackupData();
-    final currentJson = encodeBackupJson(current);
-    final ts = _repository.now.millisecondsSinceEpoch;
-    try {
-      await _io.saveAutoSafetyBackup(
-        fileName: 'auto-antes-restaurar-$ts.json',
-        jsonContent: currentJson,
-      );
-    } catch (_) {
-      // Se o ambiente não permitir gravar no disco (ex.: teste), segue com
-      // a restauração já confirmada pelo usuário.
-    }
-    await _repository.restoreBackupData(data);
-  }
+  /// Cria o relatório novo. Devolve o id dele.
+  Future<int> createReport(ReportImport plan) =>
+      _repository.createReport(plan.name, plan.data);
 }

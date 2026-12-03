@@ -18,7 +18,7 @@ App de organização financeira mensal, baseado na planilha **Carteira Educada**
 2. **Receitas:** receitas do mês, inclusive saques do investimento e itens não previstos.
 3. **Despesas:** faturas, contas, depósitos no investimento e itens não previstos.
 4. **Investimentos:** o saldo único **"Investimento"**, previsão do mês, extrato e botão **"Adicionar rendimento"**.
-5. **Configurações:** mês base, cartões, itens anuais, **valor investido inicial** e backup.
+5. **Configurações:** mês base, cartões, itens anuais, **valor investido inicial**, **relatórios** e backup.
 
 ### Regras de negócio definidas pelo Neto
 
@@ -32,6 +32,7 @@ App de organização financeira mensal, baseado na planilha **Carteira Educada**
 - **Fatura abaixo da meta vale o valor real**; a diferença vira sobra para investir.
 - **Todo mês pode ser editado**, inclusive passados, futuros e fechados. A pessoa pode programar receitas e despesas futuras; um mês futuro editado passa a ser gravado. Editar um mês fechado o reabre (e os fechados depois dele).
 - **O app é o mais livre possível.** Só existem **travas lógicas** (ex.: o mês não fecha se o saldo não bate, e o app sugere o ajuste; mês futuro não fecha; o mês anterior precisa estar fechado). Pendências são aviso, não trava. Não crie regras como "reabrir só o último mês" ou "mês futuro só leitura".
+- **Relatórios:** cada um é uma estrutura completa e isolada do app, e as abas mostram o ativo. Importar **sempre cria um relatório novo**; relatórios nunca se mesclam. O padrão não pode ser excluído.
 - App **pago direto** (~R$ 19,90) na Play Store e na App Store, **sem teste grátis e sem compras no app**.
 
 ### Regras vindas da planilha

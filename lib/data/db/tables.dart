@@ -4,10 +4,23 @@ import '../../domain/models/models.dart';
 
 // Dinheiro sempre em centavos (int). Mês como int `yyyymm`.
 
+/// Relatórios: cada um é uma estrutura completa e isolada do app. Todas as
+/// outras tabelas pertencem a um relatório (as de versões, pelo item).
+@DataClassName('ReportRow')
+class Reports extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+
+  /// Só um relatório fica ativo por vez.
+  BoolColumn get isActive => boolean().withDefault(const Constant(false))();
+}
+
 /// Receitas e despesas recorrentes do mês base.
 @DataClassName('RecurringItemRow')
 class RecurringItems extends Table {
   IntColumn get id => integer().autoIncrement()();
+  IntColumn get reportId =>
+      integer().references(Reports, #id, onDelete: KeyAction.cascade)();
   TextColumn get kind => textEnum<FlowKind>()();
   TextColumn get name => text()();
   IntColumn get amountCents => integer()();
@@ -43,6 +56,8 @@ class RecurringVersions extends Table {
 @DataClassName('AnnualItemRow')
 class AnnualItems extends Table {
   IntColumn get id => integer().autoIncrement()();
+  IntColumn get reportId =>
+      integer().references(Reports, #id, onDelete: KeyAction.cascade)();
   TextColumn get kind => textEnum<FlowKind>()();
   TextColumn get name => text()();
   IntColumn get monthOfYear => integer()();
@@ -80,6 +95,8 @@ class AnnualVersions extends Table {
 @DataClassName('CardRow')
 class Cards extends Table {
   IntColumn get id => integer().autoIncrement()();
+  IntColumn get reportId =>
+      integer().references(Reports, #id, onDelete: KeyAction.cascade)();
   TextColumn get nickname => text()();
   TextColumn get lastDigits => text().withLength(max: 4).nullable()();
   IntColumn get goalCents => integer()();
@@ -106,6 +123,8 @@ class CardVersions extends Table {
 /// Meses gravados. Mês sem linha aqui é projeção (calculado na hora).
 @DataClassName('MonthRow')
 class Months extends Table {
+  IntColumn get reportId =>
+      integer().references(Reports, #id, onDelete: KeyAction.cascade)();
   IntColumn get monthKey => integer()();
   DateTimeColumn get generatedAt => dateTime()();
   DateTimeColumn get closedAt => dateTime().nullable()();
@@ -113,7 +132,7 @@ class Months extends Table {
   IntColumn get closingBalanceCents => integer().nullable()();
 
   @override
-  Set<Column<Object>> get primaryKey => {monthKey};
+  Set<Column<Object>> get primaryKey => {reportId, monthKey};
 }
 
 /// Lançamentos de cada mês gravado.
@@ -121,6 +140,7 @@ class Months extends Table {
 /// O índice único usa `(source, sourceId, referenceMonthKey)` para impedir
 /// duplicação ao gerar o mês duas vezes e, ao mesmo tempo, permitir que um
 /// pagamento movido de outro mês coexista com o pagamento do mês de destino.
+/// Os ids de origem são únicos no banco todo, então relatórios não colidem.
 @TableIndex(
   name: 'month_entries_origin',
   columns: {#source, #sourceId, #referenceMonthKey},
@@ -130,7 +150,9 @@ class Months extends Table {
 @DataClassName('MonthEntryRow')
 class MonthEntries extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get monthKey => integer().references(Months, #monthKey)();
+  IntColumn get reportId =>
+      integer().references(Reports, #id, onDelete: KeyAction.cascade)();
+  IntColumn get monthKey => integer()();
 
   /// Mês de origem do item (igual a `monthKey` quando não foi movido).
   IntColumn get referenceMonthKey => integer()();
@@ -151,24 +173,34 @@ class MonthEntries extends Table {
   IntColumn get day => integer().nullable()();
   TextColumn get note => text().nullable()();
   DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (report_id, month_key) '
+        'REFERENCES months (report_id, month_key)',
+  ];
 }
 
 /// Movimentos diretos no investimento (no MVP, só rendimentos).
 @DataClassName('InvestmentMoveRow')
 class InvestmentMoves extends Table {
   IntColumn get id => integer().autoIncrement()();
+  IntColumn get reportId =>
+      integer().references(Reports, #id, onDelete: KeyAction.cascade)();
   IntColumn get monthKey => integer()();
   IntColumn get day => integer()();
   IntColumn get amountCents => integer()();
   TextColumn get note => text().nullable()();
 }
 
-/// Configurações em chave/valor.
+/// Configurações de cada relatório em chave/valor.
 @DataClassName('SettingsEntryRow')
 class SettingsEntries extends Table {
+  IntColumn get reportId =>
+      integer().references(Reports, #id, onDelete: KeyAction.cascade)();
   TextColumn get key => text()();
   TextColumn get value => text()();
 
   @override
-  Set<Column<Object>> get primaryKey => {key};
+  Set<Column<Object>> get primaryKey => {reportId, key};
 }

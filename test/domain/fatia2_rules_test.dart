@@ -552,9 +552,6 @@ void main() {
       expect(out.entries.single.referenceMonthKey, dec);
       expect(out.investmentMoves.single.note, 'CDB');
       expect(out.months.first.closingBalanceCents, 1300000);
-      expect(parsed.summary.description, contains('1 cartão'));
-      expect(parsed.summary.description, contains('2 meses'));
-      expect(parsed.summary.description, contains('1 rendimento'));
     });
 
     test('rejeita JSON malformado, outro app, versão futura e mês ausente', () {
@@ -584,11 +581,7 @@ void main() {
       );
     });
 
-    test('nome do arquivo e lembrete de 30 dias', () {
-      expect(
-        backupFileName(DateTime(2026, 12, 5)),
-        'carteira-educada-2026-12-05.json',
-      );
+    test('lembrete de 30 dias', () {
       expect(
         isBackupReminderDue(
           lastBackupAt: DateTime(2026, 11, 15),

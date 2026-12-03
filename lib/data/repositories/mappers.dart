@@ -6,6 +6,9 @@ import '../db/app_database.dart';
 
 MonthKey? _mk(int? v) => v == null ? null : MonthKey.fromInt(v);
 
+Report reportFromRow(ReportRow r) =>
+    Report(id: r.id, name: r.name, isActive: r.isActive);
+
 RecurringVersion recurringVersionFromRow(RecurringVersionRow r) =>
     RecurringVersion(
       id: r.id,

@@ -8,6 +8,7 @@ part 'app_database.g.dart';
 
 @DriftDatabase(
   tables: [
+    Reports,
     RecurringItems,
     RecurringVersions,
     AnnualItems,
@@ -25,11 +26,14 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'carteira_educada'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) => m.createAll(),
+    onCreate: (m) async {
+      await m.createAll();
+      await _insertDefaultReport();
+    },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         await m.createTable(recurringVersions);
@@ -46,9 +50,58 @@ class AppDatabase extends _$AppDatabase {
         await m.createIndex(monthEntriesOrigin);
         await m.createIndex(monthEntriesMonth);
       }
+      if (from < 3) await _addReports(m);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+
+  Future<void> _insertDefaultReport() => into(reports).insert(
+    ReportsCompanion.insert(
+      id: const Value(defaultReportId),
+      name: defaultReportName,
+      isActive: const Value(true),
+    ),
+  );
+
+  /// v3: tudo o que existe passa a ser do "Relatório padrão".
+  Future<void> _addReports(Migrator m) async {
+    // Sem isto, recriar `months` esbarraria nos lançamentos. Só funciona fora
+    // da transação; o `beforeOpen` liga de novo.
+    await customStatement('PRAGMA foreign_keys = OFF');
+    await transaction(() async {
+      await m.createTable(reports);
+      await _insertDefaultReport();
+      for (final table in const [
+        'recurring_items',
+        'annual_items',
+        'cards',
+        'investment_moves',
+      ]) {
+        await customStatement(
+          'ALTER TABLE $table ADD COLUMN report_id INTEGER '
+          'NOT NULL DEFAULT $defaultReportId '
+          'REFERENCES reports (id) ON DELETE CASCADE',
+        );
+      }
+      // A chave destas três muda, então elas são recriadas com os dados.
+      const owner = Constant(defaultReportId);
+      await m.alterTable(
+        TableMigration(months, columnTransformer: {months.reportId: owner}),
+      );
+      await m.alterTable(
+        TableMigration(
+          monthEntries,
+          columnTransformer: {monthEntries.reportId: owner},
+        ),
+      );
+      await m.alterTable(
+        TableMigration(
+          settingsEntries,
+          columnTransformer: {settingsEntries.reportId: owner},
+        ),
+      );
+    });
+  }
 }

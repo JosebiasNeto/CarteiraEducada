@@ -686,7 +686,24 @@ class InvestmentMove {
   final String? note;
 }
 
-/// Configurações do app.
+/// O relatório que já vem no app. Pode ser renomeado, mas não excluído.
+const defaultReportId = 1;
+const defaultReportName = 'Relatório padrão';
+
+/// Uma estrutura completa e isolada do app (mês base, meses, investimento...).
+class Report {
+  const Report({required this.id, required this.name, this.isActive = false});
+
+  final int id;
+  final String name;
+
+  /// O relatório que as abas mostram e editam.
+  final bool isActive;
+
+  bool get isDefault => id == defaultReportId;
+}
+
+/// Configurações de um relatório.
 class AppSettings {
   const AppSettings({
     required this.firstMonth,

@@ -3,6 +3,256 @@
 part of 'app_database.dart';
 
 // ignore_for_file: type=lint
+class $ReportsTable extends Reports with TableInfo<$ReportsTable, ReportRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReportsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isActiveMeta = const VerificationMeta(
+    'isActive',
+  );
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+    'is_active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, isActive];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reports';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReportRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(
+        _isActiveMeta,
+        isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ReportRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReportRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      isActive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_active'],
+      )!,
+    );
+  }
+
+  @override
+  $ReportsTable createAlias(String alias) {
+    return $ReportsTable(attachedDatabase, alias);
+  }
+}
+
+class ReportRow extends DataClass implements Insertable<ReportRow> {
+  final int id;
+  final String name;
+
+  /// Só um relatório fica ativo por vez.
+  final bool isActive;
+  const ReportRow({
+    required this.id,
+    required this.name,
+    required this.isActive,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['is_active'] = Variable<bool>(isActive);
+    return map;
+  }
+
+  ReportsCompanion toCompanion(bool nullToAbsent) {
+    return ReportsCompanion(
+      id: Value(id),
+      name: Value(name),
+      isActive: Value(isActive),
+    );
+  }
+
+  factory ReportRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReportRow(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'isActive': serializer.toJson<bool>(isActive),
+    };
+  }
+
+  ReportRow copyWith({int? id, String? name, bool? isActive}) => ReportRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    isActive: isActive ?? this.isActive,
+  );
+  ReportRow copyWithCompanion(ReportsCompanion data) {
+    return ReportRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReportRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('isActive: $isActive')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, isActive);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReportRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.isActive == this.isActive);
+}
+
+class ReportsCompanion extends UpdateCompanion<ReportRow> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<bool> isActive;
+  const ReportsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.isActive = const Value.absent(),
+  });
+  ReportsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    this.isActive = const Value.absent(),
+  }) : name = Value(name);
+  static Insertable<ReportRow> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<bool>? isActive,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (isActive != null) 'is_active': isActive,
+    });
+  }
+
+  ReportsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<bool>? isActive,
+  }) {
+    return ReportsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      isActive: isActive ?? this.isActive,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReportsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('isActive: $isActive')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $RecurringItemsTable extends RecurringItems
     with TableInfo<$RecurringItemsTable, RecurringItemRow> {
   @override
@@ -20,6 +270,20 @@ class $RecurringItemsTable extends RecurringItems
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _reportIdMeta = const VerificationMeta(
+    'reportId',
+  );
+  @override
+  late final GeneratedColumn<int> reportId = GeneratedColumn<int>(
+    'report_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES reports (id) ON DELETE CASCADE',
     ),
   );
   @override
@@ -123,6 +387,7 @@ class $RecurringItemsTable extends RecurringItems
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    reportId,
     kind,
     name,
     amountCents,
@@ -147,6 +412,14 @@ class $RecurringItemsTable extends RecurringItems
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('report_id')) {
+      context.handle(
+        _reportIdMeta,
+        reportId.isAcceptableOrUnknown(data['report_id']!, _reportIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_reportIdMeta);
     }
     if (data.containsKey('name')) {
       context.handle(
@@ -222,6 +495,10 @@ class $RecurringItemsTable extends RecurringItems
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
+      reportId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}report_id'],
+      )!,
       kind: $RecurringItemsTable.$converterkind.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -275,6 +552,7 @@ class $RecurringItemsTable extends RecurringItems
 class RecurringItemRow extends DataClass
     implements Insertable<RecurringItemRow> {
   final int id;
+  final int reportId;
   final FlowKind kind;
   final String name;
   final int amountCents;
@@ -286,6 +564,7 @@ class RecurringItemRow extends DataClass
   final int sortOrder;
   const RecurringItemRow({
     required this.id,
+    required this.reportId,
     required this.kind,
     required this.name,
     required this.amountCents,
@@ -300,6 +579,7 @@ class RecurringItemRow extends DataClass
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    map['report_id'] = Variable<int>(reportId);
     {
       map['kind'] = Variable<String>(
         $RecurringItemsTable.$converterkind.toSql(kind),
@@ -327,6 +607,7 @@ class RecurringItemRow extends DataClass
   RecurringItemsCompanion toCompanion(bool nullToAbsent) {
     return RecurringItemsCompanion(
       id: Value(id),
+      reportId: Value(reportId),
       kind: Value(kind),
       name: Value(name),
       amountCents: Value(amountCents),
@@ -352,6 +633,7 @@ class RecurringItemRow extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return RecurringItemRow(
       id: serializer.fromJson<int>(json['id']),
+      reportId: serializer.fromJson<int>(json['reportId']),
       kind: $RecurringItemsTable.$converterkind.fromJson(
         serializer.fromJson<String>(json['kind']),
       ),
@@ -370,6 +652,7 @@ class RecurringItemRow extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'reportId': serializer.toJson<int>(reportId),
       'kind': serializer.toJson<String>(
         $RecurringItemsTable.$converterkind.toJson(kind),
       ),
@@ -386,6 +669,7 @@ class RecurringItemRow extends DataClass
 
   RecurringItemRow copyWith({
     int? id,
+    int? reportId,
     FlowKind? kind,
     String? name,
     int? amountCents,
@@ -397,6 +681,7 @@ class RecurringItemRow extends DataClass
     int? sortOrder,
   }) => RecurringItemRow(
     id: id ?? this.id,
+    reportId: reportId ?? this.reportId,
     kind: kind ?? this.kind,
     name: name ?? this.name,
     amountCents: amountCents ?? this.amountCents,
@@ -412,6 +697,7 @@ class RecurringItemRow extends DataClass
   RecurringItemRow copyWithCompanion(RecurringItemsCompanion data) {
     return RecurringItemRow(
       id: data.id.present ? data.id.value : this.id,
+      reportId: data.reportId.present ? data.reportId.value : this.reportId,
       kind: data.kind.present ? data.kind.value : this.kind,
       name: data.name.present ? data.name.value : this.name,
       amountCents: data.amountCents.present
@@ -434,6 +720,7 @@ class RecurringItemRow extends DataClass
   String toString() {
     return (StringBuffer('RecurringItemRow(')
           ..write('id: $id, ')
+          ..write('reportId: $reportId, ')
           ..write('kind: $kind, ')
           ..write('name: $name, ')
           ..write('amountCents: $amountCents, ')
@@ -450,6 +737,7 @@ class RecurringItemRow extends DataClass
   @override
   int get hashCode => Object.hash(
     id,
+    reportId,
     kind,
     name,
     amountCents,
@@ -465,6 +753,7 @@ class RecurringItemRow extends DataClass
       identical(this, other) ||
       (other is RecurringItemRow &&
           other.id == this.id &&
+          other.reportId == this.reportId &&
           other.kind == this.kind &&
           other.name == this.name &&
           other.amountCents == this.amountCents &&
@@ -478,6 +767,7 @@ class RecurringItemRow extends DataClass
 
 class RecurringItemsCompanion extends UpdateCompanion<RecurringItemRow> {
   final Value<int> id;
+  final Value<int> reportId;
   final Value<FlowKind> kind;
   final Value<String> name;
   final Value<int> amountCents;
@@ -489,6 +779,7 @@ class RecurringItemsCompanion extends UpdateCompanion<RecurringItemRow> {
   final Value<int> sortOrder;
   const RecurringItemsCompanion({
     this.id = const Value.absent(),
+    this.reportId = const Value.absent(),
     this.kind = const Value.absent(),
     this.name = const Value.absent(),
     this.amountCents = const Value.absent(),
@@ -501,6 +792,7 @@ class RecurringItemsCompanion extends UpdateCompanion<RecurringItemRow> {
   });
   RecurringItemsCompanion.insert({
     this.id = const Value.absent(),
+    required int reportId,
     required FlowKind kind,
     required String name,
     required int amountCents,
@@ -510,11 +802,13 @@ class RecurringItemsCompanion extends UpdateCompanion<RecurringItemRow> {
     this.validFrom = const Value.absent(),
     this.validTo = const Value.absent(),
     this.sortOrder = const Value.absent(),
-  }) : kind = Value(kind),
+  }) : reportId = Value(reportId),
+       kind = Value(kind),
        name = Value(name),
        amountCents = Value(amountCents);
   static Insertable<RecurringItemRow> custom({
     Expression<int>? id,
+    Expression<int>? reportId,
     Expression<String>? kind,
     Expression<String>? name,
     Expression<int>? amountCents,
@@ -527,6 +821,7 @@ class RecurringItemsCompanion extends UpdateCompanion<RecurringItemRow> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (reportId != null) 'report_id': reportId,
       if (kind != null) 'kind': kind,
       if (name != null) 'name': name,
       if (amountCents != null) 'amount_cents': amountCents,
@@ -541,6 +836,7 @@ class RecurringItemsCompanion extends UpdateCompanion<RecurringItemRow> {
 
   RecurringItemsCompanion copyWith({
     Value<int>? id,
+    Value<int>? reportId,
     Value<FlowKind>? kind,
     Value<String>? name,
     Value<int>? amountCents,
@@ -553,6 +849,7 @@ class RecurringItemsCompanion extends UpdateCompanion<RecurringItemRow> {
   }) {
     return RecurringItemsCompanion(
       id: id ?? this.id,
+      reportId: reportId ?? this.reportId,
       kind: kind ?? this.kind,
       name: name ?? this.name,
       amountCents: amountCents ?? this.amountCents,
@@ -570,6 +867,9 @@ class RecurringItemsCompanion extends UpdateCompanion<RecurringItemRow> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<int>(id.value);
+    }
+    if (reportId.present) {
+      map['report_id'] = Variable<int>(reportId.value);
     }
     if (kind.present) {
       map['kind'] = Variable<String>(
@@ -607,6 +907,7 @@ class RecurringItemsCompanion extends UpdateCompanion<RecurringItemRow> {
   String toString() {
     return (StringBuffer('RecurringItemsCompanion(')
           ..write('id: $id, ')
+          ..write('reportId: $reportId, ')
           ..write('kind: $kind, ')
           ..write('name: $name, ')
           ..write('amountCents: $amountCents, ')
@@ -1208,6 +1509,20 @@ class $AnnualItemsTable extends AnnualItems
       'PRIMARY KEY AUTOINCREMENT',
     ),
   );
+  static const VerificationMeta _reportIdMeta = const VerificationMeta(
+    'reportId',
+  );
+  @override
+  late final GeneratedColumn<int> reportId = GeneratedColumn<int>(
+    'report_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES reports (id) ON DELETE CASCADE',
+    ),
+  );
   @override
   late final GeneratedColumnWithTypeConverter<FlowKind, String> kind =
       GeneratedColumn<String>(
@@ -1308,6 +1623,7 @@ class $AnnualItemsTable extends AnnualItems
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    reportId,
     kind,
     name,
     monthOfYear,
@@ -1332,6 +1648,14 @@ class $AnnualItemsTable extends AnnualItems
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('report_id')) {
+      context.handle(
+        _reportIdMeta,
+        reportId.isAcceptableOrUnknown(data['report_id']!, _reportIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_reportIdMeta);
     }
     if (data.containsKey('name')) {
       context.handle(
@@ -1412,6 +1736,10 @@ class $AnnualItemsTable extends AnnualItems
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
+      reportId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}report_id'],
+      )!,
       kind: $AnnualItemsTable.$converterkind.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.string,
@@ -1464,6 +1792,7 @@ class $AnnualItemsTable extends AnnualItems
 
 class AnnualItemRow extends DataClass implements Insertable<AnnualItemRow> {
   final int id;
+  final int reportId;
   final FlowKind kind;
   final String name;
   final int monthOfYear;
@@ -1475,6 +1804,7 @@ class AnnualItemRow extends DataClass implements Insertable<AnnualItemRow> {
   final int? validTo;
   const AnnualItemRow({
     required this.id,
+    required this.reportId,
     required this.kind,
     required this.name,
     required this.monthOfYear,
@@ -1489,6 +1819,7 @@ class AnnualItemRow extends DataClass implements Insertable<AnnualItemRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    map['report_id'] = Variable<int>(reportId);
     {
       map['kind'] = Variable<String>(
         $AnnualItemsTable.$converterkind.toSql(kind),
@@ -1516,6 +1847,7 @@ class AnnualItemRow extends DataClass implements Insertable<AnnualItemRow> {
   AnnualItemsCompanion toCompanion(bool nullToAbsent) {
     return AnnualItemsCompanion(
       id: Value(id),
+      reportId: Value(reportId),
       kind: Value(kind),
       name: Value(name),
       monthOfYear: Value(monthOfYear),
@@ -1541,6 +1873,7 @@ class AnnualItemRow extends DataClass implements Insertable<AnnualItemRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return AnnualItemRow(
       id: serializer.fromJson<int>(json['id']),
+      reportId: serializer.fromJson<int>(json['reportId']),
       kind: $AnnualItemsTable.$converterkind.fromJson(
         serializer.fromJson<String>(json['kind']),
       ),
@@ -1559,6 +1892,7 @@ class AnnualItemRow extends DataClass implements Insertable<AnnualItemRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'reportId': serializer.toJson<int>(reportId),
       'kind': serializer.toJson<String>(
         $AnnualItemsTable.$converterkind.toJson(kind),
       ),
@@ -1575,6 +1909,7 @@ class AnnualItemRow extends DataClass implements Insertable<AnnualItemRow> {
 
   AnnualItemRow copyWith({
     int? id,
+    int? reportId,
     FlowKind? kind,
     String? name,
     int? monthOfYear,
@@ -1586,6 +1921,7 @@ class AnnualItemRow extends DataClass implements Insertable<AnnualItemRow> {
     Value<int?> validTo = const Value.absent(),
   }) => AnnualItemRow(
     id: id ?? this.id,
+    reportId: reportId ?? this.reportId,
     kind: kind ?? this.kind,
     name: name ?? this.name,
     monthOfYear: monthOfYear ?? this.monthOfYear,
@@ -1601,6 +1937,7 @@ class AnnualItemRow extends DataClass implements Insertable<AnnualItemRow> {
   AnnualItemRow copyWithCompanion(AnnualItemsCompanion data) {
     return AnnualItemRow(
       id: data.id.present ? data.id.value : this.id,
+      reportId: data.reportId.present ? data.reportId.value : this.reportId,
       kind: data.kind.present ? data.kind.value : this.kind,
       name: data.name.present ? data.name.value : this.name,
       monthOfYear: data.monthOfYear.present
@@ -1625,6 +1962,7 @@ class AnnualItemRow extends DataClass implements Insertable<AnnualItemRow> {
   String toString() {
     return (StringBuffer('AnnualItemRow(')
           ..write('id: $id, ')
+          ..write('reportId: $reportId, ')
           ..write('kind: $kind, ')
           ..write('name: $name, ')
           ..write('monthOfYear: $monthOfYear, ')
@@ -1641,6 +1979,7 @@ class AnnualItemRow extends DataClass implements Insertable<AnnualItemRow> {
   @override
   int get hashCode => Object.hash(
     id,
+    reportId,
     kind,
     name,
     monthOfYear,
@@ -1656,6 +1995,7 @@ class AnnualItemRow extends DataClass implements Insertable<AnnualItemRow> {
       identical(this, other) ||
       (other is AnnualItemRow &&
           other.id == this.id &&
+          other.reportId == this.reportId &&
           other.kind == this.kind &&
           other.name == this.name &&
           other.monthOfYear == this.monthOfYear &&
@@ -1669,6 +2009,7 @@ class AnnualItemRow extends DataClass implements Insertable<AnnualItemRow> {
 
 class AnnualItemsCompanion extends UpdateCompanion<AnnualItemRow> {
   final Value<int> id;
+  final Value<int> reportId;
   final Value<FlowKind> kind;
   final Value<String> name;
   final Value<int> monthOfYear;
@@ -1680,6 +2021,7 @@ class AnnualItemsCompanion extends UpdateCompanion<AnnualItemRow> {
   final Value<int?> validTo;
   const AnnualItemsCompanion({
     this.id = const Value.absent(),
+    this.reportId = const Value.absent(),
     this.kind = const Value.absent(),
     this.name = const Value.absent(),
     this.monthOfYear = const Value.absent(),
@@ -1692,6 +2034,7 @@ class AnnualItemsCompanion extends UpdateCompanion<AnnualItemRow> {
   });
   AnnualItemsCompanion.insert({
     this.id = const Value.absent(),
+    required int reportId,
     required FlowKind kind,
     required String name,
     required int monthOfYear,
@@ -1701,12 +2044,14 @@ class AnnualItemsCompanion extends UpdateCompanion<AnnualItemRow> {
     this.isInvestmentMove = const Value.absent(),
     this.validFrom = const Value.absent(),
     this.validTo = const Value.absent(),
-  }) : kind = Value(kind),
+  }) : reportId = Value(reportId),
+       kind = Value(kind),
        name = Value(name),
        monthOfYear = Value(monthOfYear),
        amountCents = Value(amountCents);
   static Insertable<AnnualItemRow> custom({
     Expression<int>? id,
+    Expression<int>? reportId,
     Expression<String>? kind,
     Expression<String>? name,
     Expression<int>? monthOfYear,
@@ -1719,6 +2064,7 @@ class AnnualItemsCompanion extends UpdateCompanion<AnnualItemRow> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (reportId != null) 'report_id': reportId,
       if (kind != null) 'kind': kind,
       if (name != null) 'name': name,
       if (monthOfYear != null) 'month_of_year': monthOfYear,
@@ -1733,6 +2079,7 @@ class AnnualItemsCompanion extends UpdateCompanion<AnnualItemRow> {
 
   AnnualItemsCompanion copyWith({
     Value<int>? id,
+    Value<int>? reportId,
     Value<FlowKind>? kind,
     Value<String>? name,
     Value<int>? monthOfYear,
@@ -1745,6 +2092,7 @@ class AnnualItemsCompanion extends UpdateCompanion<AnnualItemRow> {
   }) {
     return AnnualItemsCompanion(
       id: id ?? this.id,
+      reportId: reportId ?? this.reportId,
       kind: kind ?? this.kind,
       name: name ?? this.name,
       monthOfYear: monthOfYear ?? this.monthOfYear,
@@ -1762,6 +2110,9 @@ class AnnualItemsCompanion extends UpdateCompanion<AnnualItemRow> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<int>(id.value);
+    }
+    if (reportId.present) {
+      map['report_id'] = Variable<int>(reportId.value);
     }
     if (kind.present) {
       map['kind'] = Variable<String>(
@@ -1799,6 +2150,7 @@ class AnnualItemsCompanion extends UpdateCompanion<AnnualItemRow> {
   String toString() {
     return (StringBuffer('AnnualItemsCompanion(')
           ..write('id: $id, ')
+          ..write('reportId: $reportId, ')
           ..write('kind: $kind, ')
           ..write('name: $name, ')
           ..write('monthOfYear: $monthOfYear, ')
@@ -2505,6 +2857,20 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, CardRow> {
       'PRIMARY KEY AUTOINCREMENT',
     ),
   );
+  static const VerificationMeta _reportIdMeta = const VerificationMeta(
+    'reportId',
+  );
+  @override
+  late final GeneratedColumn<int> reportId = GeneratedColumn<int>(
+    'report_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES reports (id) ON DELETE CASCADE',
+    ),
+  );
   static const VerificationMeta _nicknameMeta = const VerificationMeta(
     'nickname',
   );
@@ -2587,6 +2953,7 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, CardRow> {
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    reportId,
     nickname,
     lastDigits,
     goalCents,
@@ -2609,6 +2976,14 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, CardRow> {
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('report_id')) {
+      context.handle(
+        _reportIdMeta,
+        reportId.isAcceptableOrUnknown(data['report_id']!, _reportIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_reportIdMeta);
     }
     if (data.containsKey('nickname')) {
       context.handle(
@@ -2671,6 +3046,10 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, CardRow> {
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
+      reportId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}report_id'],
+      )!,
       nickname: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}nickname'],
@@ -2710,6 +3089,7 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, CardRow> {
 
 class CardRow extends DataClass implements Insertable<CardRow> {
   final int id;
+  final int reportId;
   final String nickname;
   final String? lastDigits;
   final int goalCents;
@@ -2719,6 +3099,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
   final int sortOrder;
   const CardRow({
     required this.id,
+    required this.reportId,
     required this.nickname,
     this.lastDigits,
     required this.goalCents,
@@ -2731,6 +3112,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    map['report_id'] = Variable<int>(reportId);
     map['nickname'] = Variable<String>(nickname);
     if (!nullToAbsent || lastDigits != null) {
       map['last_digits'] = Variable<String>(lastDigits);
@@ -2750,6 +3132,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
   CardsCompanion toCompanion(bool nullToAbsent) {
     return CardsCompanion(
       id: Value(id),
+      reportId: Value(reportId),
       nickname: Value(nickname),
       lastDigits: lastDigits == null && nullToAbsent
           ? const Value.absent()
@@ -2773,6 +3156,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return CardRow(
       id: serializer.fromJson<int>(json['id']),
+      reportId: serializer.fromJson<int>(json['reportId']),
       nickname: serializer.fromJson<String>(json['nickname']),
       lastDigits: serializer.fromJson<String?>(json['lastDigits']),
       goalCents: serializer.fromJson<int>(json['goalCents']),
@@ -2787,6 +3171,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'reportId': serializer.toJson<int>(reportId),
       'nickname': serializer.toJson<String>(nickname),
       'lastDigits': serializer.toJson<String?>(lastDigits),
       'goalCents': serializer.toJson<int>(goalCents),
@@ -2799,6 +3184,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
 
   CardRow copyWith({
     int? id,
+    int? reportId,
     String? nickname,
     Value<String?> lastDigits = const Value.absent(),
     int? goalCents,
@@ -2808,6 +3194,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
     int? sortOrder,
   }) => CardRow(
     id: id ?? this.id,
+    reportId: reportId ?? this.reportId,
     nickname: nickname ?? this.nickname,
     lastDigits: lastDigits.present ? lastDigits.value : this.lastDigits,
     goalCents: goalCents ?? this.goalCents,
@@ -2819,6 +3206,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
   CardRow copyWithCompanion(CardsCompanion data) {
     return CardRow(
       id: data.id.present ? data.id.value : this.id,
+      reportId: data.reportId.present ? data.reportId.value : this.reportId,
       nickname: data.nickname.present ? data.nickname.value : this.nickname,
       lastDigits: data.lastDigits.present
           ? data.lastDigits.value
@@ -2837,6 +3225,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
   String toString() {
     return (StringBuffer('CardRow(')
           ..write('id: $id, ')
+          ..write('reportId: $reportId, ')
           ..write('nickname: $nickname, ')
           ..write('lastDigits: $lastDigits, ')
           ..write('goalCents: $goalCents, ')
@@ -2851,6 +3240,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
   @override
   int get hashCode => Object.hash(
     id,
+    reportId,
     nickname,
     lastDigits,
     goalCents,
@@ -2864,6 +3254,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
       identical(this, other) ||
       (other is CardRow &&
           other.id == this.id &&
+          other.reportId == this.reportId &&
           other.nickname == this.nickname &&
           other.lastDigits == this.lastDigits &&
           other.goalCents == this.goalCents &&
@@ -2875,6 +3266,7 @@ class CardRow extends DataClass implements Insertable<CardRow> {
 
 class CardsCompanion extends UpdateCompanion<CardRow> {
   final Value<int> id;
+  final Value<int> reportId;
   final Value<String> nickname;
   final Value<String?> lastDigits;
   final Value<int> goalCents;
@@ -2884,6 +3276,7 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
   final Value<int> sortOrder;
   const CardsCompanion({
     this.id = const Value.absent(),
+    this.reportId = const Value.absent(),
     this.nickname = const Value.absent(),
     this.lastDigits = const Value.absent(),
     this.goalCents = const Value.absent(),
@@ -2894,6 +3287,7 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
   });
   CardsCompanion.insert({
     this.id = const Value.absent(),
+    required int reportId,
     required String nickname,
     this.lastDigits = const Value.absent(),
     required int goalCents,
@@ -2901,11 +3295,13 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
     this.validFrom = const Value.absent(),
     this.validTo = const Value.absent(),
     this.sortOrder = const Value.absent(),
-  }) : nickname = Value(nickname),
+  }) : reportId = Value(reportId),
+       nickname = Value(nickname),
        goalCents = Value(goalCents),
        paymentDay = Value(paymentDay);
   static Insertable<CardRow> custom({
     Expression<int>? id,
+    Expression<int>? reportId,
     Expression<String>? nickname,
     Expression<String>? lastDigits,
     Expression<int>? goalCents,
@@ -2916,6 +3312,7 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (reportId != null) 'report_id': reportId,
       if (nickname != null) 'nickname': nickname,
       if (lastDigits != null) 'last_digits': lastDigits,
       if (goalCents != null) 'goal_cents': goalCents,
@@ -2928,6 +3325,7 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
 
   CardsCompanion copyWith({
     Value<int>? id,
+    Value<int>? reportId,
     Value<String>? nickname,
     Value<String?>? lastDigits,
     Value<int>? goalCents,
@@ -2938,6 +3336,7 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
   }) {
     return CardsCompanion(
       id: id ?? this.id,
+      reportId: reportId ?? this.reportId,
       nickname: nickname ?? this.nickname,
       lastDigits: lastDigits ?? this.lastDigits,
       goalCents: goalCents ?? this.goalCents,
@@ -2953,6 +3352,9 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<int>(id.value);
+    }
+    if (reportId.present) {
+      map['report_id'] = Variable<int>(reportId.value);
     }
     if (nickname.present) {
       map['nickname'] = Variable<String>(nickname.value);
@@ -2982,6 +3384,7 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
   String toString() {
     return (StringBuffer('CardsCompanion(')
           ..write('id: $id, ')
+          ..write('reportId: $reportId, ')
           ..write('nickname: $nickname, ')
           ..write('lastDigits: $lastDigits, ')
           ..write('goalCents: $goalCents, ')
@@ -3510,6 +3913,20 @@ class $MonthsTable extends Months with TableInfo<$MonthsTable, MonthRow> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $MonthsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _reportIdMeta = const VerificationMeta(
+    'reportId',
+  );
+  @override
+  late final GeneratedColumn<int> reportId = GeneratedColumn<int>(
+    'report_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES reports (id) ON DELETE CASCADE',
+    ),
+  );
   static const VerificationMeta _monthKeyMeta = const VerificationMeta(
     'monthKey',
   );
@@ -3519,7 +3936,7 @@ class $MonthsTable extends Months with TableInfo<$MonthsTable, MonthRow> {
     aliasedName,
     false,
     type: DriftSqlType.int,
-    requiredDuringInsert: false,
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _generatedAtMeta = const VerificationMeta(
     'generatedAt',
@@ -3565,6 +3982,7 @@ class $MonthsTable extends Months with TableInfo<$MonthsTable, MonthRow> {
   );
   @override
   List<GeneratedColumn> get $columns => [
+    reportId,
     monthKey,
     generatedAt,
     closedAt,
@@ -3583,11 +4001,21 @@ class $MonthsTable extends Months with TableInfo<$MonthsTable, MonthRow> {
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('report_id')) {
+      context.handle(
+        _reportIdMeta,
+        reportId.isAcceptableOrUnknown(data['report_id']!, _reportIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_reportIdMeta);
+    }
     if (data.containsKey('month_key')) {
       context.handle(
         _monthKeyMeta,
         monthKey.isAcceptableOrUnknown(data['month_key']!, _monthKeyMeta),
       );
+    } else if (isInserting) {
+      context.missing(_monthKeyMeta);
     }
     if (data.containsKey('generated_at')) {
       context.handle(
@@ -3628,11 +4056,15 @@ class $MonthsTable extends Months with TableInfo<$MonthsTable, MonthRow> {
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {monthKey};
+  Set<GeneratedColumn> get $primaryKey => {reportId, monthKey};
   @override
   MonthRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return MonthRow(
+      reportId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}report_id'],
+      )!,
       monthKey: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}month_key'],
@@ -3663,12 +4095,14 @@ class $MonthsTable extends Months with TableInfo<$MonthsTable, MonthRow> {
 }
 
 class MonthRow extends DataClass implements Insertable<MonthRow> {
+  final int reportId;
   final int monthKey;
   final DateTime generatedAt;
   final DateTime? closedAt;
   final int? investmentDeltaCents;
   final int? closingBalanceCents;
   const MonthRow({
+    required this.reportId,
     required this.monthKey,
     required this.generatedAt,
     this.closedAt,
@@ -3678,6 +4112,7 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['report_id'] = Variable<int>(reportId);
     map['month_key'] = Variable<int>(monthKey);
     map['generated_at'] = Variable<DateTime>(generatedAt);
     if (!nullToAbsent || closedAt != null) {
@@ -3694,6 +4129,7 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
 
   MonthsCompanion toCompanion(bool nullToAbsent) {
     return MonthsCompanion(
+      reportId: Value(reportId),
       monthKey: Value(monthKey),
       generatedAt: Value(generatedAt),
       closedAt: closedAt == null && nullToAbsent
@@ -3714,6 +4150,7 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return MonthRow(
+      reportId: serializer.fromJson<int>(json['reportId']),
       monthKey: serializer.fromJson<int>(json['monthKey']),
       generatedAt: serializer.fromJson<DateTime>(json['generatedAt']),
       closedAt: serializer.fromJson<DateTime?>(json['closedAt']),
@@ -3729,6 +4166,7 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'reportId': serializer.toJson<int>(reportId),
       'monthKey': serializer.toJson<int>(monthKey),
       'generatedAt': serializer.toJson<DateTime>(generatedAt),
       'closedAt': serializer.toJson<DateTime?>(closedAt),
@@ -3738,12 +4176,14 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
   }
 
   MonthRow copyWith({
+    int? reportId,
     int? monthKey,
     DateTime? generatedAt,
     Value<DateTime?> closedAt = const Value.absent(),
     Value<int?> investmentDeltaCents = const Value.absent(),
     Value<int?> closingBalanceCents = const Value.absent(),
   }) => MonthRow(
+    reportId: reportId ?? this.reportId,
     monthKey: monthKey ?? this.monthKey,
     generatedAt: generatedAt ?? this.generatedAt,
     closedAt: closedAt.present ? closedAt.value : this.closedAt,
@@ -3756,6 +4196,7 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
   );
   MonthRow copyWithCompanion(MonthsCompanion data) {
     return MonthRow(
+      reportId: data.reportId.present ? data.reportId.value : this.reportId,
       monthKey: data.monthKey.present ? data.monthKey.value : this.monthKey,
       generatedAt: data.generatedAt.present
           ? data.generatedAt.value
@@ -3773,6 +4214,7 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
   @override
   String toString() {
     return (StringBuffer('MonthRow(')
+          ..write('reportId: $reportId, ')
           ..write('monthKey: $monthKey, ')
           ..write('generatedAt: $generatedAt, ')
           ..write('closedAt: $closedAt, ')
@@ -3784,6 +4226,7 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
 
   @override
   int get hashCode => Object.hash(
+    reportId,
     monthKey,
     generatedAt,
     closedAt,
@@ -3794,6 +4237,7 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is MonthRow &&
+          other.reportId == this.reportId &&
           other.monthKey == this.monthKey &&
           other.generatedAt == this.generatedAt &&
           other.closedAt == this.closedAt &&
@@ -3802,33 +4246,44 @@ class MonthRow extends DataClass implements Insertable<MonthRow> {
 }
 
 class MonthsCompanion extends UpdateCompanion<MonthRow> {
+  final Value<int> reportId;
   final Value<int> monthKey;
   final Value<DateTime> generatedAt;
   final Value<DateTime?> closedAt;
   final Value<int?> investmentDeltaCents;
   final Value<int?> closingBalanceCents;
+  final Value<int> rowid;
   const MonthsCompanion({
+    this.reportId = const Value.absent(),
     this.monthKey = const Value.absent(),
     this.generatedAt = const Value.absent(),
     this.closedAt = const Value.absent(),
     this.investmentDeltaCents = const Value.absent(),
     this.closingBalanceCents = const Value.absent(),
+    this.rowid = const Value.absent(),
   });
   MonthsCompanion.insert({
-    this.monthKey = const Value.absent(),
+    required int reportId,
+    required int monthKey,
     required DateTime generatedAt,
     this.closedAt = const Value.absent(),
     this.investmentDeltaCents = const Value.absent(),
     this.closingBalanceCents = const Value.absent(),
-  }) : generatedAt = Value(generatedAt);
+    this.rowid = const Value.absent(),
+  }) : reportId = Value(reportId),
+       monthKey = Value(monthKey),
+       generatedAt = Value(generatedAt);
   static Insertable<MonthRow> custom({
+    Expression<int>? reportId,
     Expression<int>? monthKey,
     Expression<DateTime>? generatedAt,
     Expression<DateTime>? closedAt,
     Expression<int>? investmentDeltaCents,
     Expression<int>? closingBalanceCents,
+    Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (reportId != null) 'report_id': reportId,
       if (monthKey != null) 'month_key': monthKey,
       if (generatedAt != null) 'generated_at': generatedAt,
       if (closedAt != null) 'closed_at': closedAt,
@@ -3836,28 +4291,36 @@ class MonthsCompanion extends UpdateCompanion<MonthRow> {
         'investment_delta_cents': investmentDeltaCents,
       if (closingBalanceCents != null)
         'closing_balance_cents': closingBalanceCents,
+      if (rowid != null) 'rowid': rowid,
     });
   }
 
   MonthsCompanion copyWith({
+    Value<int>? reportId,
     Value<int>? monthKey,
     Value<DateTime>? generatedAt,
     Value<DateTime?>? closedAt,
     Value<int?>? investmentDeltaCents,
     Value<int?>? closingBalanceCents,
+    Value<int>? rowid,
   }) {
     return MonthsCompanion(
+      reportId: reportId ?? this.reportId,
       monthKey: monthKey ?? this.monthKey,
       generatedAt: generatedAt ?? this.generatedAt,
       closedAt: closedAt ?? this.closedAt,
       investmentDeltaCents: investmentDeltaCents ?? this.investmentDeltaCents,
       closingBalanceCents: closingBalanceCents ?? this.closingBalanceCents,
+      rowid: rowid ?? this.rowid,
     );
   }
 
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (reportId.present) {
+      map['report_id'] = Variable<int>(reportId.value);
+    }
     if (monthKey.present) {
       map['month_key'] = Variable<int>(monthKey.value);
     }
@@ -3873,17 +4336,22 @@ class MonthsCompanion extends UpdateCompanion<MonthRow> {
     if (closingBalanceCents.present) {
       map['closing_balance_cents'] = Variable<int>(closingBalanceCents.value);
     }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
     return map;
   }
 
   @override
   String toString() {
     return (StringBuffer('MonthsCompanion(')
+          ..write('reportId: $reportId, ')
           ..write('monthKey: $monthKey, ')
           ..write('generatedAt: $generatedAt, ')
           ..write('closedAt: $closedAt, ')
           ..write('investmentDeltaCents: $investmentDeltaCents, ')
-          ..write('closingBalanceCents: $closingBalanceCents')
+          ..write('closingBalanceCents: $closingBalanceCents, ')
+          ..write('rowid: $rowid')
           ..write(')'))
         .toString();
   }
@@ -3908,6 +4376,20 @@ class $MonthEntriesTable extends MonthEntries
       'PRIMARY KEY AUTOINCREMENT',
     ),
   );
+  static const VerificationMeta _reportIdMeta = const VerificationMeta(
+    'reportId',
+  );
+  @override
+  late final GeneratedColumn<int> reportId = GeneratedColumn<int>(
+    'report_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES reports (id) ON DELETE CASCADE',
+    ),
+  );
   static const VerificationMeta _monthKeyMeta = const VerificationMeta(
     'monthKey',
   );
@@ -3918,9 +4400,6 @@ class $MonthEntriesTable extends MonthEntries
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES months (month_key)',
-    ),
   );
   static const VerificationMeta _referenceMonthKeyMeta = const VerificationMeta(
     'referenceMonthKey',
@@ -4082,6 +4561,7 @@ class $MonthEntriesTable extends MonthEntries
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    reportId,
     monthKey,
     referenceMonthKey,
     kind,
@@ -4113,6 +4593,14 @@ class $MonthEntriesTable extends MonthEntries
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('report_id')) {
+      context.handle(
+        _reportIdMeta,
+        reportId.isAcceptableOrUnknown(data['report_id']!, _reportIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_reportIdMeta);
     }
     if (data.containsKey('month_key')) {
       context.handle(
@@ -4232,6 +4720,10 @@ class $MonthEntriesTable extends MonthEntries
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
+      reportId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}report_id'],
+      )!,
       monthKey: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}month_key'],
@@ -4320,6 +4812,7 @@ class $MonthEntriesTable extends MonthEntries
 
 class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
   final int id;
+  final int reportId;
   final int monthKey;
 
   /// Mês de origem do item (igual a `monthKey` quando não foi movido).
@@ -4342,6 +4835,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
   final DateTime updatedAt;
   const MonthEntryRow({
     required this.id,
+    required this.reportId,
     required this.monthKey,
     required this.referenceMonthKey,
     required this.kind,
@@ -4363,6 +4857,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    map['report_id'] = Variable<int>(reportId);
     map['month_key'] = Variable<int>(monthKey);
     map['reference_month_key'] = Variable<int>(referenceMonthKey);
     {
@@ -4409,6 +4904,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
   MonthEntriesCompanion toCompanion(bool nullToAbsent) {
     return MonthEntriesCompanion(
       id: Value(id),
+      reportId: Value(reportId),
       monthKey: Value(monthKey),
       referenceMonthKey: Value(referenceMonthKey),
       kind: Value(kind),
@@ -4443,6 +4939,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return MonthEntryRow(
       id: serializer.fromJson<int>(json['id']),
+      reportId: serializer.fromJson<int>(json['reportId']),
       monthKey: serializer.fromJson<int>(json['monthKey']),
       referenceMonthKey: serializer.fromJson<int>(json['referenceMonthKey']),
       kind: $MonthEntriesTable.$converterkind.fromJson(
@@ -4472,6 +4969,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'reportId': serializer.toJson<int>(reportId),
       'monthKey': serializer.toJson<int>(monthKey),
       'referenceMonthKey': serializer.toJson<int>(referenceMonthKey),
       'kind': serializer.toJson<String>(
@@ -4499,6 +4997,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
 
   MonthEntryRow copyWith({
     int? id,
+    int? reportId,
     int? monthKey,
     int? referenceMonthKey,
     EntryKind? kind,
@@ -4517,6 +5016,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
     DateTime? updatedAt,
   }) => MonthEntryRow(
     id: id ?? this.id,
+    reportId: reportId ?? this.reportId,
     monthKey: monthKey ?? this.monthKey,
     referenceMonthKey: referenceMonthKey ?? this.referenceMonthKey,
     kind: kind ?? this.kind,
@@ -4539,6 +5039,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
   MonthEntryRow copyWithCompanion(MonthEntriesCompanion data) {
     return MonthEntryRow(
       id: data.id.present ? data.id.value : this.id,
+      reportId: data.reportId.present ? data.reportId.value : this.reportId,
       monthKey: data.monthKey.present ? data.monthKey.value : this.monthKey,
       referenceMonthKey: data.referenceMonthKey.present
           ? data.referenceMonthKey.value
@@ -4572,6 +5073,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
   String toString() {
     return (StringBuffer('MonthEntryRow(')
           ..write('id: $id, ')
+          ..write('reportId: $reportId, ')
           ..write('monthKey: $monthKey, ')
           ..write('referenceMonthKey: $referenceMonthKey, ')
           ..write('kind: $kind, ')
@@ -4595,6 +5097,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
   @override
   int get hashCode => Object.hash(
     id,
+    reportId,
     monthKey,
     referenceMonthKey,
     kind,
@@ -4617,6 +5120,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
       identical(this, other) ||
       (other is MonthEntryRow &&
           other.id == this.id &&
+          other.reportId == this.reportId &&
           other.monthKey == this.monthKey &&
           other.referenceMonthKey == this.referenceMonthKey &&
           other.kind == this.kind &&
@@ -4637,6 +5141,7 @@ class MonthEntryRow extends DataClass implements Insertable<MonthEntryRow> {
 
 class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
   final Value<int> id;
+  final Value<int> reportId;
   final Value<int> monthKey;
   final Value<int> referenceMonthKey;
   final Value<EntryKind> kind;
@@ -4655,6 +5160,7 @@ class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
   final Value<DateTime> updatedAt;
   const MonthEntriesCompanion({
     this.id = const Value.absent(),
+    this.reportId = const Value.absent(),
     this.monthKey = const Value.absent(),
     this.referenceMonthKey = const Value.absent(),
     this.kind = const Value.absent(),
@@ -4674,6 +5180,7 @@ class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
   });
   MonthEntriesCompanion.insert({
     this.id = const Value.absent(),
+    required int reportId,
     required int monthKey,
     required int referenceMonthKey,
     required EntryKind kind,
@@ -4690,7 +5197,8 @@ class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
     this.day = const Value.absent(),
     this.note = const Value.absent(),
     required DateTime updatedAt,
-  }) : monthKey = Value(monthKey),
+  }) : reportId = Value(reportId),
+       monthKey = Value(monthKey),
        referenceMonthKey = Value(referenceMonthKey),
        kind = Value(kind),
        source = Value(source),
@@ -4701,6 +5209,7 @@ class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
        updatedAt = Value(updatedAt);
   static Insertable<MonthEntryRow> custom({
     Expression<int>? id,
+    Expression<int>? reportId,
     Expression<int>? monthKey,
     Expression<int>? referenceMonthKey,
     Expression<String>? kind,
@@ -4720,6 +5229,7 @@ class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (reportId != null) 'report_id': reportId,
       if (monthKey != null) 'month_key': monthKey,
       if (referenceMonthKey != null) 'reference_month_key': referenceMonthKey,
       if (kind != null) 'kind': kind,
@@ -4741,6 +5251,7 @@ class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
 
   MonthEntriesCompanion copyWith({
     Value<int>? id,
+    Value<int>? reportId,
     Value<int>? monthKey,
     Value<int>? referenceMonthKey,
     Value<EntryKind>? kind,
@@ -4760,6 +5271,7 @@ class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
   }) {
     return MonthEntriesCompanion(
       id: id ?? this.id,
+      reportId: reportId ?? this.reportId,
       monthKey: monthKey ?? this.monthKey,
       referenceMonthKey: referenceMonthKey ?? this.referenceMonthKey,
       kind: kind ?? this.kind,
@@ -4784,6 +5296,9 @@ class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<int>(id.value);
+    }
+    if (reportId.present) {
+      map['report_id'] = Variable<int>(reportId.value);
     }
     if (monthKey.present) {
       map['month_key'] = Variable<int>(monthKey.value);
@@ -4846,6 +5361,7 @@ class MonthEntriesCompanion extends UpdateCompanion<MonthEntryRow> {
   String toString() {
     return (StringBuffer('MonthEntriesCompanion(')
           ..write('id: $id, ')
+          ..write('reportId: $reportId, ')
           ..write('monthKey: $monthKey, ')
           ..write('referenceMonthKey: $referenceMonthKey, ')
           ..write('kind: $kind, ')
@@ -4884,6 +5400,20 @@ class $InvestmentMovesTable extends InvestmentMoves
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _reportIdMeta = const VerificationMeta(
+    'reportId',
+  );
+  @override
+  late final GeneratedColumn<int> reportId = GeneratedColumn<int>(
+    'report_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES reports (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _monthKeyMeta = const VerificationMeta(
@@ -4927,7 +5457,14 @@ class $InvestmentMovesTable extends InvestmentMoves
     requiredDuringInsert: false,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, monthKey, day, amountCents, note];
+  List<GeneratedColumn> get $columns => [
+    id,
+    reportId,
+    monthKey,
+    day,
+    amountCents,
+    note,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -4942,6 +5479,14 @@ class $InvestmentMovesTable extends InvestmentMoves
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('report_id')) {
+      context.handle(
+        _reportIdMeta,
+        reportId.isAcceptableOrUnknown(data['report_id']!, _reportIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_reportIdMeta);
     }
     if (data.containsKey('month_key')) {
       context.handle(
@@ -4989,6 +5534,10 @@ class $InvestmentMovesTable extends InvestmentMoves
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
+      reportId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}report_id'],
+      )!,
       monthKey: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}month_key'],
@@ -5017,12 +5566,14 @@ class $InvestmentMovesTable extends InvestmentMoves
 class InvestmentMoveRow extends DataClass
     implements Insertable<InvestmentMoveRow> {
   final int id;
+  final int reportId;
   final int monthKey;
   final int day;
   final int amountCents;
   final String? note;
   const InvestmentMoveRow({
     required this.id,
+    required this.reportId,
     required this.monthKey,
     required this.day,
     required this.amountCents,
@@ -5032,6 +5583,7 @@ class InvestmentMoveRow extends DataClass
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    map['report_id'] = Variable<int>(reportId);
     map['month_key'] = Variable<int>(monthKey);
     map['day'] = Variable<int>(day);
     map['amount_cents'] = Variable<int>(amountCents);
@@ -5044,6 +5596,7 @@ class InvestmentMoveRow extends DataClass
   InvestmentMovesCompanion toCompanion(bool nullToAbsent) {
     return InvestmentMovesCompanion(
       id: Value(id),
+      reportId: Value(reportId),
       monthKey: Value(monthKey),
       day: Value(day),
       amountCents: Value(amountCents),
@@ -5058,6 +5611,7 @@ class InvestmentMoveRow extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return InvestmentMoveRow(
       id: serializer.fromJson<int>(json['id']),
+      reportId: serializer.fromJson<int>(json['reportId']),
       monthKey: serializer.fromJson<int>(json['monthKey']),
       day: serializer.fromJson<int>(json['day']),
       amountCents: serializer.fromJson<int>(json['amountCents']),
@@ -5069,6 +5623,7 @@ class InvestmentMoveRow extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'reportId': serializer.toJson<int>(reportId),
       'monthKey': serializer.toJson<int>(monthKey),
       'day': serializer.toJson<int>(day),
       'amountCents': serializer.toJson<int>(amountCents),
@@ -5078,12 +5633,14 @@ class InvestmentMoveRow extends DataClass
 
   InvestmentMoveRow copyWith({
     int? id,
+    int? reportId,
     int? monthKey,
     int? day,
     int? amountCents,
     Value<String?> note = const Value.absent(),
   }) => InvestmentMoveRow(
     id: id ?? this.id,
+    reportId: reportId ?? this.reportId,
     monthKey: monthKey ?? this.monthKey,
     day: day ?? this.day,
     amountCents: amountCents ?? this.amountCents,
@@ -5092,6 +5649,7 @@ class InvestmentMoveRow extends DataClass
   InvestmentMoveRow copyWithCompanion(InvestmentMovesCompanion data) {
     return InvestmentMoveRow(
       id: data.id.present ? data.id.value : this.id,
+      reportId: data.reportId.present ? data.reportId.value : this.reportId,
       monthKey: data.monthKey.present ? data.monthKey.value : this.monthKey,
       day: data.day.present ? data.day.value : this.day,
       amountCents: data.amountCents.present
@@ -5105,6 +5663,7 @@ class InvestmentMoveRow extends DataClass
   String toString() {
     return (StringBuffer('InvestmentMoveRow(')
           ..write('id: $id, ')
+          ..write('reportId: $reportId, ')
           ..write('monthKey: $monthKey, ')
           ..write('day: $day, ')
           ..write('amountCents: $amountCents, ')
@@ -5114,12 +5673,14 @@ class InvestmentMoveRow extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(id, monthKey, day, amountCents, note);
+  int get hashCode =>
+      Object.hash(id, reportId, monthKey, day, amountCents, note);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is InvestmentMoveRow &&
           other.id == this.id &&
+          other.reportId == this.reportId &&
           other.monthKey == this.monthKey &&
           other.day == this.day &&
           other.amountCents == this.amountCents &&
@@ -5128,12 +5689,14 @@ class InvestmentMoveRow extends DataClass
 
 class InvestmentMovesCompanion extends UpdateCompanion<InvestmentMoveRow> {
   final Value<int> id;
+  final Value<int> reportId;
   final Value<int> monthKey;
   final Value<int> day;
   final Value<int> amountCents;
   final Value<String?> note;
   const InvestmentMovesCompanion({
     this.id = const Value.absent(),
+    this.reportId = const Value.absent(),
     this.monthKey = const Value.absent(),
     this.day = const Value.absent(),
     this.amountCents = const Value.absent(),
@@ -5141,15 +5704,18 @@ class InvestmentMovesCompanion extends UpdateCompanion<InvestmentMoveRow> {
   });
   InvestmentMovesCompanion.insert({
     this.id = const Value.absent(),
+    required int reportId,
     required int monthKey,
     required int day,
     required int amountCents,
     this.note = const Value.absent(),
-  }) : monthKey = Value(monthKey),
+  }) : reportId = Value(reportId),
+       monthKey = Value(monthKey),
        day = Value(day),
        amountCents = Value(amountCents);
   static Insertable<InvestmentMoveRow> custom({
     Expression<int>? id,
+    Expression<int>? reportId,
     Expression<int>? monthKey,
     Expression<int>? day,
     Expression<int>? amountCents,
@@ -5157,6 +5723,7 @@ class InvestmentMovesCompanion extends UpdateCompanion<InvestmentMoveRow> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (reportId != null) 'report_id': reportId,
       if (monthKey != null) 'month_key': monthKey,
       if (day != null) 'day': day,
       if (amountCents != null) 'amount_cents': amountCents,
@@ -5166,6 +5733,7 @@ class InvestmentMovesCompanion extends UpdateCompanion<InvestmentMoveRow> {
 
   InvestmentMovesCompanion copyWith({
     Value<int>? id,
+    Value<int>? reportId,
     Value<int>? monthKey,
     Value<int>? day,
     Value<int>? amountCents,
@@ -5173,6 +5741,7 @@ class InvestmentMovesCompanion extends UpdateCompanion<InvestmentMoveRow> {
   }) {
     return InvestmentMovesCompanion(
       id: id ?? this.id,
+      reportId: reportId ?? this.reportId,
       monthKey: monthKey ?? this.monthKey,
       day: day ?? this.day,
       amountCents: amountCents ?? this.amountCents,
@@ -5185,6 +5754,9 @@ class InvestmentMovesCompanion extends UpdateCompanion<InvestmentMoveRow> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<int>(id.value);
+    }
+    if (reportId.present) {
+      map['report_id'] = Variable<int>(reportId.value);
     }
     if (monthKey.present) {
       map['month_key'] = Variable<int>(monthKey.value);
@@ -5205,6 +5777,7 @@ class InvestmentMovesCompanion extends UpdateCompanion<InvestmentMoveRow> {
   String toString() {
     return (StringBuffer('InvestmentMovesCompanion(')
           ..write('id: $id, ')
+          ..write('reportId: $reportId, ')
           ..write('monthKey: $monthKey, ')
           ..write('day: $day, ')
           ..write('amountCents: $amountCents, ')
@@ -5220,6 +5793,20 @@ class $SettingsEntriesTable extends SettingsEntries
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $SettingsEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _reportIdMeta = const VerificationMeta(
+    'reportId',
+  );
+  @override
+  late final GeneratedColumn<int> reportId = GeneratedColumn<int>(
+    'report_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES reports (id) ON DELETE CASCADE',
+    ),
+  );
   static const VerificationMeta _keyMeta = const VerificationMeta('key');
   @override
   late final GeneratedColumn<String> key = GeneratedColumn<String>(
@@ -5239,7 +5826,7 @@ class $SettingsEntriesTable extends SettingsEntries
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [key, value];
+  List<GeneratedColumn> get $columns => [reportId, key, value];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -5252,6 +5839,14 @@ class $SettingsEntriesTable extends SettingsEntries
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('report_id')) {
+      context.handle(
+        _reportIdMeta,
+        reportId.isAcceptableOrUnknown(data['report_id']!, _reportIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_reportIdMeta);
+    }
     if (data.containsKey('key')) {
       context.handle(
         _keyMeta,
@@ -5272,11 +5867,15 @@ class $SettingsEntriesTable extends SettingsEntries
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {key};
+  Set<GeneratedColumn> get $primaryKey => {reportId, key};
   @override
   SettingsEntryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SettingsEntryRow(
+      reportId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}report_id'],
+      )!,
       key: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}key'],
@@ -5296,19 +5895,29 @@ class $SettingsEntriesTable extends SettingsEntries
 
 class SettingsEntryRow extends DataClass
     implements Insertable<SettingsEntryRow> {
+  final int reportId;
   final String key;
   final String value;
-  const SettingsEntryRow({required this.key, required this.value});
+  const SettingsEntryRow({
+    required this.reportId,
+    required this.key,
+    required this.value,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['report_id'] = Variable<int>(reportId);
     map['key'] = Variable<String>(key);
     map['value'] = Variable<String>(value);
     return map;
   }
 
   SettingsEntriesCompanion toCompanion(bool nullToAbsent) {
-    return SettingsEntriesCompanion(key: Value(key), value: Value(value));
+    return SettingsEntriesCompanion(
+      reportId: Value(reportId),
+      key: Value(key),
+      value: Value(value),
+    );
   }
 
   factory SettingsEntryRow.fromJson(
@@ -5317,6 +5926,7 @@ class SettingsEntryRow extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SettingsEntryRow(
+      reportId: serializer.fromJson<int>(json['reportId']),
       key: serializer.fromJson<String>(json['key']),
       value: serializer.fromJson<String>(json['value']),
     );
@@ -5325,15 +5935,21 @@ class SettingsEntryRow extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'reportId': serializer.toJson<int>(reportId),
       'key': serializer.toJson<String>(key),
       'value': serializer.toJson<String>(value),
     };
   }
 
-  SettingsEntryRow copyWith({String? key, String? value}) =>
-      SettingsEntryRow(key: key ?? this.key, value: value ?? this.value);
+  SettingsEntryRow copyWith({int? reportId, String? key, String? value}) =>
+      SettingsEntryRow(
+        reportId: reportId ?? this.reportId,
+        key: key ?? this.key,
+        value: value ?? this.value,
+      );
   SettingsEntryRow copyWithCompanion(SettingsEntriesCompanion data) {
     return SettingsEntryRow(
+      reportId: data.reportId.present ? data.reportId.value : this.reportId,
       key: data.key.present ? data.key.value : this.key,
       value: data.value.present ? data.value.value : this.value,
     );
@@ -5342,6 +5958,7 @@ class SettingsEntryRow extends DataClass
   @override
   String toString() {
     return (StringBuffer('SettingsEntryRow(')
+          ..write('reportId: $reportId, ')
           ..write('key: $key, ')
           ..write('value: $value')
           ..write(')'))
@@ -5349,36 +5966,43 @@ class SettingsEntryRow extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(key, value);
+  int get hashCode => Object.hash(reportId, key, value);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SettingsEntryRow &&
+          other.reportId == this.reportId &&
           other.key == this.key &&
           other.value == this.value);
 }
 
 class SettingsEntriesCompanion extends UpdateCompanion<SettingsEntryRow> {
+  final Value<int> reportId;
   final Value<String> key;
   final Value<String> value;
   final Value<int> rowid;
   const SettingsEntriesCompanion({
+    this.reportId = const Value.absent(),
     this.key = const Value.absent(),
     this.value = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SettingsEntriesCompanion.insert({
+    required int reportId,
     required String key,
     required String value,
     this.rowid = const Value.absent(),
-  }) : key = Value(key),
+  }) : reportId = Value(reportId),
+       key = Value(key),
        value = Value(value);
   static Insertable<SettingsEntryRow> custom({
+    Expression<int>? reportId,
     Expression<String>? key,
     Expression<String>? value,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (reportId != null) 'report_id': reportId,
       if (key != null) 'key': key,
       if (value != null) 'value': value,
       if (rowid != null) 'rowid': rowid,
@@ -5386,11 +6010,13 @@ class SettingsEntriesCompanion extends UpdateCompanion<SettingsEntryRow> {
   }
 
   SettingsEntriesCompanion copyWith({
+    Value<int>? reportId,
     Value<String>? key,
     Value<String>? value,
     Value<int>? rowid,
   }) {
     return SettingsEntriesCompanion(
+      reportId: reportId ?? this.reportId,
       key: key ?? this.key,
       value: value ?? this.value,
       rowid: rowid ?? this.rowid,
@@ -5400,6 +6026,9 @@ class SettingsEntriesCompanion extends UpdateCompanion<SettingsEntryRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (reportId.present) {
+      map['report_id'] = Variable<int>(reportId.value);
+    }
     if (key.present) {
       map['key'] = Variable<String>(key.value);
     }
@@ -5415,6 +6044,7 @@ class SettingsEntriesCompanion extends UpdateCompanion<SettingsEntryRow> {
   @override
   String toString() {
     return (StringBuffer('SettingsEntriesCompanion(')
+          ..write('reportId: $reportId, ')
           ..write('key: $key, ')
           ..write('value: $value, ')
           ..write('rowid: $rowid')
@@ -5426,6 +6056,7 @@ class SettingsEntriesCompanion extends UpdateCompanion<SettingsEntryRow> {
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
+  late final $ReportsTable reports = $ReportsTable(this);
   late final $RecurringItemsTable recurringItems = $RecurringItemsTable(this);
   late final $RecurringVersionsTable recurringVersions =
       $RecurringVersionsTable(this);
@@ -5454,6 +6085,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
+    reports,
     recurringItems,
     recurringVersions,
     annualItems,
@@ -5471,10 +6103,24 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
     WritePropagation(
       on: TableUpdateQuery.onTableName(
+        'reports',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('recurring_items', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
         'recurring_items',
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('recurring_versions', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'reports',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('annual_items', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -5485,17 +6131,877 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
+        'reports',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('cards', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
         'cards',
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('card_versions', kind: UpdateKind.delete)],
     ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'reports',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('months', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'reports',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('month_entries', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'reports',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('investment_moves', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'reports',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('settings_entries', kind: UpdateKind.delete)],
+    ),
   ]);
 }
 
+typedef $$ReportsTableCreateCompanionBuilder =
+    ReportsCompanion Function({
+      Value<int> id,
+      required String name,
+      Value<bool> isActive,
+    });
+typedef $$ReportsTableUpdateCompanionBuilder =
+    ReportsCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<bool> isActive,
+    });
+
+final class $$ReportsTableReferences
+    extends BaseReferences<_$AppDatabase, $ReportsTable, ReportRow> {
+  $$ReportsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$RecurringItemsTable, List<RecurringItemRow>>
+  _recurringItemsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.recurringItems,
+    aliasName: 'reports__id__recurring_items__report_id',
+  );
+
+  $$RecurringItemsTableProcessedTableManager get recurringItemsRefs {
+    final manager = $$RecurringItemsTableTableManager(
+      $_db,
+      $_db.recurringItems,
+    ).filter((f) => f.reportId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_recurringItemsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$AnnualItemsTable, List<AnnualItemRow>>
+  _annualItemsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.annualItems,
+    aliasName: 'reports__id__annual_items__report_id',
+  );
+
+  $$AnnualItemsTableProcessedTableManager get annualItemsRefs {
+    final manager = $$AnnualItemsTableTableManager(
+      $_db,
+      $_db.annualItems,
+    ).filter((f) => f.reportId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_annualItemsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$CardsTable, List<CardRow>> _cardsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.cards,
+    aliasName: 'reports__id__cards__report_id',
+  );
+
+  $$CardsTableProcessedTableManager get cardsRefs {
+    final manager = $$CardsTableTableManager(
+      $_db,
+      $_db.cards,
+    ).filter((f) => f.reportId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_cardsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$MonthsTable, List<MonthRow>> _monthsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.months,
+    aliasName: 'reports__id__months__report_id',
+  );
+
+  $$MonthsTableProcessedTableManager get monthsRefs {
+    final manager = $$MonthsTableTableManager(
+      $_db,
+      $_db.months,
+    ).filter((f) => f.reportId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_monthsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$MonthEntriesTable, List<MonthEntryRow>>
+  _monthEntriesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.monthEntries,
+    aliasName: 'reports__id__month_entries__report_id',
+  );
+
+  $$MonthEntriesTableProcessedTableManager get monthEntriesRefs {
+    final manager = $$MonthEntriesTableTableManager(
+      $_db,
+      $_db.monthEntries,
+    ).filter((f) => f.reportId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_monthEntriesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$InvestmentMovesTable, List<InvestmentMoveRow>>
+  _investmentMovesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.investmentMoves,
+    aliasName: 'reports__id__investment_moves__report_id',
+  );
+
+  $$InvestmentMovesTableProcessedTableManager get investmentMovesRefs {
+    final manager = $$InvestmentMovesTableTableManager(
+      $_db,
+      $_db.investmentMoves,
+    ).filter((f) => f.reportId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _investmentMovesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$SettingsEntriesTable, List<SettingsEntryRow>>
+  _settingsEntriesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.settingsEntries,
+    aliasName: 'reports__id__settings_entries__report_id',
+  );
+
+  $$SettingsEntriesTableProcessedTableManager get settingsEntriesRefs {
+    final manager = $$SettingsEntriesTableTableManager(
+      $_db,
+      $_db.settingsEntries,
+    ).filter((f) => f.reportId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _settingsEntriesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ReportsTableFilterComposer
+    extends Composer<_$AppDatabase, $ReportsTable> {
+  $$ReportsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> recurringItemsRefs(
+    Expression<bool> Function($$RecurringItemsTableFilterComposer f) f,
+  ) {
+    final $$RecurringItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurringItems,
+      getReferencedColumn: (t) => t.reportId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.recurringItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> annualItemsRefs(
+    Expression<bool> Function($$AnnualItemsTableFilterComposer f) f,
+  ) {
+    final $$AnnualItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.annualItems,
+      getReferencedColumn: (t) => t.reportId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AnnualItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.annualItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> cardsRefs(
+    Expression<bool> Function($$CardsTableFilterComposer f) f,
+  ) {
+    final $$CardsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cards,
+      getReferencedColumn: (t) => t.reportId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardsTableFilterComposer(
+            $db: $db,
+            $table: $db.cards,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> monthsRefs(
+    Expression<bool> Function($$MonthsTableFilterComposer f) f,
+  ) {
+    final $$MonthsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.months,
+      getReferencedColumn: (t) => t.reportId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MonthsTableFilterComposer(
+            $db: $db,
+            $table: $db.months,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> monthEntriesRefs(
+    Expression<bool> Function($$MonthEntriesTableFilterComposer f) f,
+  ) {
+    final $$MonthEntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.monthEntries,
+      getReferencedColumn: (t) => t.reportId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MonthEntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.monthEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> investmentMovesRefs(
+    Expression<bool> Function($$InvestmentMovesTableFilterComposer f) f,
+  ) {
+    final $$InvestmentMovesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.investmentMoves,
+      getReferencedColumn: (t) => t.reportId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InvestmentMovesTableFilterComposer(
+            $db: $db,
+            $table: $db.investmentMoves,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> settingsEntriesRefs(
+    Expression<bool> Function($$SettingsEntriesTableFilterComposer f) f,
+  ) {
+    final $$SettingsEntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.settingsEntries,
+      getReferencedColumn: (t) => t.reportId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SettingsEntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.settingsEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ReportsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ReportsTable> {
+  $$ReportsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ReportsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ReportsTable> {
+  $$ReportsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  Expression<T> recurringItemsRefs<T extends Object>(
+    Expression<T> Function($$RecurringItemsTableAnnotationComposer a) f,
+  ) {
+    final $$RecurringItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recurringItems,
+      getReferencedColumn: (t) => t.reportId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecurringItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recurringItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> annualItemsRefs<T extends Object>(
+    Expression<T> Function($$AnnualItemsTableAnnotationComposer a) f,
+  ) {
+    final $$AnnualItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.annualItems,
+      getReferencedColumn: (t) => t.reportId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AnnualItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.annualItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> cardsRefs<T extends Object>(
+    Expression<T> Function($$CardsTableAnnotationComposer a) f,
+  ) {
+    final $$CardsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cards,
+      getReferencedColumn: (t) => t.reportId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cards,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> monthsRefs<T extends Object>(
+    Expression<T> Function($$MonthsTableAnnotationComposer a) f,
+  ) {
+    final $$MonthsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.months,
+      getReferencedColumn: (t) => t.reportId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MonthsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.months,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> monthEntriesRefs<T extends Object>(
+    Expression<T> Function($$MonthEntriesTableAnnotationComposer a) f,
+  ) {
+    final $$MonthEntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.monthEntries,
+      getReferencedColumn: (t) => t.reportId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MonthEntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.monthEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> investmentMovesRefs<T extends Object>(
+    Expression<T> Function($$InvestmentMovesTableAnnotationComposer a) f,
+  ) {
+    final $$InvestmentMovesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.investmentMoves,
+      getReferencedColumn: (t) => t.reportId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InvestmentMovesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.investmentMoves,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> settingsEntriesRefs<T extends Object>(
+    Expression<T> Function($$SettingsEntriesTableAnnotationComposer a) f,
+  ) {
+    final $$SettingsEntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.settingsEntries,
+      getReferencedColumn: (t) => t.reportId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SettingsEntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.settingsEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ReportsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ReportsTable,
+          ReportRow,
+          $$ReportsTableFilterComposer,
+          $$ReportsTableOrderingComposer,
+          $$ReportsTableAnnotationComposer,
+          $$ReportsTableCreateCompanionBuilder,
+          $$ReportsTableUpdateCompanionBuilder,
+          (ReportRow, $$ReportsTableReferences),
+          ReportRow,
+          PrefetchHooks Function({
+            bool recurringItemsRefs,
+            bool annualItemsRefs,
+            bool cardsRefs,
+            bool monthsRefs,
+            bool monthEntriesRefs,
+            bool investmentMovesRefs,
+            bool settingsEntriesRefs,
+          })
+        > {
+  $$ReportsTableTableManager(_$AppDatabase db, $ReportsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReportsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReportsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ReportsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+              }) => ReportsCompanion(id: id, name: name, isActive: isActive),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                Value<bool> isActive = const Value.absent(),
+              }) => ReportsCompanion.insert(
+                id: id,
+                name: name,
+                isActive: isActive,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$ReportsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                recurringItemsRefs = false,
+                annualItemsRefs = false,
+                cardsRefs = false,
+                monthsRefs = false,
+                monthEntriesRefs = false,
+                investmentMovesRefs = false,
+                settingsEntriesRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (recurringItemsRefs) db.recurringItems,
+                    if (annualItemsRefs) db.annualItems,
+                    if (cardsRefs) db.cards,
+                    if (monthsRefs) db.months,
+                    if (monthEntriesRefs) db.monthEntries,
+                    if (investmentMovesRefs) db.investmentMoves,
+                    if (settingsEntriesRefs) db.settingsEntries,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (recurringItemsRefs)
+                        await $_getPrefetchedData<
+                          ReportRow,
+                          $ReportsTable,
+                          RecurringItemRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ReportsTableReferences
+                              ._recurringItemsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ReportsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).recurringItemsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.reportId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (annualItemsRefs)
+                        await $_getPrefetchedData<
+                          ReportRow,
+                          $ReportsTable,
+                          AnnualItemRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ReportsTableReferences
+                              ._annualItemsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ReportsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).annualItemsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.reportId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (cardsRefs)
+                        await $_getPrefetchedData<
+                          ReportRow,
+                          $ReportsTable,
+                          CardRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ReportsTableReferences
+                              ._cardsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ReportsTableReferences(db, table, p0).cardsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.reportId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (monthsRefs)
+                        await $_getPrefetchedData<
+                          ReportRow,
+                          $ReportsTable,
+                          MonthRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ReportsTableReferences
+                              ._monthsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ReportsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).monthsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.reportId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (monthEntriesRefs)
+                        await $_getPrefetchedData<
+                          ReportRow,
+                          $ReportsTable,
+                          MonthEntryRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ReportsTableReferences
+                              ._monthEntriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ReportsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).monthEntriesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.reportId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (investmentMovesRefs)
+                        await $_getPrefetchedData<
+                          ReportRow,
+                          $ReportsTable,
+                          InvestmentMoveRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ReportsTableReferences
+                              ._investmentMovesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ReportsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).investmentMovesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.reportId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (settingsEntriesRefs)
+                        await $_getPrefetchedData<
+                          ReportRow,
+                          $ReportsTable,
+                          SettingsEntryRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ReportsTableReferences
+                              ._settingsEntriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ReportsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).settingsEntriesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.reportId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ReportsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ReportsTable,
+      ReportRow,
+      $$ReportsTableFilterComposer,
+      $$ReportsTableOrderingComposer,
+      $$ReportsTableAnnotationComposer,
+      $$ReportsTableCreateCompanionBuilder,
+      $$ReportsTableUpdateCompanionBuilder,
+      (ReportRow, $$ReportsTableReferences),
+      ReportRow,
+      PrefetchHooks Function({
+        bool recurringItemsRefs,
+        bool annualItemsRefs,
+        bool cardsRefs,
+        bool monthsRefs,
+        bool monthEntriesRefs,
+        bool investmentMovesRefs,
+        bool settingsEntriesRefs,
+      })
+    >;
 typedef $$RecurringItemsTableCreateCompanionBuilder =
     RecurringItemsCompanion Function({
       Value<int> id,
+      required int reportId,
       required FlowKind kind,
       required String name,
       required int amountCents,
@@ -5509,6 +7015,7 @@ typedef $$RecurringItemsTableCreateCompanionBuilder =
 typedef $$RecurringItemsTableUpdateCompanionBuilder =
     RecurringItemsCompanion Function({
       Value<int> id,
+      Value<int> reportId,
       Value<FlowKind> kind,
       Value<String> name,
       Value<int> amountCents,
@@ -5528,6 +7035,23 @@ final class $$RecurringItemsTableReferences
     super.$_table,
     super.$_typedResult,
   );
+
+  static $ReportsTable _reportIdTable(_$AppDatabase db) =>
+      db.reports.createAlias('recurring_items__report_id__reports__id');
+
+  $$ReportsTableProcessedTableManager get reportId {
+    final $_column = $_itemColumn<int>('report_id')!;
+
+    final manager = $$ReportsTableTableManager(
+      $_db,
+      $_db.reports,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_reportIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 
   static MultiTypedResultKey<$RecurringVersionsTable, List<RecurringVersionRow>>
   _recurringVersionsRefsTable(_$AppDatabase db) =>
@@ -5610,6 +7134,29 @@ class $$RecurringItemsTableFilterComposer
     column: $table.sortOrder,
     builder: (column) => ColumnFilters(column),
   );
+
+  $$ReportsTableFilterComposer get reportId {
+    final $$ReportsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportsTableFilterComposer(
+            $db: $db,
+            $table: $db.reports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<bool> recurringVersionsRefs(
     Expression<bool> Function($$RecurringVersionsTableFilterComposer f) f,
@@ -5695,6 +7242,29 @@ class $$RecurringItemsTableOrderingComposer
     column: $table.sortOrder,
     builder: (column) => ColumnOrderings(column),
   );
+
+  $$ReportsTableOrderingComposer get reportId {
+    final $$ReportsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportsTableOrderingComposer(
+            $db: $db,
+            $table: $db.reports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$RecurringItemsTableAnnotationComposer
@@ -5742,6 +7312,29 @@ class $$RecurringItemsTableAnnotationComposer
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
 
+  $$ReportsTableAnnotationComposer get reportId {
+    final $$ReportsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.reports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<T> recurringVersionsRefs<T extends Object>(
     Expression<T> Function($$RecurringVersionsTableAnnotationComposer a) f,
   ) {
@@ -5782,7 +7375,7 @@ class $$RecurringItemsTableTableManager
           $$RecurringItemsTableUpdateCompanionBuilder,
           (RecurringItemRow, $$RecurringItemsTableReferences),
           RecurringItemRow,
-          PrefetchHooks Function({bool recurringVersionsRefs})
+          PrefetchHooks Function({bool reportId, bool recurringVersionsRefs})
         > {
   $$RecurringItemsTableTableManager(
     _$AppDatabase db,
@@ -5800,6 +7393,7 @@ class $$RecurringItemsTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<int> reportId = const Value.absent(),
                 Value<FlowKind> kind = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<int> amountCents = const Value.absent(),
@@ -5811,6 +7405,7 @@ class $$RecurringItemsTableTableManager
                 Value<int> sortOrder = const Value.absent(),
               }) => RecurringItemsCompanion(
                 id: id,
+                reportId: reportId,
                 kind: kind,
                 name: name,
                 amountCents: amountCents,
@@ -5824,6 +7419,7 @@ class $$RecurringItemsTableTableManager
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                required int reportId,
                 required FlowKind kind,
                 required String name,
                 required int amountCents,
@@ -5835,6 +7431,7 @@ class $$RecurringItemsTableTableManager
                 Value<int> sortOrder = const Value.absent(),
               }) => RecurringItemsCompanion.insert(
                 id: id,
+                reportId: reportId,
                 kind: kind,
                 name: name,
                 amountCents: amountCents,
@@ -5853,38 +7450,74 @@ class $$RecurringItemsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({recurringVersionsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (recurringVersionsRefs) db.recurringVersions,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (recurringVersionsRefs)
-                    await $_getPrefetchedData<
-                      RecurringItemRow,
-                      $RecurringItemsTable,
-                      RecurringVersionRow
-                    >(
-                      currentTable: table,
-                      referencedTable: $$RecurringItemsTableReferences
-                          ._recurringVersionsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$RecurringItemsTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).recurringVersionsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.itemId == item.id),
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({reportId = false, recurringVersionsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (recurringVersionsRefs) db.recurringVersions,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (reportId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.reportId,
+                                    referencedTable:
+                                        $$RecurringItemsTableReferences
+                                            ._reportIdTable(db),
+                                    referencedColumn:
+                                        $$RecurringItemsTableReferences
+                                            ._reportIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (recurringVersionsRefs)
+                        await $_getPrefetchedData<
+                          RecurringItemRow,
+                          $RecurringItemsTable,
+                          RecurringVersionRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$RecurringItemsTableReferences
+                              ._recurringVersionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$RecurringItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).recurringVersionsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.itemId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -5901,7 +7534,7 @@ typedef $$RecurringItemsTableProcessedTableManager =
       $$RecurringItemsTableUpdateCompanionBuilder,
       (RecurringItemRow, $$RecurringItemsTableReferences),
       RecurringItemRow,
-      PrefetchHooks Function({bool recurringVersionsRefs})
+      PrefetchHooks Function({bool reportId, bool recurringVersionsRefs})
     >;
 typedef $$RecurringVersionsTableCreateCompanionBuilder =
     RecurringVersionsCompanion Function({
@@ -6316,6 +7949,7 @@ typedef $$RecurringVersionsTableProcessedTableManager =
 typedef $$AnnualItemsTableCreateCompanionBuilder =
     AnnualItemsCompanion Function({
       Value<int> id,
+      required int reportId,
       required FlowKind kind,
       required String name,
       required int monthOfYear,
@@ -6329,6 +7963,7 @@ typedef $$AnnualItemsTableCreateCompanionBuilder =
 typedef $$AnnualItemsTableUpdateCompanionBuilder =
     AnnualItemsCompanion Function({
       Value<int> id,
+      Value<int> reportId,
       Value<FlowKind> kind,
       Value<String> name,
       Value<int> monthOfYear,
@@ -6343,6 +7978,23 @@ typedef $$AnnualItemsTableUpdateCompanionBuilder =
 final class $$AnnualItemsTableReferences
     extends BaseReferences<_$AppDatabase, $AnnualItemsTable, AnnualItemRow> {
   $$AnnualItemsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ReportsTable _reportIdTable(_$AppDatabase db) =>
+      db.reports.createAlias('annual_items__report_id__reports__id');
+
+  $$ReportsTableProcessedTableManager get reportId {
+    final $_column = $_itemColumn<int>('report_id')!;
+
+    final manager = $$ReportsTableTableManager(
+      $_db,
+      $_db.reports,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_reportIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 
   static MultiTypedResultKey<$AnnualVersionsTable, List<AnnualVersionRow>>
   _annualVersionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
@@ -6422,6 +8074,29 @@ class $$AnnualItemsTableFilterComposer
     column: $table.validTo,
     builder: (column) => ColumnFilters(column),
   );
+
+  $$ReportsTableFilterComposer get reportId {
+    final $$ReportsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportsTableFilterComposer(
+            $db: $db,
+            $table: $db.reports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<bool> annualVersionsRefs(
     Expression<bool> Function($$AnnualVersionsTableFilterComposer f) f,
@@ -6507,6 +8182,29 @@ class $$AnnualItemsTableOrderingComposer
     column: $table.validTo,
     builder: (column) => ColumnOrderings(column),
   );
+
+  $$ReportsTableOrderingComposer get reportId {
+    final $$ReportsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportsTableOrderingComposer(
+            $db: $db,
+            $table: $db.reports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$AnnualItemsTableAnnotationComposer
@@ -6556,6 +8254,29 @@ class $$AnnualItemsTableAnnotationComposer
   GeneratedColumn<int> get validTo =>
       $composableBuilder(column: $table.validTo, builder: (column) => column);
 
+  $$ReportsTableAnnotationComposer get reportId {
+    final $$ReportsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.reports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<T> annualVersionsRefs<T extends Object>(
     Expression<T> Function($$AnnualVersionsTableAnnotationComposer a) f,
   ) {
@@ -6595,7 +8316,7 @@ class $$AnnualItemsTableTableManager
           $$AnnualItemsTableUpdateCompanionBuilder,
           (AnnualItemRow, $$AnnualItemsTableReferences),
           AnnualItemRow,
-          PrefetchHooks Function({bool annualVersionsRefs})
+          PrefetchHooks Function({bool reportId, bool annualVersionsRefs})
         > {
   $$AnnualItemsTableTableManager(_$AppDatabase db, $AnnualItemsTable table)
     : super(
@@ -6611,6 +8332,7 @@ class $$AnnualItemsTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<int> reportId = const Value.absent(),
                 Value<FlowKind> kind = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<int> monthOfYear = const Value.absent(),
@@ -6622,6 +8344,7 @@ class $$AnnualItemsTableTableManager
                 Value<int?> validTo = const Value.absent(),
               }) => AnnualItemsCompanion(
                 id: id,
+                reportId: reportId,
                 kind: kind,
                 name: name,
                 monthOfYear: monthOfYear,
@@ -6635,6 +8358,7 @@ class $$AnnualItemsTableTableManager
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                required int reportId,
                 required FlowKind kind,
                 required String name,
                 required int monthOfYear,
@@ -6646,6 +8370,7 @@ class $$AnnualItemsTableTableManager
                 Value<int?> validTo = const Value.absent(),
               }) => AnnualItemsCompanion.insert(
                 id: id,
+                reportId: reportId,
                 kind: kind,
                 name: name,
                 monthOfYear: monthOfYear,
@@ -6664,38 +8389,74 @@ class $$AnnualItemsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({annualVersionsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (annualVersionsRefs) db.annualVersions,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (annualVersionsRefs)
-                    await $_getPrefetchedData<
-                      AnnualItemRow,
-                      $AnnualItemsTable,
-                      AnnualVersionRow
-                    >(
-                      currentTable: table,
-                      referencedTable: $$AnnualItemsTableReferences
-                          ._annualVersionsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$AnnualItemsTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).annualVersionsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.itemId == item.id),
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({reportId = false, annualVersionsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (annualVersionsRefs) db.annualVersions,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (reportId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.reportId,
+                                    referencedTable:
+                                        $$AnnualItemsTableReferences
+                                            ._reportIdTable(db),
+                                    referencedColumn:
+                                        $$AnnualItemsTableReferences
+                                            ._reportIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (annualVersionsRefs)
+                        await $_getPrefetchedData<
+                          AnnualItemRow,
+                          $AnnualItemsTable,
+                          AnnualVersionRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AnnualItemsTableReferences
+                              ._annualVersionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AnnualItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).annualVersionsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.itemId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -6712,7 +8473,7 @@ typedef $$AnnualItemsTableProcessedTableManager =
       $$AnnualItemsTableUpdateCompanionBuilder,
       (AnnualItemRow, $$AnnualItemsTableReferences),
       AnnualItemRow,
-      PrefetchHooks Function({bool annualVersionsRefs})
+      PrefetchHooks Function({bool reportId, bool annualVersionsRefs})
     >;
 typedef $$AnnualVersionsTableCreateCompanionBuilder =
     AnnualVersionsCompanion Function({
@@ -7159,6 +8920,7 @@ typedef $$AnnualVersionsTableProcessedTableManager =
 typedef $$CardsTableCreateCompanionBuilder =
     CardsCompanion Function({
       Value<int> id,
+      required int reportId,
       required String nickname,
       Value<String?> lastDigits,
       required int goalCents,
@@ -7170,6 +8932,7 @@ typedef $$CardsTableCreateCompanionBuilder =
 typedef $$CardsTableUpdateCompanionBuilder =
     CardsCompanion Function({
       Value<int> id,
+      Value<int> reportId,
       Value<String> nickname,
       Value<String?> lastDigits,
       Value<int> goalCents,
@@ -7182,6 +8945,23 @@ typedef $$CardsTableUpdateCompanionBuilder =
 final class $$CardsTableReferences
     extends BaseReferences<_$AppDatabase, $CardsTable, CardRow> {
   $$CardsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ReportsTable _reportIdTable(_$AppDatabase db) =>
+      db.reports.createAlias('cards__report_id__reports__id');
+
+  $$ReportsTableProcessedTableManager get reportId {
+    final $_column = $_itemColumn<int>('report_id')!;
+
+    final manager = $$ReportsTableTableManager(
+      $_db,
+      $_db.reports,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_reportIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 
   static MultiTypedResultKey<$CardVersionsTable, List<CardVersionRow>>
   _cardVersionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
@@ -7249,6 +9029,29 @@ class $$CardsTableFilterComposer extends Composer<_$AppDatabase, $CardsTable> {
     column: $table.sortOrder,
     builder: (column) => ColumnFilters(column),
   );
+
+  $$ReportsTableFilterComposer get reportId {
+    final $$ReportsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportsTableFilterComposer(
+            $db: $db,
+            $table: $db.reports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<bool> cardVersionsRefs(
     Expression<bool> Function($$CardVersionsTableFilterComposer f) f,
@@ -7324,6 +9127,29 @@ class $$CardsTableOrderingComposer
     column: $table.sortOrder,
     builder: (column) => ColumnOrderings(column),
   );
+
+  $$ReportsTableOrderingComposer get reportId {
+    final $$ReportsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportsTableOrderingComposer(
+            $db: $db,
+            $table: $db.reports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$CardsTableAnnotationComposer
@@ -7362,6 +9188,29 @@ class $$CardsTableAnnotationComposer
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  $$ReportsTableAnnotationComposer get reportId {
+    final $$ReportsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.reports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<T> cardVersionsRefs<T extends Object>(
     Expression<T> Function($$CardVersionsTableAnnotationComposer a) f,
@@ -7402,7 +9251,7 @@ class $$CardsTableTableManager
           $$CardsTableUpdateCompanionBuilder,
           (CardRow, $$CardsTableReferences),
           CardRow,
-          PrefetchHooks Function({bool cardVersionsRefs})
+          PrefetchHooks Function({bool reportId, bool cardVersionsRefs})
         > {
   $$CardsTableTableManager(_$AppDatabase db, $CardsTable table)
     : super(
@@ -7418,6 +9267,7 @@ class $$CardsTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<int> reportId = const Value.absent(),
                 Value<String> nickname = const Value.absent(),
                 Value<String?> lastDigits = const Value.absent(),
                 Value<int> goalCents = const Value.absent(),
@@ -7427,6 +9277,7 @@ class $$CardsTableTableManager
                 Value<int> sortOrder = const Value.absent(),
               }) => CardsCompanion(
                 id: id,
+                reportId: reportId,
                 nickname: nickname,
                 lastDigits: lastDigits,
                 goalCents: goalCents,
@@ -7438,6 +9289,7 @@ class $$CardsTableTableManager
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                required int reportId,
                 required String nickname,
                 Value<String?> lastDigits = const Value.absent(),
                 required int goalCents,
@@ -7447,6 +9299,7 @@ class $$CardsTableTableManager
                 Value<int> sortOrder = const Value.absent(),
               }) => CardsCompanion.insert(
                 id: id,
+                reportId: reportId,
                 nickname: nickname,
                 lastDigits: lastDigits,
                 goalCents: goalCents,
@@ -7461,35 +9314,72 @@ class $$CardsTableTableManager
                     (e.readTable(table), $$CardsTableReferences(db, table, e)),
               )
               .toList(),
-          prefetchHooksCallback: ({cardVersionsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (cardVersionsRefs) db.cardVersions],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (cardVersionsRefs)
-                    await $_getPrefetchedData<
-                      CardRow,
-                      $CardsTable,
-                      CardVersionRow
-                    >(
-                      currentTable: table,
-                      referencedTable: $$CardsTableReferences
-                          ._cardVersionsRefsTable(db),
-                      managerFromTypedResult: (p0) => $$CardsTableReferences(
-                        db,
-                        table,
-                        p0,
-                      ).cardVersionsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.cardId == item.id),
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({reportId = false, cardVersionsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (cardVersionsRefs) db.cardVersions,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (reportId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.reportId,
+                                    referencedTable: $$CardsTableReferences
+                                        ._reportIdTable(db),
+                                    referencedColumn: $$CardsTableReferences
+                                        ._reportIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (cardVersionsRefs)
+                        await $_getPrefetchedData<
+                          CardRow,
+                          $CardsTable,
+                          CardVersionRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CardsTableReferences
+                              ._cardVersionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CardsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).cardVersionsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.cardId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -7506,7 +9396,7 @@ typedef $$CardsTableProcessedTableManager =
       $$CardsTableUpdateCompanionBuilder,
       (CardRow, $$CardsTableReferences),
       CardRow,
-      PrefetchHooks Function({bool cardVersionsRefs})
+      PrefetchHooks Function({bool reportId, bool cardVersionsRefs})
     >;
 typedef $$CardVersionsTableCreateCompanionBuilder =
     CardVersionsCompanion Function({
@@ -7882,40 +9772,43 @@ typedef $$CardVersionsTableProcessedTableManager =
     >;
 typedef $$MonthsTableCreateCompanionBuilder =
     MonthsCompanion Function({
-      Value<int> monthKey,
+      required int reportId,
+      required int monthKey,
       required DateTime generatedAt,
       Value<DateTime?> closedAt,
       Value<int?> investmentDeltaCents,
       Value<int?> closingBalanceCents,
+      Value<int> rowid,
     });
 typedef $$MonthsTableUpdateCompanionBuilder =
     MonthsCompanion Function({
+      Value<int> reportId,
       Value<int> monthKey,
       Value<DateTime> generatedAt,
       Value<DateTime?> closedAt,
       Value<int?> investmentDeltaCents,
       Value<int?> closingBalanceCents,
+      Value<int> rowid,
     });
 
 final class $$MonthsTableReferences
     extends BaseReferences<_$AppDatabase, $MonthsTable, MonthRow> {
   $$MonthsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static MultiTypedResultKey<$MonthEntriesTable, List<MonthEntryRow>>
-  _monthEntriesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.monthEntries,
-    aliasName: 'months__month_key__month_entries__month_key',
-  );
+  static $ReportsTable _reportIdTable(_$AppDatabase db) =>
+      db.reports.createAlias('months__report_id__reports__id');
 
-  $$MonthEntriesTableProcessedTableManager get monthEntriesRefs {
-    final manager = $$MonthEntriesTableTableManager($_db, $_db.monthEntries)
-        .filter(
-          (f) => f.monthKey.monthKey.sqlEquals($_itemColumn<int>('month_key')!),
-        );
+  $$ReportsTableProcessedTableManager get reportId {
+    final $_column = $_itemColumn<int>('report_id')!;
 
-    final cache = $_typedResult.readTableOrNull(_monthEntriesRefsTable($_db));
+    final manager = $$ReportsTableTableManager(
+      $_db,
+      $_db.reports,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_reportIdTable($_db));
+    if (item == null) return manager;
     return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
+      manager.$state.copyWith(prefetchedData: [item]),
     );
   }
 }
@@ -7954,29 +9847,27 @@ class $$MonthsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  Expression<bool> monthEntriesRefs(
-    Expression<bool> Function($$MonthEntriesTableFilterComposer f) f,
-  ) {
-    final $$MonthEntriesTableFilterComposer composer = $composerBuilder(
+  $$ReportsTableFilterComposer get reportId {
+    final $$ReportsTableFilterComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.monthKey,
-      referencedTable: $db.monthEntries,
-      getReferencedColumn: (t) => t.monthKey,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$MonthEntriesTableFilterComposer(
+          }) => $$ReportsTableFilterComposer(
             $db: $db,
-            $table: $db.monthEntries,
+            $table: $db.reports,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
                 $removeJoinBuilderFromRootComposer,
           ),
     );
-    return f(composer);
+    return composer;
   }
 }
 
@@ -8013,6 +9904,29 @@ class $$MonthsTableOrderingComposer
     column: $table.closingBalanceCents,
     builder: (column) => ColumnOrderings(column),
   );
+
+  $$ReportsTableOrderingComposer get reportId {
+    final $$ReportsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportsTableOrderingComposer(
+            $db: $db,
+            $table: $db.reports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$MonthsTableAnnotationComposer
@@ -8045,29 +9959,27 @@ class $$MonthsTableAnnotationComposer
     builder: (column) => column,
   );
 
-  Expression<T> monthEntriesRefs<T extends Object>(
-    Expression<T> Function($$MonthEntriesTableAnnotationComposer a) f,
-  ) {
-    final $$MonthEntriesTableAnnotationComposer composer = $composerBuilder(
+  $$ReportsTableAnnotationComposer get reportId {
+    final $$ReportsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.monthKey,
-      referencedTable: $db.monthEntries,
-      getReferencedColumn: (t) => t.monthKey,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$MonthEntriesTableAnnotationComposer(
+          }) => $$ReportsTableAnnotationComposer(
             $db: $db,
-            $table: $db.monthEntries,
+            $table: $db.reports,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
                 $removeJoinBuilderFromRootComposer,
           ),
     );
-    return f(composer);
+    return composer;
   }
 }
 
@@ -8084,7 +9996,7 @@ class $$MonthsTableTableManager
           $$MonthsTableUpdateCompanionBuilder,
           (MonthRow, $$MonthsTableReferences),
           MonthRow,
-          PrefetchHooks Function({bool monthEntriesRefs})
+          PrefetchHooks Function({bool reportId})
         > {
   $$MonthsTableTableManager(_$AppDatabase db, $MonthsTable table)
     : super(
@@ -8099,31 +10011,39 @@ class $$MonthsTableTableManager
               $$MonthsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<int> reportId = const Value.absent(),
                 Value<int> monthKey = const Value.absent(),
                 Value<DateTime> generatedAt = const Value.absent(),
                 Value<DateTime?> closedAt = const Value.absent(),
                 Value<int?> investmentDeltaCents = const Value.absent(),
                 Value<int?> closingBalanceCents = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
               }) => MonthsCompanion(
+                reportId: reportId,
                 monthKey: monthKey,
                 generatedAt: generatedAt,
                 closedAt: closedAt,
                 investmentDeltaCents: investmentDeltaCents,
                 closingBalanceCents: closingBalanceCents,
+                rowid: rowid,
               ),
           createCompanionCallback:
               ({
-                Value<int> monthKey = const Value.absent(),
+                required int reportId,
+                required int monthKey,
                 required DateTime generatedAt,
                 Value<DateTime?> closedAt = const Value.absent(),
                 Value<int?> investmentDeltaCents = const Value.absent(),
                 Value<int?> closingBalanceCents = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
               }) => MonthsCompanion.insert(
+                reportId: reportId,
                 monthKey: monthKey,
                 generatedAt: generatedAt,
                 closedAt: closedAt,
                 investmentDeltaCents: investmentDeltaCents,
                 closingBalanceCents: closingBalanceCents,
+                rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -8131,34 +10051,44 @@ class $$MonthsTableTableManager
                     (e.readTable(table), $$MonthsTableReferences(db, table, e)),
               )
               .toList(),
-          prefetchHooksCallback: ({monthEntriesRefs = false}) {
+          prefetchHooksCallback: ({reportId = false}) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [if (monthEntriesRefs) db.monthEntries],
-              addJoins: null,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (reportId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.reportId,
+                                referencedTable: $$MonthsTableReferences
+                                    ._reportIdTable(db),
+                                referencedColumn: $$MonthsTableReferences
+                                    ._reportIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
               getPrefetchedDataCallback: (items) async {
-                return [
-                  if (monthEntriesRefs)
-                    await $_getPrefetchedData<
-                      MonthRow,
-                      $MonthsTable,
-                      MonthEntryRow
-                    >(
-                      currentTable: table,
-                      referencedTable: $$MonthsTableReferences
-                          ._monthEntriesRefsTable(db),
-                      managerFromTypedResult: (p0) => $$MonthsTableReferences(
-                        db,
-                        table,
-                        p0,
-                      ).monthEntriesRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where(
-                            (e) => e.monthKey == item.monthKey,
-                          ),
-                      typedResults: items,
-                    ),
-                ];
+                return [];
               },
             );
           },
@@ -8178,11 +10108,12 @@ typedef $$MonthsTableProcessedTableManager =
       $$MonthsTableUpdateCompanionBuilder,
       (MonthRow, $$MonthsTableReferences),
       MonthRow,
-      PrefetchHooks Function({bool monthEntriesRefs})
+      PrefetchHooks Function({bool reportId})
     >;
 typedef $$MonthEntriesTableCreateCompanionBuilder =
     MonthEntriesCompanion Function({
       Value<int> id,
+      required int reportId,
       required int monthKey,
       required int referenceMonthKey,
       required EntryKind kind,
@@ -8203,6 +10134,7 @@ typedef $$MonthEntriesTableCreateCompanionBuilder =
 typedef $$MonthEntriesTableUpdateCompanionBuilder =
     MonthEntriesCompanion Function({
       Value<int> id,
+      Value<int> reportId,
       Value<int> monthKey,
       Value<int> referenceMonthKey,
       Value<EntryKind> kind,
@@ -8225,17 +10157,17 @@ final class $$MonthEntriesTableReferences
     extends BaseReferences<_$AppDatabase, $MonthEntriesTable, MonthEntryRow> {
   $$MonthEntriesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $MonthsTable _monthKeyTable(_$AppDatabase db) =>
-      db.months.createAlias('month_entries__month_key__months__month_key');
+  static $ReportsTable _reportIdTable(_$AppDatabase db) =>
+      db.reports.createAlias('month_entries__report_id__reports__id');
 
-  $$MonthsTableProcessedTableManager get monthKey {
-    final $_column = $_itemColumn<int>('month_key')!;
+  $$ReportsTableProcessedTableManager get reportId {
+    final $_column = $_itemColumn<int>('report_id')!;
 
-    final manager = $$MonthsTableTableManager(
+    final manager = $$ReportsTableTableManager(
       $_db,
-      $_db.months,
-    ).filter((f) => f.monthKey.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_monthKeyTable($_db));
+      $_db.reports,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_reportIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -8254,6 +10186,11 @@ class $$MonthEntriesTableFilterComposer
   });
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get monthKey => $composableBuilder(
+    column: $table.monthKey,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8335,20 +10272,20 @@ class $$MonthEntriesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  $$MonthsTableFilterComposer get monthKey {
-    final $$MonthsTableFilterComposer composer = $composerBuilder(
+  $$ReportsTableFilterComposer get reportId {
+    final $$ReportsTableFilterComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.monthKey,
-      referencedTable: $db.months,
-      getReferencedColumn: (t) => t.monthKey,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$MonthsTableFilterComposer(
+          }) => $$ReportsTableFilterComposer(
             $db: $db,
-            $table: $db.months,
+            $table: $db.reports,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -8370,6 +10307,11 @@ class $$MonthEntriesTableOrderingComposer
   });
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get monthKey => $composableBuilder(
+    column: $table.monthKey,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -8448,20 +10390,20 @@ class $$MonthEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  $$MonthsTableOrderingComposer get monthKey {
-    final $$MonthsTableOrderingComposer composer = $composerBuilder(
+  $$ReportsTableOrderingComposer get reportId {
+    final $$ReportsTableOrderingComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.monthKey,
-      referencedTable: $db.months,
-      getReferencedColumn: (t) => t.monthKey,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$MonthsTableOrderingComposer(
+          }) => $$ReportsTableOrderingComposer(
             $db: $db,
-            $table: $db.months,
+            $table: $db.reports,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -8483,6 +10425,9 @@ class $$MonthEntriesTableAnnotationComposer
   });
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get monthKey =>
+      $composableBuilder(column: $table.monthKey, builder: (column) => column);
 
   GeneratedColumn<int> get referenceMonthKey => $composableBuilder(
     column: $table.referenceMonthKey,
@@ -8539,20 +10484,20 @@ class $$MonthEntriesTableAnnotationComposer
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
-  $$MonthsTableAnnotationComposer get monthKey {
-    final $$MonthsTableAnnotationComposer composer = $composerBuilder(
+  $$ReportsTableAnnotationComposer get reportId {
+    final $$ReportsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.monthKey,
-      referencedTable: $db.months,
-      getReferencedColumn: (t) => t.monthKey,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$MonthsTableAnnotationComposer(
+          }) => $$ReportsTableAnnotationComposer(
             $db: $db,
-            $table: $db.months,
+            $table: $db.reports,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -8576,7 +10521,7 @@ class $$MonthEntriesTableTableManager
           $$MonthEntriesTableUpdateCompanionBuilder,
           (MonthEntryRow, $$MonthEntriesTableReferences),
           MonthEntryRow,
-          PrefetchHooks Function({bool monthKey})
+          PrefetchHooks Function({bool reportId})
         > {
   $$MonthEntriesTableTableManager(_$AppDatabase db, $MonthEntriesTable table)
     : super(
@@ -8592,6 +10537,7 @@ class $$MonthEntriesTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<int> reportId = const Value.absent(),
                 Value<int> monthKey = const Value.absent(),
                 Value<int> referenceMonthKey = const Value.absent(),
                 Value<EntryKind> kind = const Value.absent(),
@@ -8610,6 +10556,7 @@ class $$MonthEntriesTableTableManager
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => MonthEntriesCompanion(
                 id: id,
+                reportId: reportId,
                 monthKey: monthKey,
                 referenceMonthKey: referenceMonthKey,
                 kind: kind,
@@ -8630,6 +10577,7 @@ class $$MonthEntriesTableTableManager
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                required int reportId,
                 required int monthKey,
                 required int referenceMonthKey,
                 required EntryKind kind,
@@ -8648,6 +10596,7 @@ class $$MonthEntriesTableTableManager
                 required DateTime updatedAt,
               }) => MonthEntriesCompanion.insert(
                 id: id,
+                reportId: reportId,
                 monthKey: monthKey,
                 referenceMonthKey: referenceMonthKey,
                 kind: kind,
@@ -8673,7 +10622,7 @@ class $$MonthEntriesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({monthKey = false}) {
+          prefetchHooksCallback: ({reportId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
@@ -8693,16 +10642,16 @@ class $$MonthEntriesTableTableManager
                       dynamic
                     >
                   >(state) {
-                    if (monthKey) {
+                    if (reportId) {
                       state =
                           state.withJoin(
                                 currentTable: table,
-                                currentColumn: table.monthKey,
+                                currentColumn: table.reportId,
                                 referencedTable: $$MonthEntriesTableReferences
-                                    ._monthKeyTable(db),
+                                    ._reportIdTable(db),
                                 referencedColumn: $$MonthEntriesTableReferences
-                                    ._monthKeyTable(db)
-                                    .monthKey,
+                                    ._reportIdTable(db)
+                                    .id,
                               )
                               as T;
                     }
@@ -8730,11 +10679,12 @@ typedef $$MonthEntriesTableProcessedTableManager =
       $$MonthEntriesTableUpdateCompanionBuilder,
       (MonthEntryRow, $$MonthEntriesTableReferences),
       MonthEntryRow,
-      PrefetchHooks Function({bool monthKey})
+      PrefetchHooks Function({bool reportId})
     >;
 typedef $$InvestmentMovesTableCreateCompanionBuilder =
     InvestmentMovesCompanion Function({
       Value<int> id,
+      required int reportId,
       required int monthKey,
       required int day,
       required int amountCents,
@@ -8743,11 +10693,43 @@ typedef $$InvestmentMovesTableCreateCompanionBuilder =
 typedef $$InvestmentMovesTableUpdateCompanionBuilder =
     InvestmentMovesCompanion Function({
       Value<int> id,
+      Value<int> reportId,
       Value<int> monthKey,
       Value<int> day,
       Value<int> amountCents,
       Value<String?> note,
     });
+
+final class $$InvestmentMovesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $InvestmentMovesTable,
+          InvestmentMoveRow
+        > {
+  $$InvestmentMovesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ReportsTable _reportIdTable(_$AppDatabase db) =>
+      db.reports.createAlias('investment_moves__report_id__reports__id');
+
+  $$ReportsTableProcessedTableManager get reportId {
+    final $_column = $_itemColumn<int>('report_id')!;
+
+    final manager = $$ReportsTableTableManager(
+      $_db,
+      $_db.reports,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_reportIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
 
 class $$InvestmentMovesTableFilterComposer
     extends Composer<_$AppDatabase, $InvestmentMovesTable> {
@@ -8782,6 +10764,29 @@ class $$InvestmentMovesTableFilterComposer
     column: $table.note,
     builder: (column) => ColumnFilters(column),
   );
+
+  $$ReportsTableFilterComposer get reportId {
+    final $$ReportsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportsTableFilterComposer(
+            $db: $db,
+            $table: $db.reports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$InvestmentMovesTableOrderingComposer
@@ -8817,6 +10822,29 @@ class $$InvestmentMovesTableOrderingComposer
     column: $table.note,
     builder: (column) => ColumnOrderings(column),
   );
+
+  $$ReportsTableOrderingComposer get reportId {
+    final $$ReportsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportsTableOrderingComposer(
+            $db: $db,
+            $table: $db.reports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$InvestmentMovesTableAnnotationComposer
@@ -8844,6 +10872,29 @@ class $$InvestmentMovesTableAnnotationComposer
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  $$ReportsTableAnnotationComposer get reportId {
+    final $$ReportsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.reports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$InvestmentMovesTableTableManager
@@ -8857,16 +10908,9 @@ class $$InvestmentMovesTableTableManager
           $$InvestmentMovesTableAnnotationComposer,
           $$InvestmentMovesTableCreateCompanionBuilder,
           $$InvestmentMovesTableUpdateCompanionBuilder,
-          (
-            InvestmentMoveRow,
-            BaseReferences<
-              _$AppDatabase,
-              $InvestmentMovesTable,
-              InvestmentMoveRow
-            >,
-          ),
+          (InvestmentMoveRow, $$InvestmentMovesTableReferences),
           InvestmentMoveRow,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool reportId})
         > {
   $$InvestmentMovesTableTableManager(
     _$AppDatabase db,
@@ -8884,12 +10928,14 @@ class $$InvestmentMovesTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                Value<int> reportId = const Value.absent(),
                 Value<int> monthKey = const Value.absent(),
                 Value<int> day = const Value.absent(),
                 Value<int> amountCents = const Value.absent(),
                 Value<String?> note = const Value.absent(),
               }) => InvestmentMovesCompanion(
                 id: id,
+                reportId: reportId,
                 monthKey: monthKey,
                 day: day,
                 amountCents: amountCents,
@@ -8898,21 +10944,70 @@ class $$InvestmentMovesTableTableManager
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
+                required int reportId,
                 required int monthKey,
                 required int day,
                 required int amountCents,
                 Value<String?> note = const Value.absent(),
               }) => InvestmentMovesCompanion.insert(
                 id: id,
+                reportId: reportId,
                 monthKey: monthKey,
                 day: day,
                 amountCents: amountCents,
                 note: note,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$InvestmentMovesTableReferences(db, table, e),
+                ),
+              )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({reportId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (reportId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.reportId,
+                                referencedTable:
+                                    $$InvestmentMovesTableReferences
+                                        ._reportIdTable(db),
+                                referencedColumn:
+                                    $$InvestmentMovesTableReferences
+                                        ._reportIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
         ),
       );
 }
@@ -8927,25 +11022,51 @@ typedef $$InvestmentMovesTableProcessedTableManager =
       $$InvestmentMovesTableAnnotationComposer,
       $$InvestmentMovesTableCreateCompanionBuilder,
       $$InvestmentMovesTableUpdateCompanionBuilder,
-      (
-        InvestmentMoveRow,
-        BaseReferences<_$AppDatabase, $InvestmentMovesTable, InvestmentMoveRow>,
-      ),
+      (InvestmentMoveRow, $$InvestmentMovesTableReferences),
       InvestmentMoveRow,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool reportId})
     >;
 typedef $$SettingsEntriesTableCreateCompanionBuilder =
     SettingsEntriesCompanion Function({
+      required int reportId,
       required String key,
       required String value,
       Value<int> rowid,
     });
 typedef $$SettingsEntriesTableUpdateCompanionBuilder =
     SettingsEntriesCompanion Function({
+      Value<int> reportId,
       Value<String> key,
       Value<String> value,
       Value<int> rowid,
     });
+
+final class $$SettingsEntriesTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $SettingsEntriesTable, SettingsEntryRow> {
+  $$SettingsEntriesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ReportsTable _reportIdTable(_$AppDatabase db) =>
+      db.reports.createAlias('settings_entries__report_id__reports__id');
+
+  $$ReportsTableProcessedTableManager get reportId {
+    final $_column = $_itemColumn<int>('report_id')!;
+
+    final manager = $$ReportsTableTableManager(
+      $_db,
+      $_db.reports,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_reportIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
 
 class $$SettingsEntriesTableFilterComposer
     extends Composer<_$AppDatabase, $SettingsEntriesTable> {
@@ -8965,6 +11086,29 @@ class $$SettingsEntriesTableFilterComposer
     column: $table.value,
     builder: (column) => ColumnFilters(column),
   );
+
+  $$ReportsTableFilterComposer get reportId {
+    final $$ReportsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportsTableFilterComposer(
+            $db: $db,
+            $table: $db.reports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$SettingsEntriesTableOrderingComposer
@@ -8985,6 +11129,29 @@ class $$SettingsEntriesTableOrderingComposer
     column: $table.value,
     builder: (column) => ColumnOrderings(column),
   );
+
+  $$ReportsTableOrderingComposer get reportId {
+    final $$ReportsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportsTableOrderingComposer(
+            $db: $db,
+            $table: $db.reports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$SettingsEntriesTableAnnotationComposer
@@ -9001,6 +11168,29 @@ class $$SettingsEntriesTableAnnotationComposer
 
   GeneratedColumn<String> get value =>
       $composableBuilder(column: $table.value, builder: (column) => column);
+
+  $$ReportsTableAnnotationComposer get reportId {
+    final $$ReportsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.reportId,
+      referencedTable: $db.reports,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.reports,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$SettingsEntriesTableTableManager
@@ -9014,16 +11204,9 @@ class $$SettingsEntriesTableTableManager
           $$SettingsEntriesTableAnnotationComposer,
           $$SettingsEntriesTableCreateCompanionBuilder,
           $$SettingsEntriesTableUpdateCompanionBuilder,
-          (
-            SettingsEntryRow,
-            BaseReferences<
-              _$AppDatabase,
-              $SettingsEntriesTable,
-              SettingsEntryRow
-            >,
-          ),
+          (SettingsEntryRow, $$SettingsEntriesTableReferences),
           SettingsEntryRow,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool reportId})
         > {
   $$SettingsEntriesTableTableManager(
     _$AppDatabase db,
@@ -9040,28 +11223,79 @@ class $$SettingsEntriesTableTableManager
               $$SettingsEntriesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<int> reportId = const Value.absent(),
                 Value<String> key = const Value.absent(),
                 Value<String> value = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SettingsEntriesCompanion(
+                reportId: reportId,
                 key: key,
                 value: value,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
+                required int reportId,
                 required String key,
                 required String value,
                 Value<int> rowid = const Value.absent(),
               }) => SettingsEntriesCompanion.insert(
+                reportId: reportId,
                 key: key,
                 value: value,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$SettingsEntriesTableReferences(db, table, e),
+                ),
+              )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({reportId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (reportId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.reportId,
+                                referencedTable:
+                                    $$SettingsEntriesTableReferences
+                                        ._reportIdTable(db),
+                                referencedColumn:
+                                    $$SettingsEntriesTableReferences
+                                        ._reportIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
         ),
       );
 }
@@ -9076,17 +11310,16 @@ typedef $$SettingsEntriesTableProcessedTableManager =
       $$SettingsEntriesTableAnnotationComposer,
       $$SettingsEntriesTableCreateCompanionBuilder,
       $$SettingsEntriesTableUpdateCompanionBuilder,
-      (
-        SettingsEntryRow,
-        BaseReferences<_$AppDatabase, $SettingsEntriesTable, SettingsEntryRow>,
-      ),
+      (SettingsEntryRow, $$SettingsEntriesTableReferences),
       SettingsEntryRow,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool reportId})
     >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
+  $$ReportsTableTableManager get reports =>
+      $$ReportsTableTableManager(_db, _db.reports);
   $$RecurringItemsTableTableManager get recurringItems =>
       $$RecurringItemsTableTableManager(_db, _db.recurringItems);
   $$RecurringVersionsTableTableManager get recurringVersions =>

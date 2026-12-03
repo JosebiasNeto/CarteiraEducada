@@ -110,27 +110,24 @@ List<MonthEntry> _monthEntries(MonthKey month, int firstId) => [
 Map<String, dynamic> _exported(BackupData d) =>
     jsonDecode(encodeBackupJson(d)) as Map<String, dynamic>;
 
-BackupImport _import(Object json, {BackupData? current}) {
-  final device = current ?? _sample;
+ReportImport _import(Object json) {
   final result = parseAndValidateBackup(
     json is String ? json : jsonEncode(json),
-    current: device,
     today: dec,
   );
   if (result is BackupParseFailure) fail(result.message);
   final ok = result as BackupParseSuccess;
-  return planImport(
-    current: device,
+  return planReport(
+    name: 'Teste',
     incoming: ok.data,
     today: dec,
     warnings: ok.warnings,
   );
 }
 
-String _error(Object json, {BackupData? current}) {
+String _error(Object json) {
   final result = parseAndValidateBackup(
     json is String ? json : jsonEncode(json),
-    current: current ?? _sample,
     today: dec,
   );
   expect(result, isA<BackupParseFailure>());
@@ -182,7 +179,7 @@ void main() {
       for (final s in backupSections.where((s) => s.example != null)) {
         (json[s.key] as Map)['itens'] = [s.example];
       }
-      final plan = _import(json, current: _empty);
+      final plan = _import(json);
       expect(plan.data.cards.single.goalCents, 150000);
       expect(plan.data.recurringItems, hasLength(2));
       expect(plan.data.investmentMoves.single.amountCents, 7500);
@@ -191,92 +188,56 @@ void main() {
   });
 
   group('importação v2', () {
-    test('importar o próprio arquivo não muda nada', () {
+    test('o arquivo exportado vira um relatório idêntico', () {
       final plan = _import(encodeBackupJson(_sample));
-      expect(plan.changes, isEmpty);
+      expect(backupRows(plan.data), backupRows(_sample));
       expect(plan.reopened, isEmpty);
       expect(plan.warnings, isEmpty);
     });
 
-    test('restaura tudo num aparelho vazio', () {
-      final plan = _import(encodeBackupJson(_sample), current: _empty);
-      expect(diffBackups(_sample, plan.data), isEmpty);
-      expect(plan.reopened, isEmpty);
+    test('leva o nome do relatório no arquivo', () {
+      final json = _exported(_import(encodeBackupJson(_sample)).data);
+      expect(json['nomeRelatorio'], 'Teste');
+      expect(_import(json).warnings, isEmpty);
     });
 
-    test('dia alterado só no lançamento sobrevive à restauração', () {
-      final data = BackupData(
-        appVersion: _sample.appVersion,
-        settings: _sample.settings,
-        recurringItems: _sample.recurringItems,
-        annualItems: _sample.annualItems,
-        cards: _sample.cards,
-        months: _sample.months,
-        entries: [
-          for (final e in _sample.entries)
-            e.id == 5 ? e.copyWith(day: () => 22) : e,
-        ],
-        investmentMoves: _sample.investmentMoves,
-      );
-      final plan = _import(encodeBackupJson(data), current: data);
-      expect(plan.changes, isEmpty);
+    test('dia alterado só no lançamento sobrevive', () {
+      final json = _exported(_sample);
+      json['lancamentos']['itens'][4]['dia'] = 22;
+      final entry = _import(json).data.entries.singleWhere((e) => e.id == 5);
+      expect(entry.day, 22);
     });
 
     test('cartão novo da IA entra no mês atual, sem tocar no mês fechado', () {
-      final plan = _import({
-        'cartoes': {
-          'itens': [
-            {'id': 1},
-            {'apelido': 'Azul', 'metaCentavos': 50000, 'diaPagamento': 20},
-          ],
-        },
+      final json = _exported(_sample);
+      (json['cartoes']['itens'] as List).add({
+        'apelido': 'Azul',
+        'metaCentavos': 50000,
+        'diaPagamento': 20,
       });
+      final plan = _import(json);
       final card = plan.data.cards.last;
-      expect(card.nickname, 'Azul');
       expect(card.validFrom, dec);
-      // O cartão existente só com o id mantém os valores atuais.
-      expect(plan.data.cards.first.goalCents, 100000);
-      final invoices = plan.data.entries.where((e) => e.sourceId == card.id);
+      final invoices = plan.data.entries.where((e) => e.name == 'Azul');
       expect(invoices.single.monthKey, dec);
       expect(invoices.single.plannedCents, 50000);
       expect(plan.reopened, isEmpty);
-      expect(plan.changes.map((c) => (c.type, c.section)), [
-        (BackupChangeType.added, 'Cartões'),
-        (BackupChangeType.added, 'Lançamentos'),
-      ]);
     });
 
-    test('valor novo no item fixo atualiza só o mês atual em diante', () {
+    test('lançamento do arquivo prevalece sobre o item fixo', () {
       final json = _exported(_sample);
       json['despesasFixas']['itens'][0]['valorCentavos'] = 220000;
-      final plan = _import(json);
-      final rent = plan.data.entries.where((e) => e.name == 'Aluguel').toList();
-      expect(rent.map((e) => e.plannedCents), [200000, 220000]);
-      expect(
-        plan.changes.first.details,
-        contains('Valor: R\$ 2.000,00 → R\$ 2.200,00'),
-      );
+      final rent = _import(json).data.entries.where((e) => e.name == 'Aluguel');
+      expect(rent.map((e) => e.plannedCents), [200000, 200000]);
     });
 
-    test('valor mudado só no lançamento prevalece sobre o mês base', () {
+    test('lançamento de item fixo que não veio vira avulso', () {
       final json = _exported(_sample);
-      final rent = json['lancamentos']['itens'][4] as Map<String, dynamic>;
-      rent['valorPrevistoCentavos'] = 210000;
-      rent['valorBaseCentavos'] = 210000;
-      final entry = _import(json).data.entries.singleWhere((e) => e.id == 5);
-      expect(entry.plannedCents, 210000);
-      expect(entry.isUntouched, isFalse);
-    });
-
-    test('item que sumiu da lista aparece como removido na prévia', () {
-      final json = _exported(_sample);
-      json['cartoes']['itens'] = <Object>[];
+      json['despesasFixas']['itens'] = <Object>[];
       final plan = _import(json);
-      final removed = plan.changes.where(
-        (c) => c.type == BackupChangeType.removed,
-      );
-      // O cartão e a fatura intocada de dezembro. A de novembro é histórico.
-      expect(removed.map((c) => c.section), ['Cartões', 'Lançamentos']);
+      final rent = plan.data.entries.where((e) => e.name == 'Aluguel');
+      expect(rent.map((e) => e.source), everyElement(EntrySource.oneOff));
+      expect(rent, hasLength(2));
       expect(plan.reopened, isEmpty);
     });
 
@@ -289,25 +250,17 @@ void main() {
     });
 
     test('lançamento em mês futuro cria o mês com os itens fixos', () {
-      final plan = _import({
-        'lancamentos': {
-          'itens': [
-            ..._exported(_sample)['lancamentos']['itens'] as List,
-            {
-              'id': null,
-              'mes': '2027-01',
-              'tipo': 'despesa',
-              'nome': 'Viagem',
-              'valorPrevistoCentavos': 300000,
-            },
-          ],
-        },
+      final json = _exported(_sample);
+      (json['lancamentos']['itens'] as List).add({
+        'id': null,
+        'mes': '2027-01',
+        'tipo': 'despesa',
+        'nome': 'Viagem',
+        'valorPrevistoCentavos': 300000,
       });
+      final plan = _import(json);
       final january = plan.data.entries.where((e) => e.monthKey == jan);
       expect(january, hasLength(4));
-      final ids = plan.data.entries.map((e) => e.id).toSet();
-      expect(ids, hasLength(plan.data.entries.length));
-      expect(ids, isNot(contains(null)));
     });
 
     test('tolera seções ausentes, campos extras e texto em volta do JSON', () {
@@ -317,7 +270,10 @@ void main() {
         '"dicas": ["x"], "configuracoes": {"primeiroMes": "2026-11", "cor": 1}}'
         '\n```',
       );
-      expect(plan.changes, isEmpty);
+      // Seção ausente fica vazia: nada vem de outro relatório.
+      expect(plan.data.cards, isEmpty);
+      expect(plan.data.entries, isEmpty);
+      expect(plan.data.settings[settingInitialInvestment], '100000');
       expect(plan.warnings, contains(contains('"dicas"')));
       expect(plan.warnings, contains(contains('"cor"')));
       expect(plan.warnings, contains(contains('"Cartões" não veio')));
@@ -494,15 +450,15 @@ void main() {
       'investmentMoves': <Object>[],
     };
 
-    test('aceita os dois esquemas antigos e mostra a prévia', () {
+    test('aceita os dois esquemas antigos', () {
       for (final schema in [1, 2]) {
-        final plan = _import(legacy(schema), current: _empty);
+        final plan = _import(legacy(schema));
         expect(plan.data.cards.single.label, 'Verde •9876');
         expect(plan.data.settings[settingInitialInvestment], '250000');
-        expect(plan.changes, isNotEmpty);
         // Depois de importado, exporta e volta no formato novo.
-        final again = _import(encodeBackupJson(plan.data), current: plan.data);
-        expect(again.changes, isEmpty);
+        final again = _import(encodeBackupJson(plan.data));
+        expect(again.data.cards.single.label, 'Verde •9876');
+        expect(again.data.entries, hasLength(plan.data.entries.length));
       }
     });
 

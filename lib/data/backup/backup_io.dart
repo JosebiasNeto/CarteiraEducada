@@ -5,8 +5,11 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// Abstração de E/S do backup (folha de compartilhamento, seletor de arquivo
-/// e cópia automática de segurança), permitindo testes sem plugins nativos.
+/// Arquivo escolhido para importar.
+typedef PickedBackup = ({String name, String content});
+
+/// Abstração de E/S do backup (folha de compartilhamento e seletor de
+/// arquivo), permitindo testes sem plugins nativos.
 abstract class BackupIO {
   /// Abre a folha de compartilhamento do sistema com o arquivo JSON.
   /// Devolve `true` se o usuário não cancelou (ou se a plataforma não informa).
@@ -17,14 +20,8 @@ abstract class BackupIO {
 
   /// Abre o seletor de arquivos do sistema para escolher o arquivo do app.
   /// Aceita `.txt` porque algumas IAs devolvem o JSON assim.
-  /// Devolve o conteúdo UTF-8 do arquivo ou `null` se o usuário cancelou.
-  Future<String?> pickBackupFileContent();
-
-  /// Grava uma cópia automática local do estado atual antes de sobrescrever.
-  Future<String?> saveAutoSafetyBackup({
-    required String fileName,
-    required String jsonContent,
-  });
+  /// Devolve o nome e o conteúdo UTF-8, ou `null` se o usuário cancelou.
+  Future<PickedBackup?> pickBackupFile();
 }
 
 /// Implementação padrão 100% offline usando `share_plus`, `file_picker` e
@@ -53,7 +50,7 @@ class SystemBackupIO implements BackupIO {
   }
 
   @override
-  Future<String?> pickBackupFileContent() async {
+  Future<PickedBackup?> pickBackupFile() async {
     final picked = await FilePicker.pickFile(
       dialogTitle: 'Importar arquivo',
       type: FileType.custom,
@@ -61,21 +58,6 @@ class SystemBackupIO implements BackupIO {
     );
     if (picked == null) return null;
     final bytes = await picked.readAsBytes();
-    return utf8.decode(bytes);
-  }
-
-  @override
-  Future<String?> saveAutoSafetyBackup({
-    required String fileName,
-    required String jsonContent,
-  }) async {
-    final docs = await getApplicationDocumentsDirectory();
-    final folder = Directory('${docs.path}${Platform.pathSeparator}backups');
-    if (!await folder.exists()) {
-      await folder.create(recursive: true);
-    }
-    final file = File('${folder.path}${Platform.pathSeparator}$fileName');
-    await file.writeAsString(jsonContent, flush: true);
-    return file.path;
+    return (name: picked.name, content: utf8.decode(bytes));
   }
 }

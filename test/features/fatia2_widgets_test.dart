@@ -17,8 +17,7 @@ const dec = MonthKey(2026, 12);
 class _FakeBackupIO implements BackupIO {
   String? lastSharedFileName;
   String? lastSharedJson;
-  String? nextPickedJson;
-  String? lastSafetyJson;
+  PickedBackup? nextPicked;
   bool shareReturnsTrue = true;
 
   @override
@@ -32,16 +31,7 @@ class _FakeBackupIO implements BackupIO {
   }
 
   @override
-  Future<String?> pickBackupFileContent() async => nextPickedJson;
-
-  @override
-  Future<String?> saveAutoSafetyBackup({
-    required String fileName,
-    required String jsonContent,
-  }) async {
-    lastSafetyJson = jsonContent;
-    return '/tmp/$fileName';
-  }
+  Future<PickedBackup?> pickBackupFile() async => nextPicked;
 }
 
 Future<void> _setPhoneSize(WidgetTester tester) async {
@@ -368,82 +358,83 @@ void main() {
     expect(find.textContaining('CDB'), findsNothing);
   });
 
-  testWidgets('Backup JSON: exportar, rejeitar inválido e restaurar com confirmação', (
+  testWidgets('relatórios: exportar, importar como novo, trocar e excluir', (
     tester,
   ) async {
     final fakeIO = _FakeBackupIO();
-    await _pumpWithSeed(tester, backupIO: fakeIO, initialInvestmentCents: 1000000);
+    await _pumpWithSeed(tester, backupIO: fakeIO);
+
+    Future<void> tapAndWait(Finder finder) async {
+      await tester.runAsync(() async {
+        await tester.tap(finder);
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+      });
+      await tester.pumpAndSettle();
+      // O que só começa depois de a tela fechar também precisa terminar.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 150)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Finder homeReport(String name) => find.descendant(
+      of: find.byKey(const Key('active-report'), skipOffstage: false),
+      matching: find.text(name, skipOffstage: false),
+      matchRoot: true,
+      skipOffstage: false,
+    );
+    expect(homeReport('Relatório padrão'), findsOneWidget);
 
     await tester.tap(find.text('Configurações').last);
     await tester.pumpAndSettle();
-
-    // 1) Exportar backup JSON.
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('backup-export')),
-      200,
-    );
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const Key('backup-export')));
-      await Future<void>.delayed(const Duration(milliseconds: 120));
-    });
-    await tester.pumpAndSettle();
-    expect(fakeIO.lastSharedFileName, 'carteira-educada-2026-12-15.json');
-    expect(fakeIO.lastSharedJson, isNotNull);
-    expect(find.textContaining('Último backup: 15/12/2026'), findsOneWidget);
-
-    final exportedJson = fakeIO.lastSharedJson!;
-
-    // Altera o investimento inicial para R$ 500,00 depois do backup.
-    await tester.runAsync(() async {
-      await getIt<BaseStore>().setInitialInvestment(50000);
-      await Future<void>.delayed(const Duration(milliseconds: 80));
-    });
-    await tester.pumpAndSettle();
-    expect(find.text('R\$ 500,00'), findsWidgets);
-
-    // 2) Tentar restaurar JSON inválido mostra erro e não sobrescreve.
-    fakeIO.nextPickedJson = '{"invalido": true}';
     await tester.scrollUntilVisible(
       find.byKey(const Key('backup-restore')),
       200,
     );
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const Key('backup-restore')));
-      await Future<void>.delayed(const Duration(milliseconds: 120));
-    });
-    await tester.pumpAndSettle();
+    await tapAndWait(find.byKey(const Key('backup-export')));
+    expect(fakeIO.lastSharedFileName, 'Relatório padrão.json');
+    expect(find.textContaining('Último backup: 15/12/2026'), findsOneWidget);
+
+    // Arquivo inválido mostra o erro e não cria nada.
+    fakeIO.nextPicked = (name: 'x.json', content: '{"invalido": true}');
+    await tapAndWait(find.byKey(const Key('backup-restore')));
     expect(find.text('Arquivo inválido'), findsOneWidget);
-    await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
+    expect(find.text('Copiar para a IA'), findsOneWidget);
+    await tapAndWait(find.text('OK'));
+    expect(getIt<BaseStore>().reports.value, hasLength(1));
 
-    // 3) Importar o JSON válido mostra a prévia, confirma, faz cópia automática e restaura.
-    fakeIO.nextPickedJson = exportedJson;
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const Key('backup-restore')));
-      await Future<void>.delayed(const Duration(milliseconds: 120));
-    });
-    await tester.pumpAndSettle();
-    expect(find.text('Conferir importação'), findsOneWidget);
-    expect(find.textContaining('1 cartão'), findsOneWidget);
-    expect(
-      find.text('Novos: 0 · Alterados: 1 · Removidos: 0'),
-      findsOneWidget,
+    // Cancelar no resumo também não cria nada.
+    fakeIO.nextPicked = (
+      name: 'Relatório padrão.json',
+      content: fakeIO.lastSharedJson!,
     );
-    expect(
-      find.textContaining('R\$ 500,00 → R\$ 10.000,00'),
-      findsOneWidget,
-    );
-    expect(fakeIO.lastSafetyJson, isNull);
+    await tapAndWait(find.byKey(const Key('backup-restore')));
+    expect(find.text('Relatório padrão (2)'), findsOneWidget);
+    await tapAndWait(find.text('Cancelar'));
+    expect(getIt<BaseStore>().reports.value, hasLength(1));
 
-    await tester.tap(find.byKey(const Key('confirm-restore')));
-    await tester.pumpAndSettle();
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 150)),
-    );
-    await tester.pumpAndSettle();
+    await tapAndWait(find.byKey(const Key('backup-restore')));
+    await tapAndWait(find.byKey(const Key('confirm-import')));
+    await tapAndWait(find.byKey(const Key('activate-report')));
+    final imported = getIt<BaseStore>().activeReport.value!;
+    expect(imported.name, 'Relatório padrão (2)');
+    expect(homeReport('Relatório padrão (2)'), findsOneWidget);
 
-    expect(fakeIO.lastSafetyJson, isNotNull);
-    expect(find.text('R\$ 10.000,00'), findsWidgets);
+    // O padrão só tem "Renomear".
+    await tapAndWait(find.byKey(const Key('report-menu-1')));
+    expect(find.text('Renomear'), findsOneWidget);
+    expect(find.text('Excluir'), findsNothing);
+    await tapAndWait(find.text('Renomear'));
+    await tester.enterText(find.byKey(const Key('report-name')), 'Casa');
+    await tapAndWait(find.byKey(const Key('report-rename-save')));
+    expect(find.text('Casa'), findsOneWidget);
+
+    // Excluir o ativo volta para o padrão.
+    await tapAndWait(find.byKey(Key('report-menu-${imported.id}')));
+    await tapAndWait(find.text('Excluir'));
+    await tapAndWait(find.byKey(const Key('confirm-delete-report')));
+    expect(getIt<BaseStore>().reports.value, hasLength(1));
+    expect(homeReport('Casa'), findsOneWidget);
   });
 
   testWidgets('Fatura do cartão: atualizar total real e somar compra', (

@@ -14,10 +14,11 @@ import '../../shared/widgets/entry_tile.dart';
 import '../../shared/widgets/form_fields.dart';
 import '../store/base_store.dart';
 import '../widgets/base_item_sheets.dart';
+import '../widgets/reports_section.dart';
 import 'import_preview_screen.dart';
 
 /// Configurações: mês base, cartões, anuais, investimento inicial,
-/// primeiro mês e o arquivo único de backup e conversa com IA.
+/// primeiro mês, relatórios e o arquivo único de backup e conversa com IA.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -107,6 +108,15 @@ class SettingsScreen extends StatelessWidget {
               trailing: Text(settings.firstMonth.label),
               onTap: () => _editFirstMonth(context, store, settings),
             ),
+            const SectionHeader('Relatórios'),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'Cada relatório tem os próprios dados. Toque em um para usá-lo '
+                'em todo o app.',
+              ),
+            ),
+            ReportsSection(store: store),
             const SectionHeader('Backup e conversa com IA'),
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -114,14 +124,14 @@ class SettingsScreen extends StatelessWidget {
                 'O mesmo arquivo serve para guardar seus dados e para conversar '
                 'com a IA que você já usa (ChatGPT, Claude, Gemini). Envie o '
                 'arquivo para ela, peça mudanças e importe o arquivo que ela '
-                'devolver. O app não acessa a internet: você escolhe com quem '
-                'compartilhar.',
+                'devolver: ele vira um relatório novo. O app não acessa a '
+                'internet: você escolhe com quem compartilhar.',
               ),
             ),
             ListTile(
               key: const Key('backup-export'),
               leading: const Icon(Icons.ios_share),
-              title: const Text('Exportar meus dados'),
+              title: const Text('Exportar relatório ativo'),
               subtitle: Text(
                 settings.lastBackupAt == null
                     ? 'Nenhum backup feito ainda'
@@ -134,7 +144,7 @@ class SettingsScreen extends StatelessWidget {
               leading: const Icon(Icons.file_open_outlined),
               title: const Text('Importar arquivo'),
               subtitle: const Text(
-                'Backup ou arquivo da IA. Você vê o que muda antes de confirmar',
+                'Backup ou arquivo da IA. Sempre cria um relatório novo',
               ),
               onTap: () => _importBackup(context, store, backup),
             ),
@@ -268,8 +278,11 @@ class SettingsScreen extends StatelessWidget {
         ),
       );
       if (confirmed != true) return;
-      await backup.restoreConfirmed(plan.data);
-      store.notice.value = 'Dados importados com sucesso.';
+      final id = await backup.createReport(plan);
+      if (!context.mounted) return;
+      if (await _askToActivate(context, plan.name)) {
+        await store.selectReport(id);
+      }
     } on InvalidBackupException catch (e) {
       if (!context.mounted) return;
       await _showError(context, 'Arquivo inválido', e.message, canCopy: true);
@@ -278,6 +291,27 @@ class SettingsScreen extends StatelessWidget {
       await _showError(context, 'Não foi possível importar', '$e');
     }
   }
+
+  Future<bool> _askToActivate(BuildContext context, String name) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Relatório criado'),
+          content: Text('Quer usar "$name" agora como relatório ativo?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Agora não'),
+            ),
+            FilledButton(
+              key: const Key('activate-report'),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Usar agora'),
+            ),
+          ],
+        ),
+      ) ??
+      false;
 
   /// `canCopy`: o texto pode ser colado na IA para ela corrigir o arquivo.
   Future<void> _showError(

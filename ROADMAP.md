@@ -51,9 +51,10 @@ Pronto quando o usuário configura o mês base, confirma e fecha o mês, vê o i
 ## Fase 4 — Segurança dos dados · 0.3.0
 
 - [x] **Backup** em JSON pela folha de compartilhamento do sistema e **restauração** a partir de arquivo, com validação, resumo, confirmação e backup automático local antes de sobrescrever (D8)
-- [x] **Arquivo único de backup e conversa com IA** (formato v2), com prévia do que muda antes de importar (D20, 0.5.0)
+- [x] **Arquivo único de backup e conversa com IA** (formato v2), com prévia antes de importar (D20, 0.5.0)
+- [x] **Relatórios** isolados: importar cria um novo, escolher o ativo, renomear e excluir (D21, 0.6.0)
 - [x] Lembrete de backup (mais de 30 dias) no Início
-- [x] Testar a migração de dados entre versões do esquema (v1 → v2; repetir a cada nova versão publicada)
+- [x] Testar a migração de dados entre versões do esquema (v1 → v2 → v3; repetir a cada nova versão publicada)
 
 ## Fase 5 — Publicação nas lojas
 
@@ -91,7 +92,7 @@ Todo envio depende de aprovação do Neto.
 | D5a ✅ | Existe **fechamento do mês**. Se algo não bate, o app não deixa fechar e **sugere uma receita ou despesa extra de ajuste** |
 | D6 ✅ | **Mudanças no mês base:** perguntam **"Aplicar a partir de:"** (padrão: mês atual, ou primeiro mês aberto se o atual já estiver fechado), com vigência por versão. Meses anteriores e meses fechados nunca mudam; meses abertos já gerados a partir do mês escolhido atualizam apenas lançamentos intocados |
 | D7 ✅ | App **pago direto** (~R$ 19,90), **sem teste grátis e sem compras no app** |
-| D8 ✅ | **Backup e exportação em JSON completo**, sem criptografia, pela folha de compartilhamento do sistema; restauração a partir de arquivo com validação, resumo, confirmação e cópia automática de segurança antes de sobrescrever; lembrete após 30 dias. CSV fica no pós-MVP |
+| D8 ✅ | **Backup e exportação em JSON completo**, sem criptografia, pela folha de compartilhamento do sistema; importação a partir de arquivo com validação, resumo e confirmação (desde a D21, sempre num relatório novo); lembrete após 30 dias. CSV fica no pós-MVP |
 | D10 ✅ | Toda **sobra** vai para o investimento e todo **déficit** sai dele |
 | D11 ✅ | Itens anuais entram **inteiros** no mês deles |
 | D12 ✅ | Um **saldo único chamado "Investimento"**. **Não existe reserva de emergência** (nem como subdivisão) |
@@ -107,7 +108,8 @@ Todo envio depende de aprovação do Neto.
 | D17 ✅ | **Modelo mental:** receitas fixas, despesas fixas e uma meta para cada cartão, acompanhando tudo no mês. O **Início** destaca as metas dos cartões. As 5 abas continuam |
 | D18 ✅ | **Cartões ilimitados** |
 | D19 ✅ | **Onboarding só com o valor investido inicial.** O primeiro mês é o atual, editável em Configurações |
-| D20 ✅ | **Um arquivo só** para backup, restauração e conversa com a IA que a pessoa já tem. O app não acessa a internet: a pessoa compartilha o arquivo e importa o que a IA devolver, depois de conferir a prévia |
+| D20 ✅ | **Um arquivo só** para backup, restauração e conversa com a IA que a pessoa já tem. O app não acessa a internet: a pessoa compartilha o arquivo e importa o que a IA devolver, depois de conferir o resumo |
+| D21 ✅ | **Relatórios:** cada um é uma estrutura completa e isolada do app, e eles nunca se mesclam. Os dados existentes são o **Relatório padrão**, que não pode ser excluído. **Importar sempre cria um relatório novo**, com o nome do arquivo. Exportar leva o relatório ativo. Ações: escolher o ativo, renomear e excluir (sem duplicar) |
 
 ### Pendentes
 

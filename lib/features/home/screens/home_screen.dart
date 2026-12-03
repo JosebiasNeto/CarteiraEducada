@@ -32,7 +32,23 @@ class HomeScreen extends StatelessWidget {
     final investment = getIt<InvestmentStore>();
     final base = getIt<BaseStore>();
     return Scaffold(
-      appBar: AppBar(title: const Text('Início')),
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Início'),
+            Watch(
+              (context) => Text(
+                base.activeReport.value?.name ?? '',
+                key: const Key('active-report'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ],
+        ),
+      ),
       body: Column(
         children: [
           MonthHeader(store: store),

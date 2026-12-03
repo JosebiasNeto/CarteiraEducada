@@ -1,6 +1,6 @@
 # Estratégia de produto e arquitetura — Carteira Educada
 
-> Versão 3 · 2026-11-30 · Incorpora as **decisões definitivas do Neto** (✅), inclusive D1, D2 e D12 a D15, e a leitura da planilha original.
+> Versão 4 · 2026-12-03 · Incorpora as **decisões definitivas do Neto** (✅), inclusive D1, D2 e D12 a D15, e a leitura da planilha original.
 > Este documento não contém código do app. O que está marcado como 🟦 **proposta** só vale depois do OK do Neto (veja a tabela de decisões no `ROADMAP.md`).
 
 ## 1. Proposta de valor e público
@@ -49,6 +49,7 @@ A planilha (Google Sheets) tem 14 abas: Meta, Patrimônio e Janeiro a Dezembro.
 
 | Termo | Significado |
 |---|---|
+| **Relatório** | Uma estrutura completa e isolada do app: configurações, investimento, mês base, meses e lançamentos. As abas mostram o relatório **ativo**. Relatórios nunca se mesclam (D21). |
 | **Mês base** | Modelo com as receitas recorrentes, despesas recorrentes e cartões (com meta e dia de pagamento). Vale para todos os meses. |
 | **Item anual** | Receita ou despesa que acontece uma vez por ano em um mês fixo (13º salário, IPVA, IPTU, seguro, matrícula). Entra **inteiro** no mês dele. |
 | **Mês** | Um mês-calendário (ex.: dezembro de 2026), identificado por `ano*100 + mês` (ex.: `202612`). Fica **aberto** até ser **fechado**. |
@@ -199,7 +200,8 @@ O **mês selecionado** é um estado global compartilhado pelas abas 1 a 4: um ca
 - **Itens anuais:** nome, receita/despesa, mês, dia, valor e forma de pagamento.
 - **Investimento:** **valor investido inicial** (o que existia no começo do primeiro mês). Mudar esse valor recalcula o saldo e reabre os meses fechados para conferir de novo.
 - **Primeiro mês do app:** padrão é o mês da instalação; pode voltar até 2 anos.
-- **Backup e conversa com IA:** exportar, importar com prévia e data do último backup.
+- **Relatórios (✅ D21):** lista com o ativo marcado. Tocar escolhe o ativo; as ações são renomear e excluir. O padrão não pode ser excluído, e excluir o ativo volta para o padrão. O Início mostra o nome do ativo.
+- **Backup e conversa com IA:** exportar o relatório ativo, importar um arquivo como relatório novo e data do último backup.
 - **Sobre:** versão, política de privacidade (também offline) e ajuda rápida do método.
 
 ### 4.6 Onboarding (primeira abertura)
@@ -229,9 +231,10 @@ Pede **só o valor investido inicial** (pode ficar em branco) e abre o app no In
 
 Regras gerais: **dinheiro em centavos (`int`)**; mês como `int` no formato `yyyymm`; nada é apagado de verdade quando tem histórico (usa `archivedAt` ou `validTo`); ids inteiros autoincrementais.
 
-Esquema v1 implementado (`lib/data/db/tables.dart`):
+Esquema v3 implementado (`lib/data/db/tables.dart`). Todas as tabelas têm `reportId` (as `*_versions`, pelo item), e excluir um relatório apaga tudo dele em cascata:
 
 ```
+Report        1──N todas as outras
 Month         1──N MonthEntry            (receitas, despesas, faturas)
 AnnualItem, Card, RecurringItem ──(origem)── MonthEntry
 Card          1──N MonthEntry             (despesas "pagas no cartão")
@@ -240,17 +243,19 @@ InvestmentMove                            (rendimentos, por mês)
 
 | Tabela | Campos principais |
 |---|---|
+| `reports` | id (1 = padrão), name, isActive (só um por vez) |
 | `recurring_items` | id, kind (`income`/`expense`), name, amountCents, day (obrigatório em despesa na interface), paidWithCardId, isInvestmentMove, validFrom, validTo, sortOrder |
 | `annual_items` | id, kind, name, monthOfYear (1–12), day, amountCents, paidWithCardId, isInvestmentMove, validFrom, validTo |
 | `cards` | id, nickname, lastDigits, goalCents, paymentDay, validFrom, validTo, sortOrder |
-| `months` | monthKey (PK, `yyyymm`), generatedAt, closedAt, investmentDeltaCents, closingBalanceCents |
-| `month_entries` | id, monthKey, kind (`income`/`expense`/`card`), source (`recurring`/`annual`/`card`/`oneOff`/`adjustment`), sourceId, name (cópia), baseCents, plannedCents, actualCents, goalCents (só cartão), paidWithCardId, isInvestmentMove, status (`pending`/`done`/`skipped`), day, note, updatedAt |
+| `recurring_versions`, `annual_versions`, `card_versions` | valores por vigência de cada item (D6) |
+| `months` | reportId + monthKey (PK, `yyyymm`), generatedAt, closedAt, investmentDeltaCents, closingBalanceCents |
+| `month_entries` | id, monthKey, referenceMonthKey (mês de origem), kind (`income`/`expense`/`card`), source (`recurring`/`annual`/`card`/`oneOff`/`adjustment`), sourceId, name (cópia), baseCents, plannedCents, actualCents, goalCents (só cartão), paidWithCardId, isInvestmentMove, status (`pending`/`done`/`skipped`), day, note, updatedAt |
 | `investment_moves` | id, monthKey, day, amountCents, note (no MVP, só rendimentos) |
-| `settings_entries` | chave/valor: `firstMonth`, `initialInvestmentCents` |
+| `settings_entries` | chave/valor por relatório: `firstMonth`, `initialInvestmentCents`, `onboardingCompleted`, `lastBackupAt`, `installedAt` |
 
 `validFrom` nulo significa "desde sempre"; encerrar um item grava `validTo` = mês anterior ao atual.
 
-Ainda não implementado (próximas fatias): versões por vigência do mês base (`*_versions`, D6, para "aplicar a partir de" um mês escolhido), `referenceMonthKey` (pagamento em outro mês), cor do cartão e `lastBackupAt`. O esquema não foi publicado, então muda sem migração até a primeira versão nas lojas.
+Ainda não implementado: cor do cartão.
 
 `isInvestmentMove` numa despesa é um **depósito**; numa receita, um **saque**.
 
@@ -258,7 +263,7 @@ Notas:
 
 - Só os últimos 4 dígitos do cartão (`lastDigits`) são guardados, nunca o número completo.
 - `month_entries.name` é **cópia**: renomear um item do mês base não reescreve o histórico.
-- Índice único em `(monthKey, source, sourceId)` evita lançamento duplicado ao gerar o mês duas vezes (avulsos e ajustes têm `sourceId` nulo e não são bloqueados).
+- Índice único em `(source, sourceId, referenceMonthKey)` evita lançamento duplicado ao gerar o mês duas vezes (avulsos e ajustes têm `sourceId` nulo e não são bloqueados).
 - "Paga no cartão não soma no caixa" é regra de domínio.
 - `investmentDeltaCents` e `closingBalanceCents` são o retrato do fechamento. Mudar o valor inicial recalcula os saldos.
 - O esquema do banco tem versão e migrações testadas desde a versão 1.
@@ -282,7 +287,7 @@ Substitui a proposta anterior de Riverpod. Segue o padrão do app dpa do Neto:
 - **Stores** são classes simples (sem `ChangeNotifier`) com campos `Signal<T>`, valores derivados com `computed(...)` e efeitos com `effect(...)` (o retorno é a função de limpeza). Elas assinam os `watch()` do Drift com `StreamSubscription` em `startListening()` e cancelam em `dispose()`.
 - **Widgets** leem os signals dentro de `Watch((context) { ... })` e chamam métodos da store. Regras de negócio ficam no domínio, não no widget.
 - **Injeção de dependência** com `GetIt` em `lib/app/setup.dart` (`setupDependencies`), que nos testes recebe um banco em memória e um "hoje" fixo.
-- Stores atuais: `BaseStore` (mês base, cartões, anuais, configurações e avisos), `InvestmentStore` (meses gravados, rendimentos, saldo e extrato) e `MonthStore` (mês selecionado, compartilhado pelas abas, lançamentos, resumo e fechamento).
+- Stores atuais: `BaseStore` (relatórios, mês base, cartões, anuais, configurações e avisos), `InvestmentStore` (meses gravados, rendimentos, saldo e extrato) e `MonthStore` (mês selecionado, compartilhado pelas abas, lançamentos, resumo e fechamento).
 - Proibido: Riverpod, Provider, Bloc e `ChangeNotifier` para estado global.
 
 ### 8.3 Navegação
@@ -334,11 +339,11 @@ Em uso: `drift`, `drift_flutter`, `path_provider`, `signals`, `get_it` e `flutte
 
 ## 9. Backup e exportação (✅ D8)
 
-- **Um arquivo só (✅ D20):** o mesmo JSON serve de backup, de restauração e de conversa com a IA que a pessoa já usa. Arquivo `carteira-educada-AAAA-MM-DD.json`, formato v2 (`versaoFormato`), com instruções para a IA e todas as seções descritas, mesmo vazias.
+- **Um arquivo só (✅ D20):** o mesmo JSON serve de backup, de restauração e de conversa com a IA que a pessoa já usa. O arquivo leva o nome do relatório ativo, no formato v2 (`versaoFormato`), com instruções para a IA e todas as seções descritas, mesmo vazias.
 - **Exportar:** pela folha de compartilhamento do sistema. O usuário escolhe onde salvar ou para qual app enviar. O app não usa a rede: quem envia é o sistema.
-- **Importar:** escolher o arquivo → validar → mostrar a **prévia** (novos, alterados e removidos) → confirmar → **backup automático do estado atual** → gravar tudo numa transação. Arquivo inválido nunca é aplicado.
-- **Regras da importação:** item que sumiu de uma lista é removido; seção ausente mantém os dados atuais; o mês base novo vale do mês atual em diante; mês fechado que não bate mais é reaberto. O formato antigo (v1, `schemaVersion`) continua aceito.
-- **Catálogo:** campo novo no app entra em `lib/domain/rules/backup_schema.dart`, que gera as descrições, a validação e os textos da prévia.
+- **Importar (✅ D21):** escolher o arquivo → validar → mostrar o **resumo do relatório** (itens por seção e avisos) → confirmar → criar um **relatório novo** numa transação → perguntar se ele passa a ser o ativo. Arquivo inválido nunca é aplicado: os erros podem ser copiados para a IA.
+- **Regras da importação:** o arquivo é o relatório inteiro, sem mescla. Seção ausente fica vazia, com aviso. Os lançamentos do arquivo prevalecem, e o app só cria os que faltam do mês atual em diante. Mês fechado que não bate é reaberto. O formato antigo (v1, `schemaVersion`) continua aceito.
+- **Catálogo:** campo novo no app entra em `lib/domain/rules/backup_schema.dart`, que gera as descrições, a validação e o resumo da importação.
 - **Lembrete:** se o último backup tiver mais de 30 dias, um aviso discreto no Início.
 - **Backup do sistema:** o banco fica na pasta de dados do app e entra no backup do iCloud e no Auto Backup do Android. Manter isso ativo e explicar na ajuda. É uma rede de segurança que não depende do app.
 - **Sem criptografia no MVP**: o arquivo fica sob controle do usuário. Pós-MVP: exportação **CSV** por mês (para planilha) e bloqueio do app com biometria ou PIN.
