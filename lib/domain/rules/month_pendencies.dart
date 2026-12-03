@@ -60,21 +60,3 @@ MonthPendencies pendingItemsOf({
   upcoming.sort(byDayThenName);
   return MonthPendencies(overdue: overdue, upcoming: upcoming);
 }
-
-/// Meses anteriores a `currentMonth` (a partir de `firstMonth`) que ainda
-/// não foram fechados (D5 — virada de mês).
-List<MonthKey> unclosedPreviousMonths({
-  required MonthKey currentMonth,
-  required MonthKey firstMonth,
-  required List<MonthRecord> months,
-}) {
-  if (!currentMonth.isAfter(firstMonth)) return const [];
-  final closed = {
-    for (final m in months)
-      if (m.isClosed) m.monthKey,
-  };
-  return [
-    for (final m in firstMonth.rangeTo(currentMonth.previous))
-      if (!closed.contains(m)) m,
-  ];
-}

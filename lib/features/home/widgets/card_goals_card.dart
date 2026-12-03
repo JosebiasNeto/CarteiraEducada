@@ -17,40 +17,37 @@ class CardGoalsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _GoalBar(
-                key: const Key('goals-total'),
-                title: 'Metas dos cartões',
-                titleStyle: textTheme.titleLarge,
-                progress: summary.cardsProgress,
-                height: 14,
-              ),
-            ),
-            const Divider(height: 32),
-            for (final c in summary.cards)
-              InkWell(
-                onTap: () => showCardSheet(context, store, c.entry),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  child: _GoalBar(
-                    title: c.entry.name,
-                    titleStyle: textTheme.titleSmall,
-                    progress: c.progress,
-                    height: 8,
-                  ),
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        initiallyExpanded: true,
+        shape: const Border(),
+        tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        title: _GoalBar(
+          key: const Key('goals-total'),
+          title: 'Metas dos cartões',
+          titleStyle: textTheme.titleLarge,
+          progress: summary.cardsProgress,
+          height: 14,
+        ),
+        children: [
+          for (final c in summary.cards)
+            InkWell(
+              onTap: () =>
+                  showCardSheet(context, store, c.entry, valueOnly: true),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                child: _GoalBar(
+                  title: c.entry.name,
+                  titleStyle: textTheme.titleSmall,
+                  progress: c.progress,
+                  height: 8,
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -130,7 +127,7 @@ class _GoalBar extends StatelessWidget {
   }
 }
 
-/// No lugar das barras, quando ainda não há cartão ou meta.
+/// No lugar das barras, quando ainda não há cartão no mês.
 class CardGoalsEmpty extends StatelessWidget {
   const CardGoalsEmpty({super.key, required this.onRegister});
 
@@ -152,14 +149,14 @@ class CardGoalsEmpty extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             const Text(
-              'Cadastre cada cartão com a meta do mês e acompanhe aqui quanto já gastou.',
+              'Cadastre cada cartão em Mês base e acompanhe aqui quanto já gastou.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
             FilledButton.icon(
               key: const Key('register-goals'),
-              icon: const Icon(Icons.add),
-              label: const Text('Cadastrar metas'),
+              icon: const Icon(Icons.arrow_forward),
+              label: const Text('Abrir Mês base'),
               onPressed: onRegister,
             ),
           ],

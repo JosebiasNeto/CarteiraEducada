@@ -1,10 +1,10 @@
-/// Estrutura do arquivo único de backup e conversa com IA (formato v2).
+/// Estrutura do arquivo único de backup e conversa com IA (formato v3).
 ///
 /// Este catálogo é a fonte das descrições que vão no arquivo, da validação
 /// da importação e do resumo mostrado antes de criar o relatório.
 library;
 
-const backupFormatVersion = 2;
+const backupFormatVersion = 3;
 
 enum BackupFieldType {
   id,
@@ -12,7 +12,7 @@ enum BackupFieldType {
   text,
   digits,
   cents,
-  signedCents,
+  rate,
   day,
   monthOfYear,
   month,
@@ -56,7 +56,8 @@ class BackupField {
       BackupFieldType.digits => 'Texto com até 4 números.',
       BackupFieldType.cents =>
         'Centavos, inteiro, zero ou mais (R\$ 1.500,00 = 150000).',
-      BackupFieldType.signedCents => 'Centavos, inteiro (pode ser negativo).',
+      BackupFieldType.rate =>
+        'Centésimos de ponto percentual, inteiro de 0 a 10000 (13,75% = 1375).',
       BackupFieldType.day => 'Inteiro de 1 a 31.',
       BackupFieldType.monthOfYear => 'Inteiro de 1 a 12.',
       BackupFieldType.month => 'Mês no formato "AAAA-MM".',
@@ -89,7 +90,9 @@ class BackupSection {
   final String howTo;
   final List<BackupField> fields;
   final Map<String, Object?>? example;
-  final String idKey;
+
+  /// Campo que identifica o item. `null` se os itens não têm id.
+  final String? idKey;
 
   /// Um único conjunto de valores, em vez de uma lista de itens.
   final bool single;
@@ -98,7 +101,8 @@ class BackupSection {
 
   Iterable<BackupField> get versionFields => fields.where((f) => f.versioned);
 
-  bool get hasVersions => versionFields.isNotEmpty;
+  bool get hasVersions =>
+      fields.any((f) => f.type == BackupFieldType.versions);
 }
 
 const _id = BackupField(
@@ -180,46 +184,122 @@ const _note = BackupField(
   'Anotação livre.',
 );
 
-const _flowChoices = ['receita', 'despesa'];
+/// Na mesma ordem dos enums `FlowKind` e `EntryStatus`.
+const backupFlowChoices = ['receita', 'despesa'];
+const backupStatusChoices = ['previsto', 'executado', 'removido'];
+
+const backupYieldChoices = ['rendimento', 'prejuizo'];
+const backupOriginChoices = ['itemFixo', 'itemAnual', 'avulso', 'ajuste'];
+
+const _originMonth = BackupField(
+  'mesOrigem',
+  BackupFieldType.month,
+  'Só em pagamento que passou para outro mês: o mês original.',
+);
+const _origin = BackupField(
+  'origem',
+  BackupFieldType.choice,
+  '"itemFixo" e "itemAnual" são previstos, criados pelo app. Em item novo, use '
+      '"avulso".',
+  fallback: 'avulso',
+  choices: backupOriginChoices,
+);
+const _originId = BackupField(
+  'origemId',
+  BackupFieldType.id,
+  'Id do item fixo ou anual. null em avulso e ajuste.',
+);
+const _entryName = BackupField(
+  'nome',
+  BackupFieldType.text,
+  'Descrição.',
+  required: true,
+);
+const _baseValue = BackupField(
+  'valorBaseCentavos',
+  BackupFieldType.cents,
+  'Valor no mês base. Não altere; em item novo, omita.',
+);
+const _plannedValue = BackupField(
+  'valorPrevistoCentavos',
+  BackupFieldType.cents,
+  'Valor esperado neste mês.',
+  required: true,
+);
+const _actualValue = BackupField(
+  'valorRealCentavos',
+  BackupFieldType.cents,
+  'Valor que aconteceu. null enquanto não se sabe.',
+);
+const _status = BackupField(
+  'situacao',
+  BackupFieldType.choice,
+  '"executado" = recebido ou pago, e muda o valor investido. "removido" = não '
+      'acontece neste mês e não soma.',
+  fallback: 'previsto',
+  choices: backupStatusChoices,
+);
+const _entryDay = BackupField('dia', BackupFieldType.day, 'Dia no mês.');
 
 /// Todas as seções do arquivo, sempre exportadas, mesmo vazias.
 const backupSections = [
   BackupSection(
-    key: 'configuracoes',
-    title: 'Configurações',
+    key: 'investimentoInicial',
+    title: 'Valor investido inicial',
     single: true,
-    description: 'Configurações gerais do relatório.',
-    howTo: 'Altere os campos em "valores".',
+    description:
+        'Quanto a pessoa tinha investido no começo de um mês. O valor investido '
+        'depois disso é calculado pelo app: valor inicial + receitas executadas '
+        '- despesas executadas + rendimentos - prejuízos.',
+    howTo: 'Altere os campos em "valores". Pergunte o valor, o mês e o ano.',
     fields: [
       BackupField(
-        'primeiroMes',
+        'valorCentavos',
+        BackupFieldType.cents,
+        'Valor no começo do mês informado.',
+        fallback: 0,
+      ),
+      BackupField(
+        'mes',
         BackupFieldType.month,
         'Meses antes dele não contam no investimento. Não pode ser futuro.',
       ),
     ],
   ),
   BackupSection(
-    key: 'investimento',
-    title: 'Investimento',
+    key: 'metaInvestimento',
+    title: 'Meta de investimento (mês base)',
     single: true,
-    description:
-        'Saldo único chamado "Investimento". Saldo atual = valor inicial + '
-        'resultado dos meses fechados + rendimentos.',
-    howTo:
-        'Altere o valor inicial em "valores". Depósitos são despesas e saques '
-        'são receitas com movimentoInvestimento = true.',
+    description: 'Quanto a pessoa quer investir por mês.',
+    howTo: 'Altere o valor em "valores".',
     fields: [
       BackupField(
-        'valorInicialCentavos',
+        'valorMensalCentavos',
         BackupFieldType.cents,
-        'Quanto a pessoa tinha investido no começo do primeiro mês.',
+        'Usado na projeção.',
         fallback: 0,
       ),
     ],
   ),
   BackupSection(
+    key: 'projecao',
+    title: 'Projeção',
+    single: true,
+    description:
+        'Taxa dos juros compostos que projetam o patrimônio e a renda passiva.',
+    howTo: 'Altere a taxa em "valores". O padrão do app é a Selic.',
+    fields: [
+      BackupField('taxaAnual', BackupFieldType.rate, 'Taxa de um ano.'),
+      BackupField(
+        'selicAtualizadaEm',
+        BackupFieldType.dateTime,
+        'Quando a taxa veio da Selic. Se mudar a taxa, use null.',
+      ),
+    ],
+  ),
+  BackupSection(
     key: 'cartoes',
-    title: 'Cartões',
+    title: 'Cartões (mês base)',
     description: 'Cartões de crédito, sem limite de quantidade, cada um com '
         'a sua meta de gasto mensal.',
     howTo:
@@ -277,8 +357,8 @@ const backupSections = [
   ),
   BackupSection(
     key: 'receitasFixas',
-    title: 'Receitas fixas',
-    description: 'Receitas que se repetem todo mês (mês base).',
+    title: 'Receitas fixas (mês base)',
+    description: 'Receitas que se repetem todo mês.',
     howTo: 'Para cadastrar, pergunte o nome, o valor e o dia.',
     fields: [
       _id,
@@ -301,8 +381,8 @@ const backupSections = [
   ),
   BackupSection(
     key: 'despesasFixas',
-    title: 'Despesas fixas',
-    description: 'Despesas que se repetem todo mês (mês base). A fatura do '
+    title: 'Despesas fixas (mês base)',
+    description: 'Despesas que se repetem todo mês. A fatura do '
         'cartão não entra aqui: ela vem da seção "cartoes".',
     howTo:
         'Para cadastrar, pergunte o nome, o valor, o dia e se é paga no cartão.',
@@ -340,7 +420,7 @@ const backupSections = [
         BackupFieldType.choice,
         '',
         required: true,
-        choices: _flowChoices,
+        choices: backupFlowChoices,
         versioned: true,
       ),
       _name,
@@ -370,189 +450,162 @@ const backupSections = [
     },
   ),
   BackupSection(
-    key: 'meses',
-    title: 'Meses',
-    idKey: 'mes',
-    description: 'Meses já gravados e o retrato do fechamento de cada um.',
-    howTo: 'Não altere. O app cria os meses, e só a pessoa fecha um mês, '
-        'dentro do app.',
-    fields: [
-      _month,
-      BackupField(
-        'fechadoEm',
-        BackupFieldType.dateTime,
-        'null = mês aberto.',
-      ),
-      BackupField(
-        'resultadoInvestimentoCentavos',
-        BackupFieldType.signedCents,
-        'Quanto entrou no investimento (ou saiu dele) no fechamento.',
-      ),
-      BackupField(
-        'saldoInvestimentoCentavos',
-        BackupFieldType.signedCents,
-        'Saldo do investimento no fim do mês fechado.',
-      ),
-    ],
-  ),
-  BackupSection(
-    key: 'lancamentos',
-    title: 'Lançamentos',
-    description: 'O que está previsto e o que aconteceu em cada mês: '
-        'receitas, despesas e faturas.',
+    key: 'receitasDosMeses',
+    title: 'Receitas dos meses',
+    idKey: null,
+    description:
+        'Receitas de cada mês, previstas e avulsas, dos meses anteriores aos '
+        'próximos 12.',
     howTo:
-        'Para cadastrar uma receita ou despesa que só acontece num mês, crie '
-        'um item com mes, tipo, nome e valorPrevistoCentavos (e o dia, se '
-        'souber). Para informar o gasto de uma fatura, preencha '
-        'valorRealCentavos no lançamento dela. Não apague lançamentos que não '
-        'são avulsos: use situacao = "naoOcorreu".',
+        'Para cadastrar uma receita que só acontece num mês, crie um item com '
+        'mes, nome e valorPrevistoCentavos (e o dia, se souber). Para tirar uma '
+        'prevista de um mês, use situacao = "removido".',
     fields: [
-      _id,
       _month,
-      BackupField(
-        'mesOrigem',
-        BackupFieldType.month,
-        'Só em pagamento que passou para outro mês: o mês original. Ao mover '
-            'um lançamento, troque "mes" e preencha este campo.',
-      ),
-      BackupField(
-        'tipo',
-        BackupFieldType.choice,
-        'Em item novo, use "receita" ou "despesa".',
-        required: true,
-        choices: ['receita', 'despesa', 'fatura'],
-      ),
-      BackupField(
-        'origem',
-        BackupFieldType.choice,
-        'De onde veio. Em item novo, use "avulso".',
-        fallback: 'avulso',
-        choices: ['itemFixo', 'itemAnual', 'cartao', 'avulso', 'ajuste'],
-      ),
-      BackupField(
-        'origemId',
-        BackupFieldType.id,
-        'Id do item fixo, item anual ou cartão. null em avulso e ajuste.',
-      ),
+      _originMonth,
+      _origin,
+      _originId,
       _entryName,
-      BackupField(
-        'valorBaseCentavos',
-        BackupFieldType.cents,
-        'Valor no mês base. Só altere junto com o item fixo ou cartão; em item '
-            'novo, omita.',
-      ),
-      BackupField(
-        'valorPrevistoCentavos',
-        BackupFieldType.cents,
-        'Valor esperado neste mês.',
-        required: true,
-      ),
-      BackupField(
-        'valorRealCentavos',
-        BackupFieldType.cents,
-        'Valor que aconteceu. null enquanto não se sabe.',
-      ),
-      BackupField(
-        'metaCentavos',
-        BackupFieldType.cents,
-        'Só em fatura: a meta do cartão neste mês.',
-      ),
-      _entryPaidWith,
-      _entryInvestmentMove,
-      BackupField(
-        'situacao',
-        BackupFieldType.choice,
-        '"confirmado" = recebido ou pago. "naoOcorreu" fica fora da soma.',
-        fallback: 'previsto',
-        choices: ['previsto', 'confirmado', 'naoOcorreu'],
-      ),
+      _baseValue,
+      _plannedValue,
+      _actualValue,
+      _investmentMove,
+      _status,
       _entryDay,
       _note,
     ],
     example: {
-      'id': null,
       'mes': '2026-12',
-      'tipo': 'despesa',
+      'nome': 'Freela',
+      'valorPrevistoCentavos': 80000,
+      'dia': 15,
+    },
+  ),
+  BackupSection(
+    key: 'despesasDosMeses',
+    title: 'Despesas dos meses',
+    idKey: null,
+    description:
+        'Despesas de cada mês, previstas e avulsas, dos meses anteriores aos '
+        'próximos 12. As faturas ficam em "faturasDosMeses".',
+    howTo:
+        'Para cadastrar uma despesa que só acontece num mês, crie um item com '
+        'mes, nome e valorPrevistoCentavos (e o dia, se souber). Para tirar uma '
+        'prevista de um mês, use situacao = "removido".',
+    fields: [
+      _month,
+      _originMonth,
+      _origin,
+      _originId,
+      _entryName,
+      _baseValue,
+      _plannedValue,
+      _actualValue,
+      _paidWith,
+      _investmentMove,
+      _status,
+      _entryDay,
+      _note,
+    ],
+    example: {
+      'mes': '2026-12',
       'nome': 'Presente de Natal',
       'valorPrevistoCentavos': 20000,
       'dia': 20,
     },
   ),
   BackupSection(
-    key: 'rendimentos',
-    title: 'Rendimentos',
-    description: 'Rendimentos do investimento. Perda não entra aqui: é uma '
-        'despesa avulsa no mês.',
-    howTo: 'Para cadastrar, pergunte o valor, o mês e o dia.',
+    key: 'faturasDosMeses',
+    title: 'Faturas dos meses',
+    idKey: null,
+    description: 'A fatura de cada cartão em cada mês.',
+    howTo:
+        'Não crie faturas: o app cria. Para informar o gasto, preencha '
+        'valorAtualCentavos. Para mudar a meta, mude o cartão.',
     fields: [
-      _id,
+      _month,
+      _originMonth,
+      BackupField(
+        'cartaoId',
+        BackupFieldType.id,
+        'Id do cartão.',
+        required: true,
+      ),
+      _entryName,
+      BackupField(
+        'metaCentavos',
+        BackupFieldType.cents,
+        'Meta do cartão neste mês.',
+        required: true,
+      ),
+      BackupField(
+        'valorPrevistoCentavos',
+        BackupFieldType.cents,
+        'Normalmente igual à meta.',
+      ),
+      BackupField(
+        'valorAtualCentavos',
+        BackupFieldType.cents,
+        'Gasto informado até agora. null enquanto não se sabe.',
+      ),
+      _status,
+      _entryDay,
+      _note,
+    ],
+  ),
+  BackupSection(
+    key: 'rendimentosEPrejuizos',
+    title: 'Rendimentos e prejuízos',
+    idKey: null,
+    description: 'Quanto o investimento rendeu ou perdeu em cada mês.',
+    howTo: 'Para cadastrar, pergunte o tipo, o valor, o mês e o dia.',
+    fields: [
       _month,
       BackupField(
-        'dia',
-        BackupFieldType.day,
-        'Dia em que rendeu.',
-        required: true,
+        'tipo',
+        BackupFieldType.choice,
+        '',
+        fallback: 'rendimento',
+        choices: backupYieldChoices,
       ),
       BackupField(
         'valorCentavos',
         BackupFieldType.cents,
-        'Quanto rendeu.',
+        'Quanto rendeu ou perdeu, sempre positivo.',
         required: true,
       ),
+      BackupField('dia', BackupFieldType.day, 'Dia no mês.', required: true),
       _note,
     ],
     example: {
-      'id': null,
       'mes': '2026-12',
-      'dia': 20,
+      'tipo': 'rendimento',
       'valorCentavos': 7500,
+      'dia': 20,
       'observacao': 'CDB',
     },
   ),
 ];
 
-const _entryName = BackupField(
-  'nome',
-  BackupFieldType.text,
-  'Descrição do lançamento.',
-  required: true,
-);
-const _entryPaidWith = BackupField(
-  'pagoNoCartaoId',
-  BackupFieldType.cardRef,
-  'Despesa paga no cartão é só detalhe da fatura e não soma de novo.',
-);
-const _entryInvestmentMove = BackupField(
-  'movimentoInvestimento',
-  BackupFieldType.flag,
-  'Depósito (despesa) ou saque (receita) do investimento.',
-  fallback: false,
-);
-const _entryDay = BackupField(
-  'dia',
-  BackupFieldType.day,
-  'Dia no mês.',
-);
-
 /// Instruções que vão no topo do arquivo, para a IA que a pessoa já usa.
 const backupAiInstructions = <String, Object?>{
   'oQueEEsteArquivo':
       'Um relatório completo do Carteira Educada, um app de organização financeira mensal que '
-      'funciona sem internet. A pessoa exportou este arquivo para guardar como '
+      'guarda tudo no celular. A pessoa exportou este arquivo para guardar como '
       'backup ou para conversar com você sobre as finanças dela. Você pode '
       'responder perguntas, sugerir melhorias e, se ela pedir mudanças, '
       'devolver um arquivo novo para ela importar no app.',
   'comoOAppFunciona': [
-    'A pessoa monta um mês base: receitas fixas, despesas fixas e cartões com '
-        'meta. A partir dele, o app cria os lançamentos de cada mês.',
-    'Valor de um lançamento = valorRealCentavos; se for null, '
-        'valorPrevistoCentavos. O que tem situacao "naoOcorreu" não soma; '
-        'previsto e confirmado somam.',
-    'Saldo do mês = receitas - despesas. Despesa com pagoNoCartaoId já está na '
-        'fatura e não soma de novo.',
-    'A fatura conta no mês em que é paga e vale a meta até ter o valor real.',
-    'No fechamento do mês, a sobra vai para o investimento e o déficit sai '
-        'dele. Mudar um mês fechado faz o app reabrir esse mês e os seguintes.',
+    'A pessoa monta um mês base: cartões com meta, despesas fixas, receitas '
+        'fixas e meta de investimento. A partir dele e dos itens anuais, o app '
+        'cria o que está previsto em cada mês.',
+    'Valor de um item do mês = valor real; se for null, o previsto. O que tem '
+        'situacao "removido" não soma.',
+    'Despesa com pagoNoCartaoId já está na fatura e não soma de novo.',
+    'Enquanto a fatura não é paga, o gasto previsto dela é o maior entre a meta '
+        'e o valor atual. Depois de paga, vale o valor atual.',
+    'Só o que está "executado" muda o valor investido: a sobra entra e a falta '
+        'sai. Rendimentos somam e prejuízos diminuem.',
     'Não existe reserva de emergência separada: o investimento é um saldo só.',
   ],
   'comoLerAsSecoes':
@@ -576,16 +629,14 @@ const backupAiInstructions = <String, Object?>{
     'Mantenha "app" e "versaoFormato".',
     'Dinheiro é sempre inteiro em centavos: R\$ 1.500,00 é 150000. Nunca use '
         'ponto, vírgula ou texto.',
-    'Para mudar um item fixo ou cartão já neste mês, troque o valor dele e '
-        'também valorBaseCentavos e valorPrevistoCentavos (e metaCentavos, na '
-        'fatura) dos lançamentos previstos dele, do mês atual em diante.',
+    'Para mudar um item fixo, anual ou cartão, mude só o item. Do mês atual em '
+        'diante, o que está previsto e sem alteração acompanha sozinho.',
     'Para mudar só a partir de um mês futuro, copie os valores atuais para '
         '"versoesAnteriores", com validoAte no mês anterior à mudança, e '
         'preencha validoDesde com o mês da mudança.',
-    'Para tirar um item fixo, anual ou cartão, retire também os lançamentos '
-        'previstos dele, do mês atual em diante.',
-    'Não crie lançamentos para itens fixos, anuais ou cartões novos: o app '
-        'cria.',
+    'Para encerrar um item fixo, anual ou cartão, preencha validoAte.',
+    'Não crie receitas, despesas ou faturas de um mês para itens fixos, anuais '
+        'ou cartões novos: o app cria.',
     'O app confere o arquivo e mostra um resumo. O relatório só é criado com a '
         'confirmação da pessoa, e os outros relatórios não mudam.',
   ],

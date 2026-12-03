@@ -4,6 +4,39 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ## [Não lançado]
 
+## [0.7.0] - 2026-12-03
+
+Reorganização do app. Plano e regras: `docs/REORGANIZACAO_0_7.md`.
+
+### Adicionado
+
+- **Aba Mês:** receitas e despesas previstas e avulsas, para ajustar, marcar como executadas ou remover só daquele mês.
+- **Aba Mês base:** cartões com meta, despesas fixas, receitas fixas e meta de investimento mensal.
+- **Investimentos:** navegação mensal, prejuízos e projeção de patrimônio e renda passiva em 1, 5, 10, 20 e 30 anos, com taxa editável e o botão "Atualizar Selic".
+- **Valor investido inicial** com mês e ano.
+- **Formato v3 do arquivo**, com os meses anteriores e os próximos 12. Mudar um item fixo no arquivo atualiza o previsto dos meses seguintes.
+- Permissão de internet no Android, usada só pelo botão "Atualizar Selic".
+
+### Alterado
+
+- **Início** tem quatro cards expansíveis, e só o valor atual das faturas é editável.
+- **O valor investido é calculado** pelo que foi executado em cada mês.
+- Fatura em aberto conta no gasto previsto pelo maior valor entre a meta e o valor atual.
+- Os arquivos v1 e v2 continuam aceitos e são convertidos.
+- **Esquema Drift v4:** o que estava previsto em mês fechado vira executado, e o resultado desses meses não muda.
+- `pubspec.yaml`: versão `0.7.0+8`.
+
+### Corrigido
+
+- Editar um item anual pago no cartão não apaga mais o cartão dele.
+- Os nomes das abas cabem em uma linha.
+
+### Removido
+
+- Fechamento do mês, conferência de saldo e reabertura.
+- "Somar compra", mover a fatura e mudar o dia de pagamento dela no mês.
+- Opções de depósito e saque em itens novos. Os que já existem continuam.
+
 ## [0.6.1] - 2026-12-03
 
 ### Alterado

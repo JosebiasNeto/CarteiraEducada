@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:signals/signals_flutter.dart';
@@ -8,8 +10,6 @@ import '../../../core/month/month_key.dart';
 import '../../../data/backup/backup_service.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/rules/backup_import.dart';
-import '../../../domain/rules/base_versioning.dart';
-import '../../investments/store/investment_store.dart';
 import '../../shared/widgets/entry_tile.dart';
 import '../../shared/widgets/form_fields.dart';
 import '../store/base_store.dart';
@@ -17,79 +17,24 @@ import '../widgets/base_item_sheets.dart';
 import '../widgets/reports_section.dart';
 import 'import_preview_screen.dart';
 
-/// Configurações: mês base, cartões, anuais, investimento inicial,
-/// primeiro mês, relatórios e o arquivo único de backup e conversa com IA.
+/// Configurações: valor investido inicial, despesas e receitas anuais,
+/// relatórios e o arquivo único de backup e conversa com IA.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final store = getIt<BaseStore>();
-    final investment = getIt<InvestmentStore>();
     final backup = getIt<BackupService>();
     return Scaffold(
       appBar: AppBar(title: const Text('Configurações')),
       body: Watch((context) {
-        final recurring = store.activeRecurring.value;
-        final incomes = recurring.where((i) => i.kind == FlowKind.income);
-        final expenses = recurring.where((i) => i.kind == FlowKind.expense);
-        final cards = store.activeCards.value;
         final annual = store.activeAnnual.value;
         final settings = store.settings.value;
-        final applyChoices = applyFromOptions(
-          today: store.today,
-          months: investment.months.value,
-        );
 
         return ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
-            const SectionHeader('Receitas fixas (mês base)'),
-            for (final i in incomes) _recurringTile(context, store, i, applyChoices),
-            _AddTile(
-              key: const Key('add-income'),
-              label: 'Adicionar receita fixa',
-              onTap: () => showRecurringSheet(
-                context,
-                store,
-                kind: FlowKind.income,
-                applyFromChoices: applyChoices,
-              ),
-            ),
-            const SectionHeader('Despesas fixas (mês base)'),
-            for (final i in expenses)
-              _recurringTile(context, store, i, applyChoices),
-            _AddTile(
-              key: const Key('add-expense'),
-              label: 'Adicionar despesa fixa',
-              onTap: () => showRecurringSheet(
-                context,
-                store,
-                kind: FlowKind.expense,
-                applyFromChoices: applyChoices,
-              ),
-            ),
-            const SectionHeader('Cartões e metas'),
-            for (final c in cards) _cardTile(context, store, c, applyChoices),
-            _AddTile(
-              key: const Key('add-card'),
-              label: 'Adicionar cartão',
-              onTap: () => showCardEditSheet(
-                context,
-                store,
-                applyFromChoices: applyChoices,
-              ),
-            ),
-            const SectionHeader('Itens anuais'),
-            for (final a in annual) _annualTile(context, store, a, applyChoices),
-            _AddTile(
-              label: 'Adicionar item anual',
-              onTap: () => showAnnualSheet(
-                context,
-                store,
-                applyFromChoices: applyChoices,
-              ),
-            ),
             const SectionHeader('Investimento'),
             ListTile(
               key: const Key('initial-investment'),
@@ -99,15 +44,20 @@ class SettingsScreen extends StatelessWidget {
               trailing: Text(formatCents(settings.initialInvestmentCents)),
               onTap: () => _editInitial(context, store, settings),
             ),
-            ListTile(
-              leading: const Icon(Icons.event),
-              title: const Text('Primeiro mês do app'),
-              subtitle: const Text(
-                'Meses antes dele não contam no investimento',
+            for (final (kind, title, label) in const [
+              (FlowKind.expense, 'Despesas anuais', 'Adicionar despesa anual'),
+              (FlowKind.income, 'Receitas anuais', 'Adicionar receita anual'),
+            ]) ...[
+              SectionHeader(title),
+              for (final a in annual)
+                if (a.currentOrNext(store.today).kind == kind)
+                  _annualTile(context, store, a),
+              AddTile(
+                key: Key('add-annual-${kind.name}'),
+                label: label,
+                onTap: () => showAnnualSheet(context, store, newKind: kind),
               ),
-              trailing: Text(settings.firstMonth.label),
-              onTap: () => _editFirstMonth(context, store, settings),
-            ),
+            ],
             const SectionHeader('Relatórios'),
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -124,8 +74,8 @@ class SettingsScreen extends StatelessWidget {
                 'O mesmo arquivo serve para guardar seus dados e para conversar '
                 'com a IA que você já usa (ChatGPT, Claude, Gemini). Envie o '
                 'arquivo para ela, peça mudanças e importe o arquivo que ela '
-                'devolver: ele vira um relatório novo. O app não acessa a '
-                'internet: você escolhe com quem compartilhar.',
+                'devolver: ele vira um relatório novo. O app não envia nada '
+                'sozinho: você escolhe com quem compartilhar.',
               ),
             ),
             ListTile(
@@ -154,83 +104,15 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _recurringTile(
-    BuildContext context,
-    BaseStore store,
-    RecurringItem item,
-    List<MonthKey> applyChoices,
-  ) {
-    final shown = item.currentOrNext(store.today);
-    final activeNow = item.at(store.today) != null;
-    final nextChange = activeNow ? item.nextChangeAfter(store.today) : null;
-    final parts = [
-      if (shown.day != null) 'dia ${shown.day}',
-      if (shown.paidWithCardId != null)
-        'no cartão ${store.cardName(shown.paidWithCardId) ?? ''}',
-      if (shown.isInvestmentMove)
-        shown.kind == FlowKind.income
-            ? 'saque do investimento'
-            : 'depósito no investimento',
-      if (!activeNow && shown.validFrom != null)
-        'a partir de ${shown.validFrom!.label}',
-      if (nextChange != null)
-        'muda em ${nextChange.validFrom!.label} para ${formatCents(nextChange.amountCents)}',
-    ];
-    return ListTile(
-      title: Text(shown.name),
-      subtitle: parts.isEmpty ? null : Text(parts.join(' · ')),
-      trailing: Text(formatCents(shown.amountCents)),
-      onTap: () => showRecurringSheet(
-        context,
-        store,
-        kind: item.kind,
-        item: item,
-        applyFromChoices: applyChoices,
-      ),
-    );
-  }
-
-  Widget _cardTile(
-    BuildContext context,
-    BaseStore store,
-    CreditCard card,
-    List<MonthKey> applyChoices,
-  ) {
-    final shown = card.currentOrNext(store.today);
-    final activeNow = card.at(store.today) != null;
-    final nextChange = activeNow ? card.nextChangeAfter(store.today) : null;
-    final parts = [
-      'meta ${formatCents(shown.goalCents)}',
-      'paga dia ${shown.paymentDay}',
-      if (!activeNow && shown.validFrom != null)
-        'a partir de ${shown.validFrom!.label}',
-      if (nextChange != null)
-        'muda em ${nextChange.validFrom!.label} (meta ${formatCents(nextChange.goalCents)})',
-    ];
-    return ListTile(
-      leading: const Icon(Icons.credit_card),
-      title: Text(shown.label),
-      subtitle: Text(parts.join(' · ')),
-      onTap: () => showCardEditSheet(
-        context,
-        store,
-        card: card,
-        applyFromChoices: applyChoices,
-      ),
-    );
-  }
-
   Widget _annualTile(
     BuildContext context,
     BaseStore store,
     AnnualItem item,
-    List<MonthKey> applyChoices,
   ) {
     final shown = item.currentOrNext(store.today);
     final activeNow = item.at(store.today) != null;
     final parts = [
       MonthKey.monthNames[shown.monthOfYear - 1],
-      shown.kind == FlowKind.income ? 'receita' : 'despesa',
       if (!activeNow && shown.validFrom != null)
         'a partir de ${shown.validFrom!.label}',
     ];
@@ -238,12 +120,7 @@ class SettingsScreen extends StatelessWidget {
       title: Text(shown.name),
       subtitle: Text(parts.join(' · ')),
       trailing: Text(formatCents(shown.amountCents)),
-      onTap: () => showAnnualSheet(
-        context,
-        store,
-        item: item,
-        applyFromChoices: applyChoices,
-      ),
+      onTap: () => showAnnualSheet(context, store, item: item),
     );
   }
 
@@ -348,6 +225,11 @@ class SettingsScreen extends StatelessWidget {
       text: formatCents(settings.initialInvestmentCents),
     );
     final formKey = GlobalKey<FormState>();
+    final today = store.today;
+    final newest = math.max(settings.firstMonth.year, today.year);
+    final oldest = math.min(settings.firstMonth.year, today.year - 10);
+    var month = settings.firstMonth.month;
+    var year = settings.firstMonth.year;
     return showFormSheet<void>(
       context,
       title: 'Valor investido inicial',
@@ -357,12 +239,47 @@ class SettingsScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text(
-              'Mudar este valor reabre os meses fechados para conferir de novo.',
+              'Quanto você tinha no começo do mês. A partir dele, o app calcula '
+              'o valor investido.',
             ),
             MoneyField(
               key: const Key('initial-field'),
               controller: value,
               autofocus: true,
+            ),
+            Row(
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: DropdownButtonFormField<int>(
+                    key: const Key('initial-month'),
+                    initialValue: month,
+                    decoration: const InputDecoration(labelText: 'Mês'),
+                    items: [
+                      for (final (i, name) in MonthKey.monthNames.indexed)
+                        DropdownMenuItem(value: i + 1, child: Text(name)),
+                    ],
+                    onChanged: (v) => month = v!,
+                    validator: (_) => MonthKey(year, month).isAfter(today)
+                        ? 'Não pode ser futuro'
+                        : null,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 2,
+                  child: DropdownButtonFormField<int>(
+                    key: const Key('initial-year'),
+                    initialValue: year,
+                    decoration: const InputDecoration(labelText: 'Ano'),
+                    items: [
+                      for (var y = newest; y >= oldest; y--)
+                        DropdownMenuItem(value: y, child: Text('$y')),
+                    ],
+                    onChanged: (v) => year = v!,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 12),
             FilledButton(
@@ -370,7 +287,10 @@ class SettingsScreen extends StatelessWidget {
               child: const Text('Salvar'),
               onPressed: () async {
                 if (!formKey.currentState!.validate()) return;
-                await store.setInitialInvestment(parseCents(value.text)!);
+                await store.setInitialInvestment(
+                  parseCents(value.text)!,
+                  MonthKey(year, month),
+                );
                 if (context.mounted) Navigator.pop(context);
               },
             ),
@@ -379,50 +299,4 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
-
-  Future<void> _editFirstMonth(
-    BuildContext context,
-    BaseStore store,
-    AppSettings settings,
-  ) async {
-    final options = MonthKey(
-      store.today.year - 2,
-      store.today.month,
-    ).rangeTo(store.today).reversed.toList();
-    final chosen = await showDialog<MonthKey>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('Primeiro mês do app'),
-        children: [
-          for (final m in options)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, m),
-              child: Text(
-                m.label,
-                style: m == settings.firstMonth
-                    ? const TextStyle(fontWeight: FontWeight.bold)
-                    : null,
-              ),
-            ),
-        ],
-      ),
-    );
-    if (chosen != null && chosen != settings.firstMonth) {
-      await store.setFirstMonth(chosen);
-    }
-  }
-}
-
-class _AddTile extends StatelessWidget {
-  const _AddTile({super.key, required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    leading: const Icon(Icons.add),
-    title: Text(label),
-    onTap: onTap,
-  );
 }

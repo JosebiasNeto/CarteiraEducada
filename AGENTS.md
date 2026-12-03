@@ -10,46 +10,47 @@ Vale para qualquer IA (Claude Code, Antigravity, Cursor). **Responda sempre em p
 
 ## Visão do projeto
 
-App de organização financeira mensal, baseado na planilha **Carteira Educada**. O usuário monta um **mês base** (receitas e despesas recorrentes e **cartões, sem limite de quantidade**, cada um com meta), o app gera cada mês, e o usuário confirma o que aconteceu e **fecha o mês**.
+App de organização financeira mensal, baseado na planilha **Carteira Educada**. O usuário monta um **mês base** (receitas e despesas recorrentes e **cartões, sem limite de quantidade**, cada um com meta), o app gera cada mês, e o usuário marca o que foi **executado**. O valor investido é calculado a partir disso.
 
 ### As 5 abas
 
-1. **Início:** metas dos cartões no topo (barra geral e uma por cartão), resumo do mês (receitas, despesas e saldo), investimento, pendências e fechamento do mês.
-2. **Receitas:** receitas do mês, inclusive saques do investimento e itens não previstos.
-3. **Despesas:** faturas, contas, depósitos no investimento e itens não previstos.
-4. **Investimentos:** o saldo único **"Investimento"**, previsão do mês, extrato e botão **"Adicionar rendimento"**.
-5. **Configurações:** mês base, cartões, itens anuais, **valor investido inicial**, **relatórios** e backup.
+1. **Início:** cards expansíveis com metas dos cartões, despesas gerais, receitas totais e resumo do mês. **Só o valor atual das faturas é editável aqui.**
+2. **Mês:** receitas e despesas do mês, previstas e avulsas. É aqui que se edita, adiciona, remove e marca como executado.
+3. **Mês base:** o modelo de cada mês: cartões com meta, despesas fixas, receitas fixas e meta de investimento mensal.
+4. **Investimentos:** o valor investido no mês, rendimentos, prejuízos e projeção.
+5. **Configurações:** **valor investido inicial** (com mês e ano), despesas e receitas anuais, **relatórios** e arquivo de backup.
+
+Início, Mês e Investimentos dividem o mês selecionado, com navegação livre para o passado e o futuro.
 
 ### Regras de negócio definidas pelo Neto
 
-- A fatura do cartão é **um pagamento como qualquer outro**: paga 1 vez no mês, na data que o usuário escolhe, e **conta no mês em que é paga**. Não há lógica de fechamento da fatura.
+- A fatura do cartão é **um pagamento como qualquer outro**: paga 1 vez no mês, no dia definido no Mês base, e **conta no mês em que é paga**. Não há lógica de fechamento da fatura.
 - **Cada cartão e cada despesa tem o seu próprio dia.**
-- Toda **sobra** do mês vai para o investimento e todo **déficit** sai dele. Se algo não bate, o app **não deixa fechar o mês** e sugere uma **receita ou despesa extra de ajuste**.
+- **O valor investido nunca é editado direto.** Ele é o valor inicial + receitas **executadas** − despesas **executadas** + rendimentos − prejuízos. Não existe fechamento do mês.
 - Itens anuais entram **inteiros** no mês deles.
 - Existe **um saldo único chamado "Investimento"**. **Não existe "reserva de emergência"** no app.
-- O valor investido inicial fica nas Configurações. Depois, o investimento só muda por receitas e despesas (sobra/déficit, depósitos/saques) e por "Adicionar rendimento".
-- **Perda no investimento entra como despesa extra** no mês (não existe rendimento negativo).
-- **Fatura abaixo da meta vale o valor real**; a diferença vira sobra para investir.
-- **Todo mês pode ser editado**, inclusive passados, futuros e fechados. A pessoa pode programar receitas e despesas futuras; um mês futuro editado passa a ser gravado. Editar um mês fechado o reabre (e os fechados depois dele).
-- **O app é o mais livre possível.** Só existem **travas lógicas** (ex.: o mês não fecha se o saldo não bate, e o app sugere o ajuste; mês futuro não fecha; o mês anterior precisa estar fechado). Pendências são aviso, não trava. Não crie regras como "reabrir só o último mês" ou "mês futuro só leitura".
+- **Prejuízo** é lançado em Investimentos, como o rendimento.
+- **Fatura em aberto:** o valor informado é parcial, então o gasto previsto usa o maior entre a meta e o valor atual. **Depois de paga, vale o real**, mesmo abaixo da meta.
+- **Todo mês pode ser editado**, inclusive passados e futuros. A pessoa pode programar receitas e despesas futuras; um mês futuro editado passa a ser gravado.
+- **O app é o mais livre possível.** Não crie travas como "mês futuro só leitura".
 - **Relatórios:** cada um é uma estrutura completa e isolada do app, e as abas mostram o ativo. Importar **sempre cria um relatório novo**; relatórios nunca se mesclam. Qualquer relatório pode ser excluído, inclusive o padrão. Se era o ativo, outro passa a ser. Excluir o **único** apaga todos os dados do app: exige um aviso forte e confirmação, e deixa um "Relatório padrão" novo e vazio. O app nunca fica sem relatório.
 - App **pago direto** (~R$ 19,90) na Play Store e na App Store, **sem teste grátis e sem compras no app**.
 
 ### Regras vindas da planilha
 
-- O status confirmado/pago **não filtra a soma**; "não ocorreu" fica fora.
-- Saldo do mês = receitas − despesas.
+- O status executado **não filtra a soma** do mês; o que foi removido do mês fica fora.
+- Resumo do mês: receita prevista − gasto até agora, e receita prevista − gasto previsto.
 - Despesa marcada como **"paga no cartão X"** é detalhe da fatura e **não soma de novo** no caixa.
-- Antes de ter o valor real, a fatura vale a meta. O total das faturas é calculado, não é um lançamento extra.
+- O total das faturas é calculado, não é um lançamento extra.
 - O conjunto de cartões (apelido e final) pode mudar durante o ano.
 - O mês aceita itens avulsos **sem alterar o mês base**.
 
-Detalhes, decisão ainda pendente (D9) e escopo do MVP: `docs/ESTRATEGIA.md` e `ROADMAP.md`.
+Detalhes, decisão ainda pendente (D9) e escopo do MVP: `docs/REORGANIZACAO_0_7.md`, `docs/ESTRATEGIA.md` e `ROADMAP.md`.
 
 ## Stack
 
 - Flutter (Dart), somente **iOS e Android**.
-- **100% offline:** sem Firebase, sem backend, sem web, sem chamadas de rede. Não adicione dependência que exija internet (analytics, anúncios, crash report remoto, fontes baixadas em tempo de execução) nem a permissão `INTERNET` no manifest de release (os manifests de debug e profile a usam para o tooling do Flutter).
+- **Offline, com uma única exceção:** o botão **"Atualizar Selic"** (Investimentos) lê a taxa na API pública do Banco Central, só quando a pessoa toca, sem enviar dados dela (`lib/data/selic/selic_client.dart`, com `dart:io`). Por isso, o manifest principal do Android tem a permissão `INTERNET`; o iOS não precisa de nada para HTTPS. Fora isso: sem Firebase, sem backend, sem web e sem outras chamadas de rede. Não adicione dependência que exija internet (analytics, anúncios, crash report remoto, fontes baixadas em tempo de execução).
 - **Estado: signals, igual ao dpa** (D1). Pacote `signals` (`^6.0.2`), importado como `package:signals/signals_flutter.dart`. Stores são classes simples em `lib/features/<aba>/store/` com campos `Signal<T>`, `computed(...)` e `effect(...)`; assinam os `watch()` do Drift em `startListening()` e cancelam em `dispose()`. Widgets leem com `Watch((context) { ... })` e só chamam métodos da store. Injeção de dependência com `GetIt` em `lib/app/setup.dart`. **Proibido:** Riverpod, Provider, Bloc e `ChangeNotifier` para estado global.
 - **Banco local: Drift (SQLite)** (D2), em `lib/data/db/`. Depois de mudar tabelas, rode `dart run build_runner build --force-jit` e versione o `*.g.dart` gerado.
 - Pacote Dart: `carteira_educada`.
@@ -59,8 +60,8 @@ Detalhes, decisão ainda pendente (D9) e escopo do MVP: `docs/ESTRATEGIA.md` e `
 
 - Código (identificadores) em inglês. Textos da interface, documentação e commits em português.
 - Interface em pt-BR, valores em reais (R$) e datas no formato brasileiro.
-- Dinheiro é sempre **inteiro em centavos**, nunca `double`. Todo campo de valor usa o `MoneyField`.
-- Regras de cálculo (totais, fatura vs. meta, saldo, fechamento do mês) ficam em Dart puro em `lib/domain/rules/`, sem Flutter e sem Drift, separadas dos widgets e cobertas por testes em `test/domain/`.
+- Dinheiro é sempre **inteiro em centavos**, nunca `double` (só a taxa da projeção é fracionária, e o saldo volta para centavos a cada mês). Todo campo de valor usa o `MoneyField`.
+- Regras de cálculo (totais, fatura vs. meta, valor investido, projeção) ficam em Dart puro em `lib/domain/rules/`, sem Flutter e sem Drift, separadas dos widgets e cobertas por testes em `test/domain/`.
 - Arquivos em `snake_case`, classes em `PascalCase`. Lints de `flutter_lints`.
 - Commits no padrão Conventional Commits.
 - Atualize o `CHANGELOG.md` a cada entrega e o `ROADMAP.md` quando o escopo ou uma decisão mudar.

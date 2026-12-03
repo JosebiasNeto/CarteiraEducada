@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../core/money/money.dart';
 import '../../../core/month/month_key.dart';
 import '../../../domain/models/models.dart';
+import '../../../domain/rules/base_versioning.dart';
 import '../../shared/widgets/form_fields.dart';
 import '../store/base_store.dart';
 
@@ -13,9 +14,9 @@ Future<void> showRecurringSheet(
   BuildContext context,
   BaseStore store, {
   required FlowKind kind,
-  required List<MonthKey> applyFromChoices,
   RecurringItem? item,
 }) {
+  final applyFromChoices = applyFromOptions(store.today);
   final current = item?.currentOrNext(store.today);
   final name = TextEditingController(text: current?.name ?? '');
   final value = TextEditingController(
@@ -75,7 +76,8 @@ Future<void> showRecurringSheet(
                   ],
                   onChanged: (v) => setState(() => cardId = v),
                 ),
-              if (validCardId == null)
+              // Só em itens antigos: hoje a sobra já entra no investimento.
+              if (current?.isInvestmentMove ?? false)
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(
@@ -93,7 +95,7 @@ Future<void> showRecurringSheet(
               ),
               const SizedBox(height: 6),
               const Text(
-                'Meses anteriores e meses fechados não mudam. Nos meses abertos, só mudam lançamentos ainda previstos.',
+                'Meses anteriores não mudam. Nos outros, só muda o que ainda está previsto e sem ajuste.',
               ),
               const SizedBox(height: 12),
               FilledButton(
@@ -140,9 +142,9 @@ Future<void> showRecurringSheet(
 Future<void> showCardEditSheet(
   BuildContext context,
   BaseStore store, {
-  required List<MonthKey> applyFromChoices,
   CreditCard? card,
 }) {
+  final applyFromChoices = applyFromOptions(store.today);
   final current = card?.currentOrNext(store.today);
   final name = TextEditingController(text: current?.nickname ?? '');
   final digits = TextEditingController(text: current?.lastDigits ?? '');
@@ -197,7 +199,7 @@ Future<void> showCardEditSheet(
             ),
             const SizedBox(height: 6),
             const Text(
-              'Meses anteriores e fechados mantêm a meta e o dia antigos.',
+              'Meses anteriores mantêm a meta e o dia antigos.',
             ),
             const SizedBox(height: 12),
             FilledButton(
@@ -243,9 +245,10 @@ Future<void> showCardEditSheet(
 Future<void> showAnnualSheet(
   BuildContext context,
   BaseStore store, {
-  required List<MonthKey> applyFromChoices,
+  FlowKind newKind = FlowKind.expense,
   AnnualItem? item,
 }) {
+  final applyFromChoices = applyFromOptions(store.today);
   final current = item?.currentOrNext(store.today);
   final name = TextEditingController(text: current?.name ?? '');
   final value = TextEditingController(
@@ -253,7 +256,7 @@ Future<void> showAnnualSheet(
   );
   final day = TextEditingController(text: current?.day?.toString() ?? '');
   final formKey = GlobalKey<FormState>();
-  var kind = current?.kind ?? FlowKind.expense;
+  var kind = current?.kind ?? newKind;
   var monthOfYear = current?.monthOfYear ?? store.today.month;
   var applyFrom = _initialApplyFrom(current?.validFrom, applyFromChoices);
 
@@ -275,13 +278,14 @@ Future<void> showAnnualSheet(
               onSelectionChanged: (s) => setState(() => kind = s.single),
             ),
             TextFormField(
+              key: const Key('annual-name'),
               controller: name,
               decoration: const InputDecoration(labelText: 'Nome (ex.: IPVA)'),
               validator: _required,
             ),
             DropdownButtonFormField<int>(
               initialValue: monthOfYear,
-              decoration: const InputDecoration(labelText: 'Mês'),
+              decoration: const InputDecoration(labelText: 'Mês de pagamento'),
               items: [
                 for (var m = 1; m <= 12; m++)
                   DropdownMenuItem(
@@ -291,7 +295,11 @@ Future<void> showAnnualSheet(
               ],
               onChanged: (v) => setState(() => monthOfYear = v ?? monthOfYear),
             ),
-            MoneyField(controller: value, label: 'Valor inteiro'),
+            MoneyField(
+              key: const Key('annual-value'),
+              controller: value,
+              label: 'Valor inteiro',
+            ),
             DayField(controller: day),
             _ApplyFromField(
               value: applyFrom,
@@ -311,6 +319,8 @@ Future<void> showAnnualSheet(
                     monthOfYear: monthOfYear,
                     amountCents: parseCents(value.text)!,
                     day: parseDay(day.text),
+                    paidWithCardId: current?.paidWithCardId,
+                    isInvestmentMove: current?.isInvestmentMove ?? false,
                     validFrom: item?.validFrom,
                     validTo: item?.validTo,
                   ),

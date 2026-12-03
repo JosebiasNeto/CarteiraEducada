@@ -3,202 +3,215 @@ import 'package:signals/signals_flutter.dart';
 
 import '../../../app/setup.dart';
 import '../../../core/money/money.dart';
+import '../../../core/month/month_key.dart';
 import '../../../domain/models/models.dart';
-import '../../../domain/rules/investment_balance.dart';
 import '../../home/store/month_store.dart';
+import '../../settings/store/base_store.dart';
+import '../../shared/widgets/entry_tile.dart';
 import '../../shared/widgets/form_fields.dart';
+import '../../shared/widgets/month_header.dart';
 import '../store/investment_store.dart';
+import '../widgets/projection_card.dart';
 
-/// Investimento: saldo, previsão do mês selecionado, extrato e rendimento.
+/// Investimentos: o valor no mês (calculado), rendimentos, prejuízos e projeção.
 class InvestmentsScreen extends StatelessWidget {
   const InvestmentsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final store = getIt<InvestmentStore>();
-    final month = getIt<MonthStore>();
+    final monthStore = getIt<MonthStore>();
+    final base = getIt<BaseStore>();
     return Scaffold(
       appBar: AppBar(title: const Text('Investimentos')),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('add-yield-fab'),
-        heroTag: 'yield-fab',
-        icon: const Icon(Icons.trending_up),
-        label: const Text('Adicionar rendimento'),
-        onPressed: () => _addYield(context, store, month),
+      body: Column(
+        children: [
+          MonthHeader(store: monthStore),
+          Expanded(
+            child: Watch((context) {
+              final month = monthStore.selectedMonth.value;
+              final settings = base.settings.value;
+              final moves = store.moves.value.where((m) => m.monthKey == month);
+              if (!store.ledger.value.counts(month)) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      'Seu investimento começa em ${settings.firstMonth.label}. '
+                      'Para mudar, edite o valor investido inicial em '
+                      'Configurações.',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                );
+              }
+              return ListView(
+                padding: const EdgeInsets.all(12),
+                children: [
+                  _BalanceCard(store: store, month: month),
+                  const SectionHeader('Rendimentos e prejuízos'),
+                  for (final m in moves) _moveTile(context, store, m),
+                  AddTile(
+                    key: const Key('add-move'),
+                    label: 'Lançar rendimento ou prejuízo',
+                    onTap: () =>
+                        _addMove(context, store, month, monthStore.now.day),
+                  ),
+                  ProjectionCard(
+                    store: store,
+                    settings: settings,
+                    month: month,
+                  ),
+                ],
+              );
+            }),
+          ),
+        ],
       ),
-      body: Watch((context) {
-        final summary = month.summary.value;
-        final statement = store.statement.value;
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
-          children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Investimento'),
-                    Text(
-                      formatCents(store.currentBalance.value),
-                      key: const Key('investment-balance'),
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Previsão de ${month.selectedMonth.value.label}'),
-                    const SizedBox(height: 8),
-                    ValueRow('Depósitos', summary.depositsCents),
-                    ValueRow('Saques', -summary.withdrawalsCents),
-                    ValueRow(
-                      summary.balanceCents >= 0 ? 'Sobra' : 'Déficit',
-                      summary.balanceCents,
-                    ),
-                    const Divider(),
-                    ValueRow(
-                      'Saldo esperado após fechar',
-                      month.expectedBalance.value,
-                      bold: true,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(4, 16, 4, 4),
-              child: Text('Extrato'),
-            ),
-            for (final line in statement)
-              ListTile(
-                dense: true,
-                title: Text(_lineTitle(line)),
-                subtitle: Text(line.monthKey.label),
-                trailing: line.type == StatementLineType.yield && line.move != null
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(formatCents(line.amountCents)),
-                          IconButton(
-                            key: Key('delete-yield-${line.move!.id}'),
-                            tooltip: 'Excluir rendimento',
-                            icon: const Icon(Icons.delete_outline, size: 20),
-                            onPressed: () =>
-                                _confirmDeleteYield(context, store, line.move!),
-                          ),
-                        ],
-                      )
-                    : Text(formatCents(line.amountCents)),
-              ),
-          ],
-        );
-      }),
     );
   }
 
-  String _lineTitle(StatementLine line) => switch (line.type) {
-    StatementLineType.initial => 'Valor investido inicial',
-    StatementLineType.monthResult => 'Resultado do mês',
-    StatementLineType.yield =>
-      'Rendimento${line.day == null ? '' : ' (dia ${line.day})'}'
-          '${line.note == null || line.note!.isEmpty ? '' : ' · ${line.note}'}',
-  };
+  Widget _moveTile(
+    BuildContext context,
+    InvestmentStore store,
+    InvestmentMove move,
+  ) => ListTile(
+    title: Text(move.amountCents < 0 ? 'Prejuízo' : 'Rendimento'),
+    subtitle: Text(['dia ${move.day}', ?move.note].join(' · ')),
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(formatCents(move.amountCents)),
+        IconButton(
+          tooltip: 'Excluir',
+          icon: const Icon(Icons.delete_outline, size: 20),
+          onPressed: () => _confirmDelete(context, store, move),
+        ),
+      ],
+    ),
+  );
 
-  Future<void> _confirmDeleteYield(
+  Future<void> _confirmDelete(
     BuildContext context,
     InvestmentStore store,
     InvestmentMove move,
   ) async {
-    final isClosed = store.recordOf(move.monthKey)?.isClosed ?? false;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Excluir rendimento?'),
-        content: Text(
-          'O rendimento de ${formatCents(move.amountCents)} em '
-          '${move.monthKey.label} será removido do saldo.'
-          '${isClosed ? '\n\nComo o mês está fechado, ele (e os fechados depois dele) serão reabertos para conferir de novo.' : ''}',
+        title: Text(
+          move.amountCents < 0 ? 'Excluir prejuízo?' : 'Excluir rendimento?',
         ),
+        content: const Text('O valor investido é recalculado.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            key: const Key('confirm-delete-yield'),
+            key: const Key('confirm-delete-move'),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Excluir'),
           ),
         ],
       ),
     );
-    if (confirmed == true) {
-      await store.deleteYield(move);
-    }
+    if (confirmed == true) await store.deleteMove(move);
   }
 
-  Future<void> _addYield(
+  Future<void> _addMove(
     BuildContext context,
     InvestmentStore store,
-    MonthStore month,
+    MonthKey month,
+    int today,
   ) {
     final value = TextEditingController();
-    final day = TextEditingController(text: '${month.now.day}');
+    final day = TextEditingController(text: '${month.clampDay(today)}');
     final note = TextEditingController();
     final formKey = GlobalKey<FormState>();
-    final selected = month.selectedMonth.value;
+    var isLoss = false;
     return showFormSheet<void>(
       context,
-      title: 'Rendimento em ${selected.label}',
-      builder: (context) => Form(
-        key: formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Soma direto no saldo e não entra nas receitas do mês. '
-              'Perda entra como despesa extra.',
-            ),
-            MoneyField(
-              key: const Key('yield-value'),
-              controller: value,
-              autofocus: true,
-            ),
-            DayField(
-              key: const Key('yield-day'),
-              controller: day,
-              required: true,
-            ),
-            TextFormField(
-              key: const Key('yield-note'),
-              controller: note,
-              decoration: const InputDecoration(
-                labelText: 'Observação (opcional)',
+      title: 'Lançar em ${month.label}',
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => Form(
+          key: formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: false, label: Text('Rendimento')),
+                  ButtonSegment(value: true, label: Text('Prejuízo')),
+                ],
+                selected: {isLoss},
+                onSelectionChanged: (s) => setState(() => isLoss = s.single),
               ),
+              MoneyField(
+                key: const Key('move-value'),
+                controller: value,
+                autofocus: true,
+              ),
+              DayField(controller: day, required: true),
+              TextFormField(
+                key: const Key('move-note'),
+                controller: note,
+                decoration: const InputDecoration(
+                  labelText: 'Observação (opcional)',
+                ),
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                key: const Key('move-save'),
+                child: const Text('Lançar'),
+                onPressed: () async {
+                  if (!formKey.currentState!.validate()) return;
+                  final cents = parseCents(value.text)!;
+                  final noteText = note.text.trim();
+                  await store.addMove(
+                    month,
+                    parseDay(day.text)!,
+                    isLoss ? -cents : cents,
+                    note: noteText.isEmpty ? null : noteText,
+                  );
+                  if (context.mounted) Navigator.pop(context);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// O valor investido no mês e de onde ele vem.
+class _BalanceCard extends StatelessWidget {
+  const _BalanceCard({required this.store, required this.month});
+
+  final InvestmentStore store;
+  final MonthKey month;
+
+  @override
+  Widget build(BuildContext context) {
+    final ledger = store.ledger.value;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Investimento em ${month.label}'),
+            Text(
+              formatCents(ledger.balanceAtEndOf(month)),
+              key: const Key('investment-balance'),
+              style: Theme.of(context).textTheme.headlineMedium,
             ),
-            const SizedBox(height: 12),
-            FilledButton(
-              key: const Key('yield-save'),
-              child: const Text('Adicionar'),
-              onPressed: () async {
-                if (!formKey.currentState!.validate()) return;
-                final noteText = note.text.trim();
-                await store.addYield(
-                  selected,
-                  parseDay(day.text)!,
-                  parseCents(value.text)!,
-                  note: noteText.isEmpty ? null : noteText,
-                );
-                if (context.mounted) Navigator.pop(context);
-              },
-            ),
+            const SizedBox(height: 8),
+            ValueRow('No começo do mês', ledger.balanceAtStartOf(month)),
+            ValueRow('Receitas executadas', ledger.incomesIn(month)),
+            ValueRow('Despesas executadas', -ledger.expensesIn(month)),
+            ValueRow('Rendimentos e prejuízos', ledger.movesIn(month)),
           ],
         ),
       ),

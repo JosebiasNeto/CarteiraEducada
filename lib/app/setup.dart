@@ -5,6 +5,7 @@ import '../data/backup/backup_io.dart';
 import '../data/backup/backup_service.dart';
 import '../data/db/app_database.dart';
 import '../data/repositories/finance_repository.dart';
+import '../data/selic/selic_client.dart';
 import '../features/home/store/month_store.dart';
 import '../features/investments/store/investment_store.dart';
 import '../features/settings/store/base_store.dart';
@@ -12,12 +13,13 @@ import '../features/settings/store/base_store.dart';
 final getIt = GetIt.instance;
 
 /// Registra banco, repositório, serviço de backup e stores.
-/// Nos testes, passe banco em memória, data fixa e `BackupIO` falso.
+/// Nos testes, passe banco em memória, data fixa, `BackupIO` e Selic falsos.
 Future<void> setupDependencies({
   AppDatabase? database,
   MonthKey Function()? today,
   DateTime Function()? now,
   BackupIO? backupIO,
+  SelicFetcher selicFetcher = fetchSelic,
 }) async {
   await getIt.reset();
   final db = database ?? AppDatabase();
@@ -30,13 +32,13 @@ Future<void> setupDependencies({
     repository: repository,
     initialSettings: initialSettings,
   )..startListening();
-  final investment = InvestmentStore(repository: repository, base: base)
-    ..startListening();
-  final month = MonthStore(
+  final investment = InvestmentStore(
     repository: repository,
     base: base,
-    investment: investment,
+    fetchSelic: selicFetcher,
   )..startListening();
+  final month = MonthStore(repository: repository, base: base)
+    ..startListening();
 
   getIt
     ..registerSingleton<AppDatabase>(db, dispose: (d) => d.close())

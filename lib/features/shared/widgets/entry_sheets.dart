@@ -5,13 +5,14 @@ import '../../../domain/models/models.dart';
 import '../../home/store/month_store.dart';
 import 'form_fields.dart';
 
-/// Painel de uma receita ou despesa: confirmar, ajustar, alterar o
-/// previsto, mover para outro mês, "não ocorreu", desfazer e excluir (avulsos).
+/// Painel de uma receita ou despesa do mês: ajustar, marcar como executada,
+/// mover para outro mês e remover só deste mês (ou excluir, se for avulsa).
 Future<void> showEntrySheet(
   BuildContext context,
   MonthStore store,
   MonthEntry entry,
 ) {
+  final name = TextEditingController(text: entry.name);
   final value = TextEditingController(text: formatCents(entry.valueCents));
   final day = TextEditingController(text: entry.day?.toString() ?? '');
   final formKey = GlobalKey<FormState>();
@@ -20,105 +21,67 @@ Future<void> showEntrySheet(
     context,
     title: entry.name,
     builder: (context) {
-      Future<void> run(Future<void> Function() action) async {
-        await action();
+      if (entry.isSkipped) return _RestoreButton(store: store, entry: entry);
+
+      /// Salva o formulário e fecha o painel.
+      Future<void> submit(
+        Future<void> Function(MonthEntry entry, int cents, int? day) action,
+      ) async {
+        if (!formKey.currentState!.validate()) return;
+        await action(
+          entry.copyWith(name: name.text.trim()),
+          parseCents(value.text)!,
+          parseDay(day.text),
+        );
         if (context.mounted) Navigator.pop(context);
       }
 
-      bool valid() => formKey.currentState!.validate();
       return Form(
         key: formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Valor do mês base: ${formatCents(entry.baseCents)}'),
+            if (entry.isFromBase)
+              Text('Valor do mês base: ${formatCents(entry.baseCents)}')
+            else
+              TextFormField(
+                controller: name,
+                decoration: const InputDecoration(labelText: 'Descrição'),
+                validator: (v) => v == null || v.trim().isEmpty
+                    ? 'Informe a descrição'
+                    : null,
+              ),
             if (entry.isMoved)
               Text('Origem: ${entry.referenceMonthKey!.label}'),
-            const SizedBox(height: 8),
-            MoneyField(controller: value),
+            MoneyField(key: const Key('entry-value'), controller: value),
             DayField(controller: day),
             const SizedBox(height: 16),
-            FilledButton.icon(
-              key: const Key('entry-confirm'),
-              icon: const Icon(Icons.check),
-              label: const Text('Confirmar'),
-              onPressed: () {
-                if (!valid()) return;
-                run(
-                  () => store.confirm(
-                    entry,
-                    valueCents: parseCents(value.text),
-                    day: parseDay(day.text),
-                  ),
-                );
-              },
+            FilledButton(
+              key: const Key('entry-save'),
+              child: const Text('Salvar'),
+              onPressed: () => submit(
+                (e, cents, day) => store.adjust(e, valueCents: cents, day: day),
+              ),
             ),
-            OutlinedButton(
-              child: const Text('Só alterar o previsto'),
-              onPressed: () {
-                if (!valid()) return;
-                run(
-                  () => store.savePlanned(
-                    entry.copyWith(
-                      status: EntryStatus.pending,
-                      actualCents: () => null,
-                    ),
-                    plannedCents: parseCents(value.text)!,
-                    day: parseDay(day.text),
-                  ),
-                );
-              },
-            ),
-            OutlinedButton.icon(
-              key: const Key('entry-move-next'),
-              icon: const Icon(Icons.arrow_forward),
-              label: Text('Mover para ${entry.monthKey.next.label}'),
-              onPressed: () {
-                if (!valid()) return;
-                run(
-                  () => store.moveToNextMonth(
-                    entry,
-                    day: parseDay(day.text),
-                  ),
-                );
-              },
-            ),
-            if (entry.isMoved)
-              TextButton.icon(
-                key: const Key('entry-move-back'),
-                icon: const Icon(Icons.undo),
-                label: Text('Voltar para ${entry.referenceMonthKey!.label}'),
-                onPressed: () => run(
-                  () => store.moveToMonth(
-                    entry,
-                    entry.referenceMonthKey!,
-                    day: parseDay(day.text),
-                  ),
+            if (!entry.isDone && !entry.isCardDetail)
+              OutlinedButton.icon(
+                key: const Key('entry-confirm'),
+                icon: const Icon(Icons.check),
+                label: const Text('Salvar como executada'),
+                onPressed: () => submit(
+                  (e, cents, day) =>
+                      store.confirm(e, valueCents: cents, day: day),
                 ),
               ),
-            Row(
-              children: [
-                Expanded(
-                  child: TextButton(
-                    onPressed: () => run(() => store.skip(entry)),
-                    child: const Text('Não ocorreu'),
-                  ),
-                ),
-                Expanded(
-                  child: TextButton(
-                    onPressed: () => run(() => store.undo(entry)),
-                    child: const Text('Desfazer'),
-                  ),
-                ),
-                if (!entry.isFromBase && entry.id != null)
-                  Expanded(
-                    child: TextButton(
-                      onPressed: () => run(() => store.deleteEntry(entry)),
-                      child: const Text('Excluir'),
-                    ),
-                  ),
-              ],
+            TextButton(
+              key: const Key('entry-move-next'),
+              child: Text('Mover para ${entry.monthKey.next.label}'),
+              onPressed: () => submit(
+                (_, _, day) => store.moveToNextMonth(entry, day: day),
+              ),
             ),
+            if (entry.isMoved) _MoveBackButton(store: store, entry: entry),
+            _RemoveButton(store: store, entry: entry),
           ],
         ),
       );
@@ -126,141 +89,121 @@ Future<void> showEntrySheet(
   );
 }
 
-/// Painel da fatura: meta, total real, "+ Somar compra", dia, mover e pagamento.
+/// Painel da fatura. No Início (`valueOnly`), só atualiza o valor atual; em
+/// Mês, também marca como paga ou remove do mês.
 Future<void> showCardSheet(
   BuildContext context,
   MonthStore store,
-  MonthEntry card,
-) {
+  MonthEntry card, {
+  bool valueOnly = false,
+}) {
   final actual = TextEditingController(
     text: card.actualCents == null ? '' : formatCents(card.actualCents!),
   );
-  final purchase = TextEditingController();
-  final day = TextEditingController(text: card.day?.toString() ?? '');
-  final formKey = GlobalKey<FormState>();
   final goal = card.goalCents ?? card.baseCents;
 
   return showFormSheet<void>(
     context,
     title: card.name,
     builder: (context) {
+      if (card.isSkipped) return _RestoreButton(store: store, entry: card);
+
       Future<void> run(Future<void> Function() action) async {
         await action();
         if (context.mounted) Navigator.pop(context);
       }
 
-      int? actualOrNull() =>
-          actual.text.trim().isEmpty ? null : parseCents(actual.text);
-      return Form(
-        key: formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Meta: ${formatCents(goal)}'),
-            if (card.isMoved) Text('Origem: ${card.referenceMonthKey!.label}'),
-            const Text('Sem o real, a fatura vale a meta.'),
-            MoneyField(
-              key: const Key('card-actual-field'),
-              controller: actual,
-              label: 'Total real da fatura',
-              allowEmpty: true,
-            ),
-            DayField(controller: day, label: 'Dia do pagamento'),
-            Row(
-              children: [
-                Expanded(
-                  child: MoneyField(
-                    key: const Key('card-purchase-field'),
-                    controller: purchase,
-                    label: 'Somar compra',
-                    allowEmpty: true,
-                  ),
-                ),
-                IconButton.filledTonal(
-                  key: const Key('card-add-purchase'),
-                  tooltip: 'Somar compra',
-                  icon: const Icon(Icons.add),
-                  onPressed: () {
-                    final cents = parseCents(purchase.text);
-                    if (cents == null) return;
-                    run(() => store.addToCard(card, cents));
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              key: const Key('card-save-actual'),
-              child: const Text('Salvar total real'),
-              onPressed: () {
-                if (!formKey.currentState!.validate()) return;
-                run(
-                  () => store.savePlanned(
-                    card.copyWith(actualCents: actualOrNull),
-                    plannedCents: card.plannedCents,
-                    day: parseDay(day.text),
-                  ),
-                );
-              },
-            ),
-            OutlinedButton.icon(
-              key: const Key('card-confirm-paid'),
-              icon: const Icon(Icons.check),
-              label: const Text('Marcar fatura como paga'),
-              onPressed: () {
-                if (!formKey.currentState!.validate()) return;
-                run(
-                  () => store.confirm(
-                    card,
-                    valueCents: actualOrNull() ?? card.valueCents,
-                    day: parseDay(day.text),
-                  ),
-                );
-              },
-            ),
-            OutlinedButton.icon(
-              key: const Key('card-move-next'),
-              icon: const Icon(Icons.arrow_forward),
-              label: Text('Mover fatura para ${card.monthKey.next.label}'),
-              onPressed: () {
-                if (!formKey.currentState!.validate()) return;
-                run(
-                  () => store.moveToNextMonth(card, day: parseDay(day.text)),
-                );
-              },
-            ),
-            if (card.isMoved)
-              TextButton.icon(
-                key: const Key('card-move-back'),
-                icon: const Icon(Icons.undo),
-                label: Text('Voltar para ${card.referenceMonthKey!.label}'),
+      int? cents() => parseCents(actual.text);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Meta: ${formatCents(goal)}'),
+          if (card.isMoved) Text('Origem: ${card.referenceMonthKey!.label}'),
+          MoneyField(
+            key: const Key('card-actual-field'),
+            controller: actual,
+            label: 'Valor atual da fatura',
+            allowEmpty: true,
+            autofocus: true,
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            key: const Key('card-save-actual'),
+            child: const Text('Salvar'),
+            onPressed: () => run(() => store.setCardActual(card, cents())),
+          ),
+          if (!valueOnly) ...[
+            if (!card.isDone)
+              OutlinedButton.icon(
+                key: const Key('card-confirm-paid'),
+                icon: const Icon(Icons.check),
+                label: const Text('Salvar como paga'),
                 onPressed: () => run(
-                  () => store.moveToMonth(
-                    card,
-                    card.referenceMonthKey!,
-                    day: parseDay(day.text),
+                  () => store.confirm(
+                    card.copyWith(actualCents: cents),
+                    valueCents: cents(),
                   ),
                 ),
               ),
-            Row(
-              children: [
-                Expanded(
-                  child: TextButton(
-                    onPressed: () => run(() => store.skip(card)),
-                    child: const Text('Não ocorreu'),
-                  ),
-                ),
-                Expanded(
-                  child: TextButton(
-                    onPressed: () => run(() => store.undo(card)),
-                    child: const Text('Desfazer'),
-                  ),
-                ),
-              ],
-            ),
+            if (card.isMoved) _MoveBackButton(store: store, entry: card),
+            _RemoveButton(store: store, entry: card),
           ],
-        ),
+        ],
       );
+    },
+  );
+}
+
+class _MoveBackButton extends StatelessWidget {
+  const _MoveBackButton({required this.store, required this.entry});
+
+  final MonthStore store;
+  final MonthEntry entry;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    key: const Key('entry-move-back'),
+    child: Text('Voltar para ${entry.referenceMonthKey!.label}'),
+    onPressed: () async {
+      await store.moveToMonth(entry, entry.referenceMonthKey!);
+      if (context.mounted) Navigator.pop(context);
+    },
+  );
+}
+
+class _RemoveButton extends StatelessWidget {
+  const _RemoveButton({required this.store, required this.entry});
+
+  final MonthStore store;
+  final MonthEntry entry;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    key: const Key('entry-remove'),
+    style: TextButton.styleFrom(
+      foregroundColor: Theme.of(context).colorScheme.error,
+    ),
+    child: Text(entry.isFromBase ? 'Remover só deste mês' : 'Excluir'),
+    onPressed: () async {
+      await (entry.isFromBase ? store.skip(entry) : store.deleteEntry(entry));
+      if (context.mounted) Navigator.pop(context);
+    },
+  );
+}
+
+class _RestoreButton extends StatelessWidget {
+  const _RestoreButton({required this.store, required this.entry});
+
+  final MonthStore store;
+  final MonthEntry entry;
+
+  @override
+  Widget build(BuildContext context) => FilledButton(
+    key: const Key('entry-restore'),
+    child: const Text('Voltar para o mês'),
+    onPressed: () async {
+      await store.undo(entry);
+      if (context.mounted) Navigator.pop(context);
     },
   );
 }

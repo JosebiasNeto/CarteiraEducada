@@ -26,7 +26,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'carteira_educada'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -51,6 +51,7 @@ class AppDatabase extends _$AppDatabase {
         await m.createIndex(monthEntriesMonth);
       }
       if (from < 3) await _addReports(m);
+      if (from < 4) await _settleClosedMonths();
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -63,6 +64,15 @@ class AppDatabase extends _$AppDatabase {
       name: defaultReportName,
       isActive: const Value(true),
     ),
+  );
+
+  /// v4: o valor investido passa a vir do que foi executado. O que estava só
+  /// previsto num mês fechado já tinha entrado nele pelo fechamento.
+  Future<void> _settleClosedMonths() => customStatement(
+    "UPDATE month_entries SET status = 'done' WHERE status = 'pending' "
+    'AND EXISTS (SELECT 1 FROM months m WHERE m.closed_at IS NOT NULL '
+    'AND m.report_id = month_entries.report_id '
+    'AND m.month_key = month_entries.month_key)',
   );
 
   /// v3: tudo o que existe passa a ser do "Relatório padrão".

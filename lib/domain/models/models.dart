@@ -582,8 +582,18 @@ class MonthEntry {
   bool get isMoved =>
       referenceMonthKey != null && referenceMonthKey != monthKey;
 
-  /// O valor que conta no mês: o real, se houver; senão, o previsto.
+  /// O valor do lançamento: o real, se houver; senão, o previsto.
   int get valueCents => actualCents ?? plannedCents;
+
+  /// O valor esperado até o fim do mês. O real de uma fatura em aberto é
+  /// parcial, então ela conta pelo menos o previsto (a meta) até ser paga.
+  int get forecastCents =>
+      kind == EntryKind.card && !isDone && valueCents < plannedCents
+      ? plannedCents
+      : valueCents;
+
+  /// Recebido ou pago. Só o executado muda o valor investido.
+  bool get isDone => status == EntryStatus.done;
 
   bool get isSkipped => status == EntryStatus.skipped;
 
@@ -645,31 +655,7 @@ class MonthEntry {
   String? get originKey => isFromBase ? '${source.name}:$sourceId' : null;
 }
 
-/// Estado de um mês gravado.
-class MonthRecord {
-  const MonthRecord({
-    required this.monthKey,
-    this.generatedAt,
-    this.closedAt,
-    this.investmentDeltaCents,
-    this.closingBalanceCents,
-  });
-
-  final MonthKey monthKey;
-  final DateTime? generatedAt;
-  final DateTime? closedAt;
-
-  /// Retrato do fechamento: quanto entrou (ou saiu) do investimento.
-  final int? investmentDeltaCents;
-
-  /// Retrato do fechamento: saldo do investimento no fim do mês.
-  final int? closingBalanceCents;
-
-  bool get isClosed => closedAt != null;
-}
-
-/// Movimento direto no investimento. No MVP, só rendimentos.
-/// Perda não é movimento: entra como despesa extra no mês.
+/// Rendimento (positivo) ou prejuízo (negativo) do investimento.
 class InvestmentMove {
   const InvestmentMove({
     required this.id,
@@ -702,19 +688,36 @@ class Report {
   final bool isActive;
 }
 
+/// Taxa inicial da projeção: a Selic de 2026-12-03.
+const defaultAnnualRateBps = 1375;
+
 /// Configurações de um relatório.
 class AppSettings {
   const AppSettings({
     required this.firstMonth,
     this.initialInvestmentCents = 0,
+    this.monthlyInvestmentGoalCents = 0,
+    this.annualRateBps = defaultAnnualRateBps,
+    this.selicUpdatedAt,
     this.onboardingCompleted = false,
     this.lastBackupAt,
     this.installedAt,
   });
 
-  /// Primeiro mês do app. O valor investido inicial é o saldo no começo dele.
+  /// Mês do valor investido inicial, que é o saldo no começo dele. Meses
+  /// anteriores não contam no investimento.
   final MonthKey firstMonth;
   final int initialInvestmentCents;
+
+  /// Quanto a pessoa quer investir por mês (usado na projeção).
+  final int monthlyInvestmentGoalCents;
+
+  /// Taxa anual da projeção, em centésimos de ponto percentual
+  /// (13,75% = 1375).
+  final int annualRateBps;
+
+  /// Quando a taxa veio da Selic. `null` se for a inicial do app ou digitada.
+  final DateTime? selicUpdatedAt;
 
   /// Indica se o assistente inicial já foi concluído (ou pulado).
   final bool onboardingCompleted;

@@ -5,9 +5,7 @@ import '../../../domain/models/models.dart';
 import '../../home/store/month_store.dart';
 import 'form_fields.dart';
 
-/// "+ Receita avulsa" ou "+ Despesa avulsa": só neste mês, sem mexer no
-/// mês base. Despesa pode ser paga no cartão ou ser depósito no
-/// investimento; receita pode ser saque do investimento.
+/// Receita ou despesa avulsa: só neste mês, sem mexer no mês base.
 Future<void> showOneOffSheet(
   BuildContext context,
   MonthStore store, {
@@ -20,7 +18,8 @@ Future<void> showOneOffSheet(
   final formKey = GlobalKey<FormState>();
   final isIncome = kind == EntryKind.income;
   int? cardId;
-  var investmentMove = false;
+  // Num mês que já começou, o normal é lançar o que acabou de acontecer.
+  var isDone = !store.selectedMonth.value.isAfter(store.today);
 
   return showFormSheet<void>(
     context,
@@ -40,7 +39,7 @@ Future<void> showOneOffSheet(
             ),
             MoneyField(controller: value),
             DayField(controller: day),
-            if (!isIncome && cards.isNotEmpty && !investmentMove)
+            if (!isIncome && cards.isNotEmpty)
               DropdownButtonFormField<int?>(
                 initialValue: cardId,
                 decoration: const InputDecoration(labelText: 'Pagamento'),
@@ -56,14 +55,11 @@ Future<void> showOneOffSheet(
               ),
             if (cardId == null)
               SwitchListTile(
+                key: const Key('oneoff-done'),
                 contentPadding: EdgeInsets.zero,
-                title: Text(
-                  isIncome
-                      ? 'Saque do investimento'
-                      : 'Depósito no investimento',
-                ),
-                value: investmentMove,
-                onChanged: (v) => setState(() => investmentMove = v),
+                title: Text(isIncome ? 'Já recebi' : 'Já paguei'),
+                value: isDone,
+                onChanged: (v) => setState(() => isDone = v),
               ),
             const SizedBox(height: 12),
             FilledButton(
@@ -77,7 +73,7 @@ Future<void> showOneOffSheet(
                   amountCents: parseCents(value.text)!,
                   day: parseDay(day.text),
                   paidWithCardId: cardId,
-                  isInvestmentMove: investmentMove,
+                  isDone: isDone && cardId == null,
                 );
                 if (context.mounted) Navigator.pop(context);
               },

@@ -1,112 +1,61 @@
 import '../../core/month/month_key.dart';
 import '../models/models.dart';
 
-/// Linha do extrato do investimento.
-enum StatementLineType { initial, monthResult, yield }
-
-class StatementLine {
-  const StatementLine({
-    required this.type,
-    required this.monthKey,
-    required this.amountCents,
-    this.day,
-    this.note,
-    this.move,
-  });
-
-  final StatementLineType type;
-  final MonthKey monthKey;
-  final int amountCents;
-  final int? day;
-  final String? note;
-
-  /// Preenchido apenas para linhas de rendimento, permitindo exclusão.
-  final InvestmentMove? move;
+/// Quanto um lançamento muda o valor investido. Só o executado conta, e a
+/// despesa paga no cartão já está na fatura. Depósitos e saques são neutros:
+/// o dinheiro só muda de lugar.
+int investmentEffectOf(MonthEntry e) {
+  if (!e.isDone || e.isCardDetail || e.isInvestmentMove) return 0;
+  return e.kind == EntryKind.income ? e.valueCents : -e.valueCents;
 }
 
-/// Saldo único do investimento:
-/// valor inicial + resultado dos meses fechados + rendimentos.
+/// O valor investido, sempre calculado: valor inicial + resultado do que foi
+/// executado em cada mês + rendimentos − prejuízos.
 class InvestmentLedger {
   const InvestmentLedger({
     required this.settings,
-    required this.months,
+    required this.entries,
     required this.moves,
   });
 
   final AppSettings settings;
-  final List<MonthRecord> months;
+
+  /// Lançamentos de todos os meses (os não executados são ignorados).
+  final List<MonthEntry> entries;
   final List<InvestmentMove> moves;
 
-  bool _counts(MonthKey m) => !m.isBefore(settings.firstMonth);
+  /// Meses antes do valor inicial não contam.
+  bool counts(MonthKey month) => !month.isBefore(settings.firstMonth);
 
-  Iterable<MonthRecord> get _closed =>
-      months.where((m) => m.isClosed && _counts(m.monthKey));
+  /// Receitas executadas no mês.
+  int incomesIn(MonthKey month) => _effects(month).where((c) => c > 0).sum;
 
-  Iterable<InvestmentMove> get _yields =>
-      moves.where((m) => _counts(m.monthKey));
+  /// Despesas executadas no mês (valor positivo).
+  int expensesIn(MonthKey month) => -_effects(month).where((c) => c < 0).sum;
 
-  /// Saldo atual: rendimentos somam na hora; o resultado do mês só no fechamento.
-  int get currentBalanceCents =>
-      settings.initialInvestmentCents +
-      _closed.fold<int>(0, (s, m) => s + (m.investmentDeltaCents ?? 0)) +
-      _yields.fold<int>(0, (s, m) => s + m.amountCents);
+  /// Rendimentos menos prejuízos do mês.
+  int movesIn(MonthKey month) =>
+      moves.where((m) => m.monthKey == month).map((m) => m.amountCents).sum;
 
-  /// Saldo no começo de `month` (antes do resultado e dos rendimentos dele).
+  /// Valor investido no começo do mês.
   int balanceAtStartOf(MonthKey month) =>
       settings.initialInvestmentCents +
-      _closed
-          .where((m) => m.monthKey.isBefore(month))
-          .fold<int>(0, (s, m) => s + (m.investmentDeltaCents ?? 0)) +
-      _yields
-          .where((m) => m.monthKey.isBefore(month))
-          .fold<int>(0, (s, m) => s + m.amountCents);
+      entries
+          .where((e) => counts(e.monthKey) && e.monthKey.isBefore(month))
+          .map(investmentEffectOf)
+          .sum +
+      moves
+          .where((m) => counts(m.monthKey) && m.monthKey.isBefore(month))
+          .map((m) => m.amountCents)
+          .sum;
 
-  int yieldsIn(MonthKey month) => moves
-      .where((m) => m.monthKey == month)
-      .fold<int>(0, (s, m) => s + m.amountCents);
+  /// Valor investido no fim do mês, com o que foi executado até agora.
+  int balanceAtEndOf(MonthKey month) => balanceAtStartOf(month.next);
 
-  /// Saldo esperado no fim de `month` se ele fechar com `deltaCents`.
-  int expectedEndOf(MonthKey month, int deltaCents) =>
-      balanceAtStartOf(month) + deltaCents + yieldsIn(month);
+  Iterable<int> _effects(MonthKey month) =>
+      entries.where((e) => e.monthKey == month).map(investmentEffectOf);
+}
 
-  /// Extrato em ordem: valor inicial, rendimentos e resultado de cada mês.
-  List<StatementLine> get statement {
-    final lines = <StatementLine>[
-      StatementLine(
-        type: StatementLineType.initial,
-        monthKey: settings.firstMonth,
-        amountCents: settings.initialInvestmentCents,
-      ),
-    ];
-    final byMonth = <MonthKey>{
-      ..._closed.map((m) => m.monthKey),
-      ..._yields.map((m) => m.monthKey),
-    }.toList()..sort();
-    for (final month in byMonth) {
-      final yields = _yields.where((m) => m.monthKey == month).toList()
-        ..sort((a, b) => a.day.compareTo(b.day));
-      for (final y in yields) {
-        lines.add(
-          StatementLine(
-            type: StatementLineType.yield,
-            monthKey: month,
-            amountCents: y.amountCents,
-            day: y.day,
-            note: y.note,
-            move: y,
-          ),
-        );
-      }
-      for (final m in _closed.where((m) => m.monthKey == month)) {
-        lines.add(
-          StatementLine(
-            type: StatementLineType.monthResult,
-            monthKey: month,
-            amountCents: m.investmentDeltaCents ?? 0,
-          ),
-        );
-      }
-    }
-    return lines;
-  }
+extension on Iterable<int> {
+  int get sum => fold(0, (total, value) => total + value);
 }

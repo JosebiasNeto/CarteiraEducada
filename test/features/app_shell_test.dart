@@ -47,8 +47,8 @@ void main() {
     await pumpApp(tester);
     for (final label in [
       'Início',
-      'Receitas',
-      'Despesas',
+      'Mês',
+      'Mês base',
       'Investimentos',
       'Configurações',
     ]) {
@@ -64,7 +64,6 @@ void main() {
     await tester.tap(find.byTooltip('Próximo mês').first);
     await tester.pumpAndSettle();
     expect(find.text('janeiro de 2027'), findsWidgets);
-    expect(find.textContaining('Projeção'), findsWidgets);
     await tester.tap(find.byTooltip('Mês anterior').first);
     await tester.tap(find.byTooltip('Mês anterior').first);
     await tester.pumpAndSettle();
@@ -74,9 +73,9 @@ void main() {
     expect(find.text('dezembro de 2026'), findsWidgets);
   });
 
-  testWidgets('confirmar uma receita na aba Receitas', (tester) async {
+  testWidgets('marcar uma receita como executada na aba Mês', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.text('Receitas').last);
+    await tester.tap(find.text('Mês'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Salário'));
     await tester.pumpAndSettle();
@@ -85,44 +84,6 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
     await tester.pumpAndSettle();
-    expect(find.textContaining('Confirmado'), findsOneWidget);
-  });
-
-  testWidgets('fechar o mês pelo Início e reabrir', (tester) async {
-    await pumpApp(tester);
-    await tester.tap(find.byKey(const Key('close-month')));
-    await tester.pumpAndSettle();
-    expect(find.text('Fechar dezembro de 2026'), findsOneWidget);
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const Key('confirm-close')));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    });
-    await tester.pumpAndSettle();
-    expect(find.text('Reabrir mês'), findsOneWidget);
-    expect(find.text('Fechado'), findsOneWidget);
-  });
-
-  testWidgets('saldo que não bate sugere ajuste e trava o fechamento', (
-    tester,
-  ) async {
-    await pumpApp(tester);
-    await tester.tap(find.byKey(const Key('close-month')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('informed-balance')), '490000');
-    await tester.pumpAndSettle();
-    expect(find.textContaining('despesa extra de ajuste'), findsWidgets);
-    final button = tester.widget<FilledButton>(
-      find.byKey(const Key('confirm-close')),
-    );
-    expect(button.onPressed, isNull);
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const Key('add-adjustment')));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    });
-    await tester.pumpAndSettle();
-    final after = tester.widget<FilledButton>(
-      find.byKey(const Key('confirm-close')),
-    );
-    expect(after.onPressed, isNotNull);
+    expect(find.textContaining('Executado'), findsOneWidget);
   });
 }

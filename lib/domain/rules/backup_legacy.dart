@@ -6,7 +6,7 @@ import 'backup_data.dart';
 const _maxSchemaVersion = 2;
 
 /// Lê o formato v1 (chaves em inglês, com `schemaVersion`). Só leitura: as
-/// exportações novas usam o formato v2 (`backup_codec.dart`).
+/// exportações novas usam o formato v3 (`backup_codec.dart`).
 BackupParseResult parseLegacyBackup(Map<String, Object?> decoded) {
   try {
     final schemaVersion = _reqInt(decoded, 'schemaVersion');
@@ -51,14 +51,17 @@ BackupParseResult parseLegacyBackup(Map<String, Object?> decoded) {
       for (final raw in _reqList(decoded, 'cards'))
         _parseCard(_asMap(raw, 'cards')),
     ];
-    final months = [
-      for (final raw in _reqList(decoded, 'months'))
-        _parseMonth(_asMap(raw, 'months')),
-    ];
-    final monthKeys = {for (final m in months) m.monthKey};
+    final months = <MonthKey>[];
+    final closed = <MonthKey>{};
+    for (final raw in _reqList(decoded, 'months')) {
+      final m = _asMap(raw, 'months');
+      final month = _reqMonthKey(m, 'monthKey');
+      months.add(month);
+      if (_optDateTime(m, 'closedAt') != null) closed.add(month);
+    }
     final entries = [
       for (final raw in _reqList(decoded, 'entries'))
-        _parseEntry(_asMap(raw, 'entries'), monthKeys),
+        _parseEntry(_asMap(raw, 'entries'), months.toSet(), closed),
     ];
     final investmentMoves = [
       for (final raw in _reqList(decoded, 'investmentMoves'))
@@ -314,16 +317,13 @@ CreditCard _parseCard(Map<String, Object?> m) {
   );
 }
 
-MonthRecord _parseMonth(Map<String, Object?> m) => MonthRecord(
-  monthKey: _reqMonthKey(m, 'monthKey'),
-  generatedAt: _optDateTime(m, 'generatedAt'),
-  closedAt: _optDateTime(m, 'closedAt'),
-  investmentDeltaCents: _optInt(m, 'investmentDeltaCents'),
-  closingBalanceCents: _optInt(m, 'closingBalanceCents'),
-);
-
-MonthEntry _parseEntry(Map<String, Object?> m, Set<MonthKey> validMonths) {
+MonthEntry _parseEntry(
+  Map<String, Object?> m,
+  Set<MonthKey> validMonths,
+  Set<MonthKey> closedMonths,
+) {
   final monthKey = _reqMonthKey(m, 'monthKey');
+  final status = _reqEnum(m, 'status', EntryStatus.values);
   if (!validMonths.contains(monthKey)) {
     throw _ValidationError(
       'Lançamento aponta para o mês ${monthKey.label}, que não está no backup.',
@@ -344,7 +344,10 @@ MonthEntry _parseEntry(Map<String, Object?> m, Set<MonthKey> validMonths) {
     goalCents: _optInt(m, 'goalCents'),
     paidWithCardId: _optInt(m, 'paidWithCardId'),
     isInvestmentMove: _optBool(m, 'isInvestmentMove'),
-    status: _reqEnum(m, 'status', EntryStatus.values),
+    // O previsto de um mês fechado já tinha entrado no investimento.
+    status: status == EntryStatus.pending && closedMonths.contains(monthKey)
+        ? EntryStatus.done
+        : status,
     day: _optInt(m, 'day'),
     note: _optString(m, 'note'),
   );

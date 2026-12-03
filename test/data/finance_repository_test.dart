@@ -49,7 +49,7 @@ void main() {
     final settings = await repo.readSettings();
     expect(settings.firstMonth, dec);
     expect(settings.onboardingCompleted, isFalse);
-    expect((await repo.readMonths()).map((m) => m.monthKey), [dec]);
+    expect(await repo.readMonths(), [dec]);
   });
 
   test('ensureMonth é idempotente', () async {
@@ -187,36 +187,7 @@ void main() {
     );
   });
 
-  test('mover item de mês fechado reabre origem e meses fechados depois', () async {
-    await repo.bootstrap();
-    await seedBase();
-    await repo.closeMonth(dec, deltaCents: 1, closingBalanceCents: 1);
-    await repo.ensureMonth(jan);
-    await repo.closeMonth(jan, deltaCents: 1, closingBalanceCents: 1);
-
-    final decSalary = (await repo.readEntries(
-      dec,
-    )).singleWhere((e) => e.name == 'Salário');
-    final reopened = await repo.moveEntry(decSalary, jan);
-    expect(reopened, [dec, jan]);
-    expect((await repo.readMonths()).any((m) => m.isClosed), isFalse);
-  });
-
-  test('editar mês fechado reabre ele e os seguintes', () async {
-    await repo.bootstrap();
-    await seedBase();
-    await repo.closeMonth(dec, deltaCents: 1, closingBalanceCents: 1);
-    await repo.ensureMonth(jan);
-    await repo.closeMonth(jan, deltaCents: 1, closingBalanceCents: 1);
-    final entry = (await repo.readEntries(dec)).first;
-    final reopened = await repo.saveEntry(
-      entry.copyWith(status: EntryStatus.done),
-    );
-    expect(reopened, [dec, jan]);
-    expect((await repo.readMonths()).any((m) => m.isClosed), isFalse);
-  });
-
-  test('avulso, rendimento e exclusão de rendimento em mês fechado', () async {
+  test('avulso, rendimento e prejuízo', () async {
     await repo.bootstrap();
     await repo.addEntry(
       const MonthEntry(
@@ -229,16 +200,35 @@ void main() {
         day: 20,
       ),
     );
-    expect((await repo.readEntries(jan)).single.name, 'Viagem');
-    await repo.addYield(dec, 31, 1500, note: 'CDB');
-    final moves = await repo.watchMoves().first;
-    expect(moves.single.amountCents, 1500);
-    expect(moves.single.note, 'CDB');
+    final trip = (await repo.readEntries(jan)).single;
+    expect(trip.name, 'Viagem');
+    await repo.deleteEntry(trip);
+    expect(await repo.readEntries(jan), isEmpty);
 
-    await repo.closeMonth(dec, deltaCents: 0, closingBalanceCents: 1500);
-    final reopened = await repo.deleteYield(moves.single);
-    expect(reopened, [dec]);
-    expect(await repo.watchMoves().first, isEmpty);
+    await repo.addMove(dec, 31, 1500, note: 'CDB');
+    await repo.addMove(dec, 31, -700);
+    final moves = await repo.watchMoves().first;
+    expect(moves.map((m) => m.amountCents), [1500, -700]);
+    await repo.deleteMove(moves.first);
+    expect((await repo.watchMoves().first).single.amountCents, -700);
+  });
+
+  test('valor inicial com mês, meta e taxa ficam nas configurações', () async {
+    await repo.bootstrap();
+    await repo.setInitialInvestment(900, const MonthKey(2026, 9));
+    await repo.setMonthlyInvestmentGoal(50000);
+    await repo.setAnnualRate(1500, selicUpdatedAt: DateTime(2026, 12, 3));
+    var settings = await repo.readSettings();
+    expect(settings.initialInvestmentCents, 900);
+    expect(settings.firstMonth, const MonthKey(2026, 9));
+    expect((await repo.readMonths()).length, 4);
+    expect(settings.monthlyInvestmentGoalCents, 50000);
+    expect(settings.annualRateBps, 1500);
+    expect(settings.selicUpdatedAt, DateTime(2026, 12, 3));
+    // Taxa digitada deixa de ser a Selic.
+    await repo.setAnnualRate(800);
+    settings = await repo.readSettings();
+    expect((settings.annualRateBps, settings.selicUpdatedAt), (800, null));
   });
 
   test('onboarding salva investimento, cartões e despesas vinculadas', () async {
@@ -315,14 +305,14 @@ void main() {
       ),
       applyFrom: jan,
     );
-    await repo.addYield(dec, 20, 7500, note: 'CDI');
+    await repo.addMove(dec, 20, 7500, note: 'CDI');
     final decCard = (await repo.readEntries(
       dec,
     )).singleWhere((e) => e.kind == EntryKind.card);
     await repo.moveEntry(decCard, jan);
 
     final exported = encodeBackupJson(await repo.exportBackupData());
-    final parsed = parseAndValidateBackup(exported) as BackupParseSuccess;
+    final parsed = parseAndValidateBackup(exported, today: dec) as BackupParseSuccess;
 
     // Restaura num banco completamente novo.
     final db2 = AppDatabase(NativeDatabase.memory());

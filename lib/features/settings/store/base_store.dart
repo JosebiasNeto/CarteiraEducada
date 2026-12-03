@@ -26,7 +26,7 @@ class BaseStore {
   final cards = Signal<List<CreditCard>>(const []);
   final Signal<AppSettings> settings;
 
-  /// Aviso para a interface (ex.: meses reabertos). A tela limpa depois de mostrar.
+  /// Aviso para a interface (ex.: pagamento movido). A tela limpa depois de mostrar.
   final notice = Signal<String?>(null);
 
   final _subs = <StreamSubscription<Object?>>[];
@@ -103,16 +103,11 @@ class BaseStore {
   Future<void> archiveCard(CreditCard card, {MonthKey? endFrom}) =>
       _repository.archiveCard(card, endFrom: endFrom);
 
-  Future<void> setInitialInvestment(int cents) async =>
-      _announce(await _repository.setInitialInvestment(cents));
+  Future<void> setInitialInvestment(int cents, MonthKey month) =>
+      _repository.setInitialInvestment(cents, month);
 
-  Future<void> setFirstMonth(MonthKey month) async =>
-      _announce(await _repository.setFirstMonth(month));
-
-  void _announce(List<MonthKey> reopened) {
-    if (reopened.isEmpty) return;
-    notice.value = reopenedNotice(reopened);
-  }
+  Future<void> setMonthlyInvestmentGoal(int cents) =>
+      _repository.setMonthlyInvestmentGoal(cents);
 
   void dispose() {
     for (final s in _subs) {
@@ -121,9 +116,3 @@ class BaseStore {
     _subs.clear();
   }
 }
-
-String reopenedNotice(List<MonthKey> months) => months.length == 1
-    ? '${_cap(months.single.label)} foi reaberto para conferir de novo.'
-    : '${months.length} meses foram reabertos para conferir de novo.';
-
-String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);

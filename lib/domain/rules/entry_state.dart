@@ -5,7 +5,7 @@ import '../models/models.dart';
 enum EntryDisplayState { planned, changed, confirmed, adjusted, skipped }
 
 EntryDisplayState displayStateOf(MonthEntry entry) {
-  final differs = entry.valueCents != entry.baseCents;
+  final differs = entry.forecastCents != entry.baseCents;
   switch (entry.status) {
     case EntryStatus.skipped:
       return EntryDisplayState.skipped;
@@ -19,7 +19,7 @@ EntryDisplayState displayStateOf(MonthEntry entry) {
 String displayStateLabel(EntryDisplayState state) => switch (state) {
   EntryDisplayState.planned => 'Previsto',
   EntryDisplayState.changed => 'Alterado',
-  EntryDisplayState.confirmed => 'Confirmado',
-  EntryDisplayState.adjusted => 'Ajustado',
-  EntryDisplayState.skipped => 'Não ocorreu',
+  EntryDisplayState.confirmed => 'Executado',
+  EntryDisplayState.adjusted => 'Executado',
+  EntryDisplayState.skipped => 'Removido deste mês',
 };

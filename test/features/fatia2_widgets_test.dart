@@ -7,6 +7,7 @@ import 'package:carteira_educada/domain/models/models.dart';
 import 'package:carteira_educada/features/home/store/month_store.dart';
 import 'package:carteira_educada/features/onboarding/screens/onboarding_screen.dart';
 import 'package:carteira_educada/features/settings/store/base_store.dart';
+import 'package:carteira_educada/features/shared/widgets/money_field.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -57,6 +58,7 @@ Future<void> _pumpWithSeed(
       today: () => dec,
       now: () => fixedNow,
       backupIO: backupIO,
+      selicFetcher: () async => 1450,
     );
     final base = getIt<BaseStore>();
     if (completeOnboarding) {
@@ -97,7 +99,7 @@ Future<void> _pumpWithSeed(
         ],
       );
       if (firstMonth != null) {
-        await base.setFirstMonth(firstMonth);
+        await base.setInitialInvestment(initialInvestmentCents, firstMonth);
       }
       await Future<void>.delayed(const Duration(milliseconds: 80));
     }
@@ -130,12 +132,17 @@ void main() {
     // Entrou no app, no mês atual e sem cartões.
     expect(find.text('Resumo do mês'), findsOneWidget);
     expect(find.text('dezembro de 2026'), findsWidgets);
-    expect(find.text('R\$ 10.000,00'), findsWidgets);
+    expect(
+      getIt<BaseStore>().settings.value.initialInvestmentCents,
+      1000000,
+    );
     expect(getIt<BaseStore>().settings.value.firstMonth, dec);
     expect(find.byKey(const Key('goals-total')), findsNothing);
 
-    // O estado vazio leva ao cadastro do cartão, sem contador de caracteres.
+    // O estado vazio leva ao Mês base, onde o cartão é cadastrado.
     await tester.tap(find.byKey(const Key('register-goals')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('add-card')));
     await tester.pumpAndSettle();
     expect(find.text('Novo cartão'), findsOneWidget);
     expect(find.textContaining('0/'), findsNothing);
@@ -146,6 +153,8 @@ void main() {
       await tester.tap(find.byKey(const Key('card-save')));
       await Future<void>.delayed(const Duration(milliseconds: 120));
     });
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Início').last);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('register-goals')), findsNothing);
     expect(find.byKey(const Key('goals-total')), findsOneWidget);
@@ -192,63 +201,110 @@ void main() {
     );
   });
 
-  testWidgets('Início mostra pendências do mês (com atrasados) e aviso de mês anterior aberto', (
-    tester,
-  ) async {
-    await _pumpWithSeed(tester, firstMonth: nov);
-
-    // Aviso de virada de mês (D5): novembro ainda não foi fechado.
-    expect(find.byKey(const Key('unclosed-previous-banner')), findsOneWidget);
-    expect(find.textContaining('Novembro de 2026 ainda não foi fechado'), findsOneWidget);
-
-    // Lista de pendências do mês: Salário (dia 5, data passada), Roxinho (dia 18), Aluguel (dia 20).
-    // Streaming é detalhe de cartão, não entra como pendência própria.
-    expect(find.byKey(const Key('pendencies-card')), findsOneWidget);
-    expect(find.textContaining('Pendências do mês (3 · 1 atrasada(s))'), findsOneWidget);
-    expect(find.text('Salário'), findsOneWidget);
-    expect(find.text('Aluguel'), findsOneWidget);
-    expect(find.text('Streaming'), findsNothing);
-
-    // Botão "Ver" pula para o mês anterior aberto.
-    await tester.tap(find.byKey(const Key('open-unclosed-month')));
-    await tester.pumpAndSettle();
-    expect(find.text('novembro de 2026'), findsWidgets);
-  });
-
-  testWidgets('deslizar para confirmar confirma receita e despesa direto na lista', (
+  testWidgets('Início: cards expandem só para leitura e a fatura só muda o valor', (
     tester,
   ) async {
     await _pumpWithSeed(tester);
 
-    // Vai para Receitas e desliza Salário para a direita.
-    await tester.tap(find.text('Receitas').last);
+    // Aluguel 2.000 + fatura 1.000; o streaming já está na fatura.
+    expect(find.text('Aluguel'), findsNothing);
+    await tester.tap(find.text('Despesas gerais'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Previsto'), findsOneWidget);
+    expect(find.text('R\$ 3.000,00'), findsOneWidget);
+    expect(find.text('Aluguel'), findsOneWidget);
+    expect(find.textContaining('já está na fatura'), findsOneWidget);
+    await tester.tap(find.text('Aluguel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
 
+    await tester.tap(find.text('Roxinho •1234').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(TextFormField), findsOneWidget);
+    expect(find.byKey(const Key('card-confirm-paid')), findsNothing);
+    expect(find.byKey(const Key('entry-remove')), findsNothing);
+    await tester.enterText(find.byKey(const Key('card-actual-field')), '35000');
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('card-save-actual')));
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('35%'), findsNWidgets(2));
+
+    // Receita 5.000 − 350 gastos; − 3.000 previstos.
+    expect(find.text('R\$ 4.650,00'), findsOneWidget);
+    expect(find.text('R\$ 2.000,00'), findsWidgets);
+  });
+
+  testWidgets('Mês: deslizar ou tocar no ícone marca como executado', (
+    tester,
+  ) async {
+    await _pumpWithSeed(tester);
+    Future<void> settle() async {
+      await tester.pumpAndSettle();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 150)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.text('Mês'));
+    await tester.pumpAndSettle();
+    for (final title in [
+      'Receitas previstas',
+      'Receitas avulsas',
+      'Despesas previstas',
+      'Despesas avulsas',
+    ]) {
+      expect(find.text(title), findsOneWidget);
+    }
     await tester.drag(find.byType(Dismissible).first, const Offset(500, 0));
-    await tester.pumpAndSettle();
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 150)),
-    );
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Confirmado'), findsOneWidget);
+    await settle();
+    expect(find.textContaining('Executado'), findsOneWidget);
 
-    // Vai para Despesas e desliza Aluguel para a direita.
-    await tester.tap(find.text('Despesas').last);
-    await tester.pumpAndSettle();
-    await tester.drag(
-      find.ancestor(
-        of: find.text('Aluguel'),
-        matching: find.byType(Dismissible),
-      ),
-      const Offset(500, 0),
-    );
-    await tester.pumpAndSettle();
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 150)),
-    );
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Confirmado'), findsWidgets);
+    await tester.tap(find.byTooltip('Marcar como executado').last);
+    await settle();
+    expect(find.textContaining('· Executado'), findsNWidgets(2));
+    await tester.tap(find.byTooltip('Desfazer execução').last);
+    await settle();
+    expect(find.textContaining('· Executado'), findsOneWidget);
+  });
+
+  testWidgets('Mês: avulsa lançada, editada e excluída; prevista removida e de volta', (
+    tester,
+  ) async {
+    await _pumpWithSeed(tester);
+    Future<void> tapAndWait(Finder finder) async {
+      await tester.runAsync(() async {
+        await tester.tap(finder);
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+      });
+      await tester.pumpAndSettle();
+    }
+
+    await tapAndWait(find.text('Mês'));
+    await tapAndWait(find.text('Adicionar despesa avulsa'));
+    await tester.enterText(find.byKey(const Key('oneoff-name')), 'Presente');
+    await tester.enterText(find.byType(MoneyField), '12000');
+    await tapAndWait(find.byKey(const Key('oneoff-save')));
+    final store = getIt<MonthStore>();
+    MonthEntry entry(String name) =>
+        store.entries.value.singleWhere((e) => e.name == name);
+    expect(entry('Presente').isDone, isTrue);
+
+    await tapAndWait(find.text('Presente'));
+    await tester.enterText(find.byKey(const Key('entry-value')), '15000');
+    await tapAndWait(find.byKey(const Key('entry-save')));
+    expect(entry('Presente').valueCents, 15000);
+    await tapAndWait(find.text('Presente'));
+    await tapAndWait(find.byKey(const Key('entry-remove')));
+    expect(find.text('Presente'), findsNothing);
+
+    await tapAndWait(find.text('Aluguel'));
+    await tapAndWait(find.byKey(const Key('entry-remove')));
+    expect(entry('Aluguel').isSkipped, isTrue);
+    await tapAndWait(find.text('Aluguel'));
+    await tapAndWait(find.byKey(const Key('entry-restore')));
+    expect(entry('Aluguel').isSkipped, isFalse);
   });
 
   testWidgets('mover pagamento para o mês seguinte aparece lá com origem', (
@@ -256,7 +312,7 @@ void main() {
   ) async {
     await _pumpWithSeed(tester);
 
-    await tester.tap(find.text('Despesas').last);
+    await tester.tap(find.text('Mês'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Aluguel').last);
     await tester.pumpAndSettle();
@@ -281,12 +337,12 @@ void main() {
     expect(find.textContaining('de dezembro de 2026'), findsOneWidget);
   });
 
-  testWidgets('Configurações: editar mês base com "aplicar a partir de" janeiro mantém dezembro', (
+  testWidgets('Mês base: editar com "aplicar a partir de" janeiro mantém dezembro', (
     tester,
   ) async {
     await _pumpWithSeed(tester);
 
-    await tester.tap(find.text('Configurações').last);
+    await tester.tap(find.text('Mês base').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Salário').last);
     await tester.pumpAndSettle();
@@ -304,11 +360,11 @@ void main() {
     });
     await tester.pumpAndSettle();
 
-    // Configurações mostra que muda em janeiro de 2027.
+    // Mês base mostra que muda em janeiro de 2027.
     expect(find.textContaining('muda em janeiro de 2027'), findsOneWidget);
 
     // Dezembro continua com R$ 5.000; janeiro já mostra R$ 6.000.
-    await tester.tap(find.text('Receitas').last);
+    await tester.tap(find.text('Mês'));
     await tester.pumpAndSettle();
     expect(find.text('R\$ 5.000,00'), findsWidgets);
 
@@ -320,43 +376,84 @@ void main() {
     expect(find.text('R\$ 6.000,00'), findsWidgets);
   });
 
-  testWidgets('Investimentos: adicionar e excluir rendimento atualiza o saldo', (
+  testWidgets('Investimentos: rendimento, prejuízo, projeção e Selic', (
     tester,
   ) async {
-    await _pumpWithSeed(tester, initialInvestmentCents: 1000000);
+    await _pumpWithSeed(tester);
+    Future<void> tapAndWait(Finder finder) async {
+      await tester.runAsync(() async {
+        await tester.tap(finder);
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+      });
+      await tester.pumpAndSettle();
+    }
 
-    await tester.tap(find.text('Investimentos').last);
-    await tester.pumpAndSettle();
-    expect(find.text('R\$ 10.000,00'), findsWidgets);
+    String balance() =>
+        tester.widget<Text>(find.byKey(const Key('investment-balance'))).data!;
 
-    // Adiciona rendimento de R$ 250,00.
-    await tester.tap(find.byKey(const Key('add-yield-fab')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('yield-value')), '25000');
-    await tester.enterText(find.byKey(const Key('yield-note')), 'CDB');
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const Key('yield-save')));
-      await Future<void>.delayed(const Duration(milliseconds: 120));
-    });
-    await tester.pumpAndSettle();
+    await tapAndWait(find.text('Investimentos').last);
+    expect(balance(), 'R\$ 10.000,00');
 
-    expect(find.text('R\$ 10.250,00'), findsWidgets);
-    expect(find.textContaining('CDB'), findsOneWidget);
+    await tapAndWait(find.byKey(const Key('add-move')));
+    await tester.enterText(find.byKey(const Key('move-value')), '25000');
+    await tester.enterText(find.byKey(const Key('move-note')), 'CDB');
+    await tapAndWait(find.byKey(const Key('move-save')));
+    expect(balance(), 'R\$ 10.250,00');
 
-    // Exclui o rendimento lançado com confirmação.
-    await tester.tap(find.byTooltip('Excluir rendimento'));
-    await tester.pumpAndSettle();
-    expect(find.text('Excluir rendimento?'), findsOneWidget);
+    await tapAndWait(find.byKey(const Key('add-move')));
+    await tapAndWait(find.text('Prejuízo'));
+    await tester.enterText(find.byKey(const Key('move-value')), '100000');
+    await tapAndWait(find.byKey(const Key('move-save')));
+    expect(balance(), 'R\$ 9.250,00');
 
-    await tester.tap(find.byKey(const Key('confirm-delete-yield')));
+    await tapAndWait(find.byTooltip('Excluir').last);
+    await tapAndWait(find.byKey(const Key('confirm-delete-move')));
+    await tapAndWait(find.text('Investimentos').last);
+    expect(balance(), 'R\$ 10.250,00');
+
+    expect(find.text('13,75% ao ano'), findsOneWidget);
+    expect(find.text('30 anos'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('update-selic')));
+    await tapAndWait(find.byKey(const Key('update-selic')));
+    expect(find.text('14,50% ao ano'), findsOneWidget);
+    expect(find.text('Selic de 15/12/2026'), findsOneWidget);
+
+    // Antes do valor inicial não há investimento, mas a navegação é livre.
+    getIt<MonthStore>().goPrevious();
     await tester.pumpAndSettle();
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 150)),
+    expect(find.textContaining('começa em dezembro de 2026'), findsOneWidget);
+  });
+
+  testWidgets('Configurações: valor inicial com mês e ano, e despesa anual', (
+    tester,
+  ) async {
+    await _pumpWithSeed(tester);
+    Future<void> tapAndWait(Finder finder) async {
+      await tester.runAsync(() async {
+        await tester.tap(finder);
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+      });
+      await tester.pumpAndSettle();
+    }
+
+    await tapAndWait(find.text('Configurações').last);
+    await tapAndWait(find.byKey(const Key('initial-investment')));
+    await tester.enterText(find.byKey(const Key('initial-field')), '500000');
+    await tapAndWait(find.byKey(const Key('initial-month')));
+    await tapAndWait(find.text('outubro').last);
+    await tapAndWait(find.byKey(const Key('initial-save')));
+    expect(find.text('No começo de outubro de 2026'), findsOneWidget);
+    expect(find.text('R\$ 5.000,00'), findsOneWidget);
+
+    await tapAndWait(find.byKey(const Key('add-annual-expense')));
+    await tester.enterText(find.byKey(const Key('annual-name')), 'Seguro');
+    await tester.enterText(find.byKey(const Key('annual-value')), '90000');
+    await tapAndWait(find.text('Salvar'));
+    expect(find.text('Seguro'), findsOneWidget);
+    expect(
+      getIt<MonthStore>().entries.value.map((e) => e.name),
+      contains('Seguro'),
     );
-    await tester.pumpAndSettle();
-
-    expect(find.text('R\$ 10.000,00'), findsWidgets);
-    expect(find.textContaining('CDB'), findsNothing);
   });
 
   testWidgets('relatórios: exportar, importar como novo, trocar e excluir', (
@@ -450,27 +547,5 @@ void main() {
     expect((fresh.name, fresh.isActive), ('Relatório padrão', true));
     expect(getIt<BaseStore>().cards.value, isEmpty);
     expect(find.byType(OnboardingScreen), findsOneWidget);
-  });
-
-  testWidgets('Fatura do cartão: atualizar total real e somar compra', (
-    tester,
-  ) async {
-    await _pumpWithSeed(tester);
-
-    await tester.tap(find.text('Despesas').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Roxinho •1234').last);
-    await tester.pumpAndSettle();
-
-    await tester.enterText(find.byKey(const Key('card-purchase-field')), '35000');
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const Key('card-add-purchase')));
-      await Future<void>.delayed(const Duration(milliseconds: 120));
-    });
-    await tester.pumpAndSettle();
-
-    // Fatura abaixo da meta (R$ 350 vs R$ 1.000) -> vale R$ 350, saldo R$ 650.
-    expect(find.text('R\$ 350,00'), findsWidgets);
-    expect(find.textContaining('saldo R\$ 650,00'), findsOneWidget);
   });
 }

@@ -127,6 +127,8 @@ class Months extends Table {
       integer().references(Reports, #id, onDelete: KeyAction.cascade)();
   IntColumn get monthKey => integer()();
   DateTimeColumn get generatedAt => dateTime()();
+
+  // Fechamento do mês, sem uso desde o esquema v4. Ficam para não apagar dados.
   DateTimeColumn get closedAt => dateTime().nullable()();
   IntColumn get investmentDeltaCents => integer().nullable()();
   IntColumn get closingBalanceCents => integer().nullable()();
@@ -181,7 +183,7 @@ class MonthEntries extends Table {
   ];
 }
 
-/// Movimentos diretos no investimento (no MVP, só rendimentos).
+/// Rendimentos (positivos) e prejuízos (negativos) do investimento.
 @DataClassName('InvestmentMoveRow')
 class InvestmentMoves extends Table {
   IntColumn get id => integer().autoIncrement()();

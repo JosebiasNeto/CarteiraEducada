@@ -1,0 +1,244 @@
+{
+  "app": "carteira_educada",
+  "versaoFormato": 2,
+  "versaoApp": "0.6.1",
+  "nomeRelatorio": "Relatório padrão",
+  "exportadoEm": "2026-12-15T00:00:00.000",
+  "instrucoesParaIA": {
+    "oQueEEsteArquivo": "Um relatório completo do Carteira Educada, um app de organização financeira mensal que funciona sem internet. A pessoa exportou este arquivo para guardar como backup ou para conversar com você sobre as finanças dela. Você pode responder perguntas, sugerir melhorias e, se ela pedir mudanças, devolver um arquivo novo para ela importar no app.",
+    "comoOAppFunciona": [
+      "A pessoa monta um mês base: receitas fixas, despesas fixas e cartões com meta. A partir dele, o app cria os lançamentos de cada mês.",
+      "Valor de um lançamento = valorRealCentavos; se for null, valorPrevistoCentavos. O que tem situacao \"naoOcorreu\" não soma; previsto e confirmado somam.",
+      "Saldo do mês = receitas - despesas. Despesa com pagoNoCartaoId já está na fatura e não soma de novo.",
+      "A fatura conta no mês em que é paga e vale a meta até ter o valor real.",
+      "No fechamento do mês, a sobra vai para o investimento e o déficit sai dele. Mudar um mês fechado faz o app reabrir esse mês e os seguintes.",
+      "Não existe reserva de emergência separada: o investimento é um saldo só."
+    ],
+    "comoLerAsSecoes": "Cada seção tem \"descricao\", \"comoCadastrar\", \"campos\" (o que cada campo significa) e os dados em \"itens\" ou \"valores\". Lista vazia significa que não há nada cadastrado. \"exemploDeItemNovo\" é só um modelo, não é dado da pessoa.",
+    "comoDevolverUmArquivo": [
+      "O arquivo que você devolver vira um relatório NOVO e completo no app, do zero. Ele não é somado nem comparado com os dados que já estão lá.",
+      "Por isso, devolva TODAS as seções e TODOS os itens, inclusive os que não mudaram, com todos os campos e o mesmo id. O que você deixar de fora não vai existir no relatório novo. Nunca devolva só o que mudou.",
+      "Os dados são \"itens\" e \"valores\". Você pode omitir \"instrucoesParaIA\", \"descricao\", \"comoCadastrar\", \"campos\" e \"exemploDeItemNovo\".",
+      "O relatório recebe o nome do arquivo, sem a extensão. Escolha um nome de arquivo que a pessoa reconheça.",
+      "Pergunte o que faltar antes de cadastrar. Não invente valores.",
+      "Devolva um arquivo .json válido, em UTF-8, sem comentários e sem \"...\" no lugar de dados.",
+      "Mantenha \"app\" e \"versaoFormato\".",
+      "Dinheiro é sempre inteiro em centavos: R$ 1.500,00 é 150000. Nunca use ponto, vírgula ou texto.",
+      "Para mudar um item fixo ou cartão já neste mês, troque o valor dele e também valorBaseCentavos e valorPrevistoCentavos (e metaCentavos, na fatura) dos lançamentos previstos dele, do mês atual em diante.",
+      "Para mudar só a partir de um mês futuro, copie os valores atuais para \"versoesAnteriores\", com validoAte no mês anterior à mudança, e preencha validoDesde com o mês da mudança.",
+      "Para tirar um item fixo, anual ou cartão, retire também os lançamentos previstos dele, do mês atual em diante.",
+      "Não crie lançamentos para itens fixos, anuais ou cartões novos: o app cria.",
+      "O app confere o arquivo e mostra um resumo. O relatório só é criado com a confirmação da pessoa, e os outros relatórios não mudam."
+    ]
+  },
+  "configuracoes": {
+    "descricao": "Configurações gerais do relatório.",
+    "comoCadastrar": "Altere os campos em \"valores\".",
+    "campos": {
+      "primeiroMes": "Opcional. Mês no formato \"AAAA-MM\". Meses antes dele não contam no investimento. Não pode ser futuro."
+    },
+    "valores": {"primeiroMes":"2026-11"}
+  },
+  "investimento": {
+    "descricao": "Saldo único chamado \"Investimento\". Saldo atual = valor inicial + resultado dos meses fechados + rendimentos.",
+    "comoCadastrar": "Altere o valor inicial em \"valores\". Depósitos são despesas e saques são receitas com movimentoInvestimento = true.",
+    "campos": {
+      "valorInicialCentavos": "Opcional. Centavos, inteiro, zero ou mais (R$ 1.500,00 = 150000). Quanto a pessoa tinha investido no começo do primeiro mês."
+    },
+    "valores": {"valorInicialCentavos":1000000}
+  },
+  "cartoes": {
+    "descricao": "Cartões de crédito, sem limite de quantidade, cada um com a sua meta de gasto mensal.",
+    "comoCadastrar": "Para cadastrar um cartão, pergunte o apelido, a meta mensal e o dia em que a fatura é paga. Os últimos dígitos são opcionais. Nunca peça o número completo. A fatura de cada mês é criada pelo app.",
+    "campos": {
+      "id": "Opcional. Número inteiro. Mantenha o id dos cartões que já existem. Em cartão novo, use null ou, se uma despesa nova for paga nele, um número que nenhum cartão use.",
+      "apelido": "Obrigatório. Texto. Como a pessoa chama o cartão.",
+      "ultimosDigitos": "Opcional. Texto com até 4 números. Só o final do cartão.",
+      "metaCentavos": "Obrigatório. Centavos, inteiro, zero ou mais (R$ 1.500,00 = 150000). Quanto a pessoa quer gastar, no máximo, por mês neste cartão.",
+      "diaPagamento": "Obrigatório. Inteiro de 1 a 31. Dia em que a fatura é paga.",
+      "validoDesde": "Opcional. Mês no formato \"AAAA-MM\". Primeiro mês em que vale (null = desde sempre). Em item novo, use o mês atual.",
+      "validoAte": "Opcional. Mês no formato \"AAAA-MM\". Último mês em que vale (null = sem fim). Para encerrar um item sem perder o histórico, preencha este campo em vez de apagar o item.",
+      "ordem": "Opcional. Inteiro. Posição na lista.",
+      "versoesAnteriores": "Opcional. Lista (normalmente vazia). Valores antigos do item, do mais velho para o mais novo, com os mesmos campos (sem id, ordem e versoesAnteriores). Cada um precisa de validoAte anterior ao validoDesde do seguinte."
+    },
+    "exemploDeItemNovo": {
+      "id": null,
+      "apelido": "Roxinho",
+      "ultimosDigitos": "1234",
+      "metaCentavos": 150000,
+      "diaPagamento": 10,
+      "validoDesde": "2026-12"
+    },
+    "itens": [
+      {"id":1,"apelido":"Roxinho","ultimosDigitos":"1234","metaCentavos":100000,"diaPagamento":18,"validoDesde":null,"validoAte":null,"ordem":0,"versoesAnteriores":[]}
+    ]
+  },
+  "receitasFixas": {
+    "descricao": "Receitas que se repetem todo mês (mês base).",
+    "comoCadastrar": "Para cadastrar, pergunte o nome, o valor e o dia.",
+    "campos": {
+      "id": "Opcional. Número inteiro. Identifica o item no arquivo. Mantenha o id dos itens que já existem; em item novo, use null.",
+      "nome": "Obrigatório. Texto. Ex.: \"Salário\", \"Aluguel\".",
+      "valorCentavos": "Obrigatório. Centavos, inteiro, zero ou mais (R$ 1.500,00 = 150000). Valor do item.",
+      "dia": "Opcional. Inteiro de 1 a 31. Dia em que acontece.",
+      "movimentoInvestimento": "Opcional. true ou false. true se a despesa é um depósito no investimento ou se a receita é um saque dele.",
+      "validoDesde": "Opcional. Mês no formato \"AAAA-MM\". Primeiro mês em que vale (null = desde sempre). Em item novo, use o mês atual.",
+      "validoAte": "Opcional. Mês no formato \"AAAA-MM\". Último mês em que vale (null = sem fim). Para encerrar um item sem perder o histórico, preencha este campo em vez de apagar o item.",
+      "ordem": "Opcional. Inteiro. Posição na lista.",
+      "versoesAnteriores": "Opcional. Lista (normalmente vazia). Valores antigos do item, do mais velho para o mais novo, com os mesmos campos (sem id, ordem e versoesAnteriores). Cada um precisa de validoAte anterior ao validoDesde do seguinte."
+    },
+    "exemploDeItemNovo": {
+      "id": null,
+      "nome": "Salário",
+      "valorCentavos": 500000,
+      "dia": 5,
+      "validoDesde": "2026-12"
+    },
+    "itens": [
+      {"id":1,"nome":"Salário","valorCentavos":500000,"dia":5,"movimentoInvestimento":false,"validoDesde":null,"validoAte":null,"ordem":0,"versoesAnteriores":[]}
+    ]
+  },
+  "despesasFixas": {
+    "descricao": "Despesas que se repetem todo mês (mês base). A fatura do cartão não entra aqui: ela vem da seção \"cartoes\".",
+    "comoCadastrar": "Para cadastrar, pergunte o nome, o valor, o dia e se é paga no cartão.",
+    "campos": {
+      "id": "Opcional. Número inteiro. Identifica o item no arquivo. Mantenha o id dos itens que já existem; em item novo, use null.",
+      "nome": "Obrigatório. Texto. Ex.: \"Salário\", \"Aluguel\".",
+      "valorCentavos": "Obrigatório. Centavos, inteiro, zero ou mais (R$ 1.500,00 = 150000). Valor do item.",
+      "dia": "Opcional. Inteiro de 1 a 31. Dia em que acontece.",
+      "pagoNoCartaoId": "Opcional. Id de um cartão da seção \"cartoes\" ou null. Preencha se a despesa é paga no cartão; null se sai do caixa.",
+      "movimentoInvestimento": "Opcional. true ou false. true se a despesa é um depósito no investimento ou se a receita é um saque dele.",
+      "validoDesde": "Opcional. Mês no formato \"AAAA-MM\". Primeiro mês em que vale (null = desde sempre). Em item novo, use o mês atual.",
+      "validoAte": "Opcional. Mês no formato \"AAAA-MM\". Último mês em que vale (null = sem fim). Para encerrar um item sem perder o histórico, preencha este campo em vez de apagar o item.",
+      "ordem": "Opcional. Inteiro. Posição na lista.",
+      "versoesAnteriores": "Opcional. Lista (normalmente vazia). Valores antigos do item, do mais velho para o mais novo, com os mesmos campos (sem id, ordem e versoesAnteriores). Cada um precisa de validoAte anterior ao validoDesde do seguinte."
+    },
+    "exemploDeItemNovo": {
+      "id": null,
+      "nome": "Aluguel",
+      "valorCentavos": 200000,
+      "dia": 10,
+      "pagoNoCartaoId": null,
+      "validoDesde": "2026-12"
+    },
+    "itens": [
+      {"id":2,"nome":"Aluguel","valorCentavos":200000,"dia":20,"pagoNoCartaoId":null,"movimentoInvestimento":false,"validoDesde":null,"validoAte":null,"ordem":0,"versoesAnteriores":[]},
+      {"id":3,"nome":"Streaming","valorCentavos":5000,"dia":8,"pagoNoCartaoId":1,"movimentoInvestimento":false,"validoDesde":null,"validoAte":null,"ordem":0,"versoesAnteriores":[]},
+      {"id":4,"nome":"Aporte","valorCentavos":30000,"dia":6,"pagoNoCartaoId":null,"movimentoInvestimento":true,"validoDesde":null,"validoAte":null,"ordem":0,"versoesAnteriores":[]}
+    ]
+  },
+  "itensAnuais": {
+    "descricao": "Receitas e despesas que acontecem uma vez por ano e entram inteiras no mês delas.",
+    "comoCadastrar": "Para cadastrar, pergunte o nome, o tipo, o valor inteiro e o mês.",
+    "campos": {
+      "id": "Opcional. Número inteiro. Identifica o item no arquivo. Mantenha o id dos itens que já existem; em item novo, use null.",
+      "tipo": "Obrigatório. Um destes textos: \"receita\", \"despesa\". ",
+      "nome": "Obrigatório. Texto. Ex.: \"Salário\", \"Aluguel\".",
+      "mesDoAno": "Obrigatório. Inteiro de 1 a 12. 1 = janeiro.",
+      "valorCentavos": "Obrigatório. Centavos, inteiro, zero ou mais (R$ 1.500,00 = 150000). Valor do item.",
+      "dia": "Opcional. Inteiro de 1 a 31. Dia em que acontece.",
+      "pagoNoCartaoId": "Opcional. Id de um cartão da seção \"cartoes\" ou null. Preencha se a despesa é paga no cartão; null se sai do caixa.",
+      "movimentoInvestimento": "Opcional. true ou false. true se a despesa é um depósito no investimento ou se a receita é um saque dele.",
+      "validoDesde": "Opcional. Mês no formato \"AAAA-MM\". Primeiro mês em que vale (null = desde sempre). Em item novo, use o mês atual.",
+      "validoAte": "Opcional. Mês no formato \"AAAA-MM\". Último mês em que vale (null = sem fim). Para encerrar um item sem perder o histórico, preencha este campo em vez de apagar o item.",
+      "versoesAnteriores": "Opcional. Lista (normalmente vazia). Valores antigos do item, do mais velho para o mais novo, com os mesmos campos (sem id, ordem e versoesAnteriores). Cada um precisa de validoAte anterior ao validoDesde do seguinte."
+    },
+    "exemploDeItemNovo": {
+      "id": null,
+      "tipo": "despesa",
+      "nome": "IPVA",
+      "mesDoAno": 1,
+      "valorCentavos": 180000,
+      "dia": 20,
+      "validoDesde": "2026-12"
+    },
+    "itens": [
+      {"id":1,"tipo":"despesa","nome":"IPVA","mesDoAno":1,"valorCentavos":180000,"dia":20,"pagoNoCartaoId":null,"movimentoInvestimento":false,"validoDesde":null,"validoAte":null,"versoesAnteriores":[]}
+    ]
+  },
+  "meses": {
+    "descricao": "Meses já gravados e o retrato do fechamento de cada um.",
+    "comoCadastrar": "Não altere. O app cria os meses, e só a pessoa fecha um mês, dentro do app.",
+    "campos": {
+      "mes": "Obrigatório. Mês no formato \"AAAA-MM\". Mês em que conta.",
+      "fechadoEm": "Opcional. Data e hora ISO 8601. null = mês aberto.",
+      "resultadoInvestimentoCentavos": "Opcional. Centavos, inteiro (pode ser negativo). Quanto entrou no investimento (ou saiu dele) no fechamento.",
+      "saldoInvestimentoCentavos": "Opcional. Centavos, inteiro (pode ser negativo). Saldo do investimento no fim do mês fechado."
+    },
+    "itens": [
+      {"mes":"2026-11","fechadoEm":"2026-12-15T00:00:00.000","resultadoInvestimentoCentavos":210000,"saldoInvestimentoCentavos":1217500},
+      {"mes":"2026-12","fechadoEm":null,"resultadoInvestimentoCentavos":null,"saldoInvestimentoCentavos":null},
+      {"mes":"2027-01","fechadoEm":null,"resultadoInvestimentoCentavos":null,"saldoInvestimentoCentavos":null}
+    ]
+  },
+  "lancamentos": {
+    "descricao": "O que está previsto e o que aconteceu em cada mês: receitas, despesas e faturas.",
+    "comoCadastrar": "Para cadastrar uma receita ou despesa que só acontece num mês, crie um item com mes, tipo, nome e valorPrevistoCentavos (e o dia, se souber). Para informar o gasto de uma fatura, preencha valorRealCentavos no lançamento dela. Não apague lançamentos que não são avulsos: use situacao = \"naoOcorreu\".",
+    "campos": {
+      "id": "Opcional. Número inteiro. Identifica o item no arquivo. Mantenha o id dos itens que já existem; em item novo, use null.",
+      "mes": "Obrigatório. Mês no formato \"AAAA-MM\". Mês em que conta.",
+      "mesOrigem": "Opcional. Mês no formato \"AAAA-MM\". Só em pagamento que passou para outro mês: o mês original. Ao mover um lançamento, troque \"mes\" e preencha este campo.",
+      "tipo": "Obrigatório. Um destes textos: \"receita\", \"despesa\", \"fatura\". Em item novo, use \"receita\" ou \"despesa\".",
+      "origem": "Opcional. Um destes textos: \"itemFixo\", \"itemAnual\", \"cartao\", \"avulso\", \"ajuste\". De onde veio. Em item novo, use \"avulso\".",
+      "origemId": "Opcional. Número inteiro. Id do item fixo, item anual ou cartão. null em avulso e ajuste.",
+      "nome": "Obrigatório. Texto. Descrição do lançamento.",
+      "valorBaseCentavos": "Opcional. Centavos, inteiro, zero ou mais (R$ 1.500,00 = 150000). Valor no mês base. Só altere junto com o item fixo ou cartão; em item novo, omita.",
+      "valorPrevistoCentavos": "Obrigatório. Centavos, inteiro, zero ou mais (R$ 1.500,00 = 150000). Valor esperado neste mês.",
+      "valorRealCentavos": "Opcional. Centavos, inteiro, zero ou mais (R$ 1.500,00 = 150000). Valor que aconteceu. null enquanto não se sabe.",
+      "metaCentavos": "Opcional. Centavos, inteiro, zero ou mais (R$ 1.500,00 = 150000). Só em fatura: a meta do cartão neste mês.",
+      "pagoNoCartaoId": "Opcional. Id de um cartão da seção \"cartoes\" ou null. Despesa paga no cartão é só detalhe da fatura e não soma de novo.",
+      "movimentoInvestimento": "Opcional. true ou false. Depósito (despesa) ou saque (receita) do investimento.",
+      "situacao": "Opcional. Um destes textos: \"previsto\", \"confirmado\", \"naoOcorreu\". \"confirmado\" = recebido ou pago. \"naoOcorreu\" fica fora da soma.",
+      "dia": "Opcional. Inteiro de 1 a 31. Dia no mês.",
+      "observacao": "Opcional. Texto. Anotação livre."
+    },
+    "exemploDeItemNovo": {
+      "id": null,
+      "mes": "2026-12",
+      "tipo": "despesa",
+      "nome": "Presente de Natal",
+      "valorPrevistoCentavos": 20000,
+      "dia": 20
+    },
+    "itens": [
+      {"id":1,"mes":"2026-12","mesOrigem":null,"tipo":"receita","origem":"itemFixo","origemId":1,"nome":"Salário","valorBaseCentavos":500000,"valorPrevistoCentavos":500000,"valorRealCentavos":null,"metaCentavos":null,"pagoNoCartaoId":null,"movimentoInvestimento":false,"situacao":"previsto","dia":5,"observacao":null},
+      {"id":2,"mes":"2027-01","mesOrigem":"2026-12","tipo":"despesa","origem":"itemFixo","origemId":2,"nome":"Aluguel","valorBaseCentavos":200000,"valorPrevistoCentavos":200000,"valorRealCentavos":null,"metaCentavos":null,"pagoNoCartaoId":null,"movimentoInvestimento":false,"situacao":"previsto","dia":20,"observacao":null},
+      {"id":3,"mes":"2026-12","mesOrigem":null,"tipo":"despesa","origem":"itemFixo","origemId":3,"nome":"Streaming","valorBaseCentavos":5000,"valorPrevistoCentavos":5000,"valorRealCentavos":null,"metaCentavos":null,"pagoNoCartaoId":1,"movimentoInvestimento":false,"situacao":"previsto","dia":8,"observacao":null},
+      {"id":4,"mes":"2026-12","mesOrigem":null,"tipo":"despesa","origem":"itemFixo","origemId":4,"nome":"Aporte","valorBaseCentavos":30000,"valorPrevistoCentavos":30000,"valorRealCentavos":null,"metaCentavos":null,"pagoNoCartaoId":null,"movimentoInvestimento":true,"situacao":"previsto","dia":6,"observacao":null},
+      {"id":5,"mes":"2026-12","mesOrigem":null,"tipo":"fatura","origem":"cartao","origemId":1,"nome":"Roxinho •1234","valorBaseCentavos":100000,"valorPrevistoCentavos":100000,"valorRealCentavos":35000,"metaCentavos":100000,"pagoNoCartaoId":null,"movimentoInvestimento":false,"situacao":"previsto","dia":18,"observacao":null},
+      {"id":6,"mes":"2026-11","mesOrigem":null,"tipo":"receita","origem":"itemFixo","origemId":1,"nome":"Salário","valorBaseCentavos":500000,"valorPrevistoCentavos":500000,"valorRealCentavos":510000,"metaCentavos":null,"pagoNoCartaoId":null,"movimentoInvestimento":false,"situacao":"confirmado","dia":5,"observacao":null},
+      {"id":7,"mes":"2026-11","mesOrigem":null,"tipo":"despesa","origem":"itemFixo","origemId":2,"nome":"Aluguel","valorBaseCentavos":200000,"valorPrevistoCentavos":200000,"valorRealCentavos":null,"metaCentavos":null,"pagoNoCartaoId":null,"movimentoInvestimento":false,"situacao":"previsto","dia":20,"observacao":null},
+      {"id":8,"mes":"2026-11","mesOrigem":null,"tipo":"despesa","origem":"itemFixo","origemId":3,"nome":"Streaming","valorBaseCentavos":5000,"valorPrevistoCentavos":5000,"valorRealCentavos":null,"metaCentavos":null,"pagoNoCartaoId":1,"movimentoInvestimento":false,"situacao":"previsto","dia":8,"observacao":null},
+      {"id":9,"mes":"2026-11","mesOrigem":null,"tipo":"despesa","origem":"itemFixo","origemId":4,"nome":"Aporte","valorBaseCentavos":30000,"valorPrevistoCentavos":30000,"valorRealCentavos":null,"metaCentavos":null,"pagoNoCartaoId":null,"movimentoInvestimento":true,"situacao":"previsto","dia":6,"observacao":null},
+      {"id":10,"mes":"2026-11","mesOrigem":null,"tipo":"fatura","origem":"cartao","origemId":1,"nome":"Roxinho •1234","valorBaseCentavos":100000,"valorPrevistoCentavos":100000,"valorRealCentavos":null,"metaCentavos":100000,"pagoNoCartaoId":null,"movimentoInvestimento":false,"situacao":"previsto","dia":18,"observacao":null},
+      {"id":11,"mes":"2026-11","mesOrigem":null,"tipo":"despesa","origem":"avulso","origemId":null,"nome":"Multa","valorBaseCentavos":7000,"valorPrevistoCentavos":7000,"valorRealCentavos":null,"metaCentavos":null,"pagoNoCartaoId":null,"movimentoInvestimento":false,"situacao":"naoOcorreu","dia":3,"observacao":null},
+      {"id":12,"mes":"2027-01","mesOrigem":null,"tipo":"receita","origem":"itemFixo","origemId":1,"nome":"Salário","valorBaseCentavos":500000,"valorPrevistoCentavos":500000,"valorRealCentavos":null,"metaCentavos":null,"pagoNoCartaoId":null,"movimentoInvestimento":false,"situacao":"previsto","dia":5,"observacao":null},
+      {"id":13,"mes":"2027-01","mesOrigem":null,"tipo":"despesa","origem":"itemFixo","origemId":2,"nome":"Aluguel","valorBaseCentavos":200000,"valorPrevistoCentavos":200000,"valorRealCentavos":null,"metaCentavos":null,"pagoNoCartaoId":null,"movimentoInvestimento":false,"situacao":"previsto","dia":20,"observacao":null},
+      {"id":14,"mes":"2027-01","mesOrigem":null,"tipo":"despesa","origem":"itemFixo","origemId":3,"nome":"Streaming","valorBaseCentavos":5000,"valorPrevistoCentavos":5000,"valorRealCentavos":null,"metaCentavos":null,"pagoNoCartaoId":1,"movimentoInvestimento":false,"situacao":"previsto","dia":8,"observacao":null},
+      {"id":15,"mes":"2027-01","mesOrigem":null,"tipo":"despesa","origem":"itemFixo","origemId":4,"nome":"Aporte","valorBaseCentavos":30000,"valorPrevistoCentavos":30000,"valorRealCentavos":null,"metaCentavos":null,"pagoNoCartaoId":null,"movimentoInvestimento":true,"situacao":"previsto","dia":6,"observacao":null},
+      {"id":16,"mes":"2027-01","mesOrigem":null,"tipo":"despesa","origem":"itemAnual","origemId":1,"nome":"IPVA","valorBaseCentavos":180000,"valorPrevistoCentavos":180000,"valorRealCentavos":null,"metaCentavos":null,"pagoNoCartaoId":null,"movimentoInvestimento":false,"situacao":"previsto","dia":20,"observacao":null},
+      {"id":17,"mes":"2027-01","mesOrigem":null,"tipo":"fatura","origem":"cartao","origemId":1,"nome":"Roxinho •1234","valorBaseCentavos":100000,"valorPrevistoCentavos":100000,"valorRealCentavos":null,"metaCentavos":100000,"pagoNoCartaoId":null,"movimentoInvestimento":false,"situacao":"previsto","dia":18,"observacao":null}
+    ]
+  },
+  "rendimentos": {
+    "descricao": "Rendimentos do investimento. Perda não entra aqui: é uma despesa avulsa no mês.",
+    "comoCadastrar": "Para cadastrar, pergunte o valor, o mês e o dia.",
+    "campos": {
+      "id": "Opcional. Número inteiro. Identifica o item no arquivo. Mantenha o id dos itens que já existem; em item novo, use null.",
+      "mes": "Obrigatório. Mês no formato \"AAAA-MM\". Mês em que conta.",
+      "dia": "Obrigatório. Inteiro de 1 a 31. Dia em que rendeu.",
+      "valorCentavos": "Obrigatório. Centavos, inteiro, zero ou mais (R$ 1.500,00 = 150000). Quanto rendeu.",
+      "observacao": "Opcional. Texto. Anotação livre."
+    },
+    "exemploDeItemNovo": {
+      "id": null,
+      "mes": "2026-12",
+      "dia": 20,
+      "valorCentavos": 7500,
+      "observacao": "CDB"
+    },
+    "itens": [
+      {"id":1,"mes":"2026-11","dia":30,"valorCentavos":7500,"observacao":"CDB"}
+    ]
+  }
+}

@@ -4,23 +4,24 @@ import '../../../core/money/money.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/rules/entry_state.dart';
 
-/// Linha de um lançamento com estado, dia, valor e deslize para confirmar.
+/// Linha de um lançamento com estado, dia e valor. Sem `onTap` e `onToggle`, é
+/// só leitura.
 class EntryTile extends StatelessWidget {
   const EntryTile({
     super.key,
     required this.entry,
-    required this.onTap,
-    this.onConfirm,
+    this.onTap,
+    this.onToggle,
     this.subtitle,
     this.overdue = false,
   });
 
   final MonthEntry entry;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
-  /// Quando informado e o item está pendente (e não é detalhe de cartão),
-  /// permite deslizar da esquerda para a direita para confirmar direto.
-  final Future<void> Function()? onConfirm;
+  /// Marca ou desmarca como executado, pelo ícone. Num item previsto, deslizar
+  /// para a direita faz o mesmo.
+  final Future<void> Function()? onToggle;
   final String? subtitle;
   final bool overdue;
 
@@ -42,22 +43,30 @@ class EntryTile extends StatelessWidget {
       if (entry.isMoved) 'de ${entry.referenceMonthKey!.label}',
       ?subtitle,
     ];
+    final canToggle = onToggle != null && !skipped && !entry.isCardDetail;
+    final icon = Icon(
+      skipped
+          ? Icons.block
+          : done
+          ? Icons.check_circle
+          : overdue
+          ? Icons.schedule
+          : Icons.radio_button_unchecked,
+      color: done
+          ? Colors.green.shade700
+          : overdue
+          ? cs.error
+          : cs.outline,
+    );
     final tile = ListTile(
       onTap: onTap,
-      leading: Icon(
-        skipped
-            ? Icons.block
-            : done
-            ? Icons.check_circle
-            : overdue
-            ? Icons.schedule
-            : Icons.radio_button_unchecked,
-        color: done
-            ? Colors.green.shade700
-            : overdue
-            ? cs.error
-            : cs.outline,
-      ),
+      leading: canToggle
+          ? IconButton(
+              tooltip: done ? 'Desfazer execução' : 'Marcar como executado',
+              icon: icon,
+              onPressed: onToggle,
+            )
+          : SizedBox(width: 48, child: icon),
       title: Text(
         entry.name,
         style: skipped
@@ -73,7 +82,7 @@ class EntryTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Text(
-            formatCents(entry.valueCents),
+            formatCents(entry.forecastCents),
             style: TextStyle(
               fontWeight: FontWeight.w600,
               color: skipped ? cs.outline : null,
@@ -93,11 +102,7 @@ class EntryTile extends StatelessWidget {
       ),
     );
 
-    final canSwipe =
-        onConfirm != null &&
-        entry.status == EntryStatus.pending &&
-        !entry.isCardDetail;
-    if (!canSwipe) return tile;
+    if (!canToggle || done) return tile;
 
     return Dismissible(
       key: ValueKey(
@@ -114,7 +119,7 @@ class EntryTile extends StatelessWidget {
             Icon(Icons.check, color: Colors.white),
             SizedBox(width: 8),
             Text(
-              'Confirmar',
+              'Executado',
               style: TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w600,
@@ -124,12 +129,27 @@ class EntryTile extends StatelessWidget {
         ),
       ),
       confirmDismiss: (_) async {
-        await onConfirm!();
+        await onToggle!();
         return false;
       },
       child: tile,
     );
   }
+}
+
+/// "+ Adicionar..." no fim de uma seção.
+class AddTile extends StatelessWidget {
+  const AddTile({super.key, required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: const Icon(Icons.add),
+    title: Text(label),
+    onTap: onTap,
+  );
 }
 
 /// Título de seção de lista com total opcional.

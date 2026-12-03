@@ -36,15 +36,12 @@ class ImportPreviewScreen extends StatelessWidget {
           const Text(
             'O arquivo vira um relatório novo. Os outros relatórios não mudam.',
           ),
-          if (plan.reopened.isNotEmpty)
-            _Notice(
-              'Voltam a ficar abertos, para conferir de novo: '
-              '${plan.reopened.map((m) => m.label).join(', ')}.',
-            ),
           for (final w in plan.warnings) _Notice(w),
           const SizedBox(height: 8),
-          _Line('Primeiro mês', firstMonth.label),
-          _Line('Valor investido inicial', formatCents(initialCents)),
+          _Line(
+            'Valor investido no começo de ${firstMonth.label}',
+            formatCents(initialCents),
+          ),
           for (final s in backupSections)
             if (!s.single) _Line(s.title, '${rows[s.key]!.length}'),
         ],

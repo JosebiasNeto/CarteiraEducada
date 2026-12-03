@@ -1,201 +1,166 @@
 import 'package:carteira_educada/core/month/month_key.dart';
 import 'package:carteira_educada/domain/models/models.dart';
 import 'package:carteira_educada/domain/rules/investment_balance.dart';
-import 'package:carteira_educada/domain/rules/month_closing.dart';
+import 'package:carteira_educada/domain/rules/investment_projection.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const nov = MonthKey(2026, 11);
 const dec = MonthKey(2026, 12);
 const jan = MonthKey(2027, 1);
 
-MonthEntry income(int cents, {MonthKey month = dec}) => MonthEntry(
+MonthEntry entry(
+  int cents, {
+  MonthKey month = dec,
+  EntryKind kind = EntryKind.expense,
+  EntryStatus status = EntryStatus.done,
+  int? paidWithCardId,
+  bool isInvestmentMove = false,
+}) => MonthEntry(
   monthKey: month,
-  kind: EntryKind.income,
+  kind: kind,
   source: EntrySource.oneOff,
-  name: 'Receita',
+  name: 'Item',
   baseCents: cents,
   plannedCents: cents,
-  status: EntryStatus.done,
+  status: status,
+  paidWithCardId: paidWithCardId,
+  isInvestmentMove: isInvestmentMove,
 );
 
-MonthEntry expense(int cents, {MonthKey month = dec}) => MonthEntry(
-  monthKey: month,
-  kind: EntryKind.expense,
-  source: EntrySource.oneOff,
-  name: 'Despesa',
-  baseCents: cents,
-  plannedCents: cents,
-  status: EntryStatus.done,
-);
-
-InvestmentLedger ledger({
+InvestmentLedger ledger(
+  List<MonthEntry> entries, {
   MonthKey first = nov,
-  int initial = 1000000,
-  List<MonthRecord> months = const [],
   List<InvestmentMove> moves = const [],
 }) => InvestmentLedger(
-  settings: AppSettings(firstMonth: first, initialInvestmentCents: initial),
-  months: months,
+  settings: AppSettings(firstMonth: first, initialInvestmentCents: 1000000),
+  entries: entries,
   moves: moves,
 );
 
-final closedNov = MonthRecord(
-  monthKey: nov,
-  closedAt: DateTime(2026, 12, 1),
-  investmentDeltaCents: 200000,
-  closingBalanceCents: 1200000,
-);
-
 void main() {
-  group('InvestmentLedger', () {
-    test('saldo = inicial + meses fechados + rendimentos', () {
-      final l = ledger(
-        months: [
-          closedNov,
-          const MonthRecord(monthKey: dec),
-        ],
-        moves: const [
-          InvestmentMove(id: 1, monthKey: dec, day: 10, amountCents: 5000),
-        ],
-      );
-      expect(l.currentBalanceCents, 1205000);
-      expect(l.balanceAtStartOf(dec), 1200000);
-      expect(l.expectedEndOf(dec, 100000), 1305000);
-      expect(l.statement.map((s) => s.type), [
-        StatementLineType.initial,
-        StatementLineType.monthResult,
-        StatementLineType.yield,
+  group('valor investido', () {
+    test('sobra entra, falta sai, mês a mês', () {
+      final l = ledger([
+        entry(500000, month: nov, kind: EntryKind.income),
+        entry(200000, month: nov),
+        entry(100000, month: nov, kind: EntryKind.card),
+        entry(50000),
       ]);
+      expect(l.balanceAtStartOf(nov), 1000000);
+      expect(l.balanceAtEndOf(nov), 1200000);
+      expect(l.balanceAtEndOf(dec), 1150000);
+      expect(l.balanceAtEndOf(jan), 1150000);
+      expect((l.incomesIn(nov), l.expensesIn(nov)), (500000, 300000));
     });
 
-    test('meses antes do primeiro mês não contam', () {
+    test('só o executado conta', () {
+      final l = ledger([
+        entry(1, status: EntryStatus.pending),
+        entry(1, status: EntryStatus.skipped),
+      ]);
+      expect(l.balanceAtEndOf(dec), 1000000);
+    });
+
+    test('despesa no cartão, depósito e saque não mudam o valor', () {
+      final l = ledger([
+        entry(100, paidWithCardId: 1),
+        entry(200, isInvestmentMove: true),
+        entry(300, kind: EntryKind.income, isInvestmentMove: true),
+      ]);
+      expect(l.balanceAtEndOf(dec), 1000000);
+    });
+
+    test('rendimento soma e prejuízo diminui', () {
       final l = ledger(
+        const [],
+        moves: const [
+          InvestmentMove(id: 1, monthKey: nov, day: 1, amountCents: 5000),
+          InvestmentMove(id: 2, monthKey: dec, day: 1, amountCents: -20000),
+        ],
+      );
+      expect(l.balanceAtEndOf(nov), 1005000);
+      expect(l.balanceAtEndOf(dec), 985000);
+      expect(l.movesIn(dec), -20000);
+    });
+
+    test('meses antes do valor inicial não contam', () {
+      final l = ledger(
+        [entry(100, month: nov)],
         first: dec,
-        months: [closedNov],
         moves: const [
           InvestmentMove(id: 1, monthKey: nov, day: 1, amountCents: 999),
         ],
       );
-      expect(l.currentBalanceCents, 1000000);
+      expect(l.counts(nov), isFalse);
+      expect(l.balanceAtEndOf(dec), 1000000);
     });
   });
 
-  group('checkClosing', () {
-    test('fecha quando tudo bate', () {
-      final c = checkClosing(
-        month: dec,
-        today: dec,
-        entries: [income(500000), expense(300000)],
-        ledger: ledger(months: [closedNov]),
-        informedBalanceCents: 1400000,
-      );
-      expect(c.blockers, isEmpty);
-      expect(c.deltaCents, 200000);
-      expect(c.expectedBalanceCents, 1400000);
-      expect(c.canClose, isTrue);
-    });
-
-    test('mês anterior aberto trava o fechamento', () {
-      final c = checkClosing(
-        month: dec,
-        today: dec,
-        entries: const [],
-        ledger: ledger(months: const [MonthRecord(monthKey: nov)]),
-      );
-      expect(c.canClose, isFalse);
-      expect(c.blockers.single, contains('novembro de 2026'));
-    });
-
-    test('mês futuro e mês antes do primeiro não fecham', () {
-      final future = checkClosing(
-        month: jan,
-        today: dec,
-        entries: const [],
-        ledger: ledger(first: jan),
-      );
-      expect(future.blockers.single, contains('futuro'));
-      final before = checkClosing(
-        month: nov,
-        today: dec,
-        entries: const [],
-        ledger: ledger(first: dec),
-      );
-      expect(before.blockers.single, contains('primeiro mês'));
-    });
-
-    test('primeiro mês fecha sem mês anterior', () {
-      final c = checkClosing(
-        month: nov,
-        today: dec,
-        entries: const [],
-        ledger: ledger(),
-      );
-      expect(c.canClose, isTrue);
-    });
-
-    test('saldo real maior sugere receita extra', () {
-      final c = checkClosing(
-        month: dec,
-        today: dec,
-        entries: [income(500000)],
-        ledger: ledger(months: [closedNov]),
-        informedBalanceCents: 1710000,
-      );
-      expect(c.canClose, isFalse);
-      expect(c.adjustment!.kind, FlowKind.income);
-      expect(c.adjustment!.amountCents, 10000);
-    });
-
-    test('perda no investimento: saldo real menor sugere despesa extra', () {
-      final c = checkClosing(
-        month: dec,
-        today: dec,
-        entries: [income(500000)],
-        ledger: ledger(months: [closedNov]),
-        informedBalanceCents: 1650000,
-      );
-      expect(c.adjustment!.kind, FlowKind.expense);
-      expect(c.adjustment!.amountCents, 50000);
-    });
-
-    test('déficit maior que o saldo sugere receita extra', () {
-      final c = checkClosing(
-        month: nov,
-        today: dec,
-        entries: [expense(1300000, month: nov)],
-        ledger: ledger(),
-      );
-      expect(c.expectedBalanceCents, -300000);
-      expect(c.adjustment!.kind, FlowKind.income);
-      expect(c.adjustment!.amountCents, 300000);
-    });
-
-    test('pendências são só aviso', () {
-      final pending = income(100).copyWith(status: EntryStatus.pending);
-      final c = checkClosing(
-        month: nov,
-        today: dec,
-        entries: [pending.copyWith(monthKey: nov)],
-        ledger: ledger(),
-      );
-      expect(c.warnings, isNotEmpty);
-      expect(c.canClose, isTrue);
-    });
-  });
-
-  group('monthsToReopen', () {
-    final closedDec = MonthRecord(monthKey: dec, closedAt: DateTime(2027));
-    test('editar mês fechado reabre ele e os fechados depois', () {
-      expect(monthsToReopen(nov, [closedNov, closedDec]), [nov, dec]);
-      expect(monthsToReopen(dec, [closedNov, closedDec]), [dec]);
-    });
-
-    test('editar mês aberto ou não gravado não reabre nada', () {
-      expect(monthsToReopen(jan, [closedNov, closedDec]), isEmpty);
+  group('projeção', () {
+    test('a taxa mensal composta dá a taxa anual em 12 meses', () {
+      final year = projectInvestment(
+        balanceCents: 100000000,
+        monthlyCents: 0,
+        annualRateBps: 1375,
+        years: [1],
+      ).single;
+      expect(year.balanceCents, closeTo(113750000, 10));
       expect(
-        monthsToReopen(jan, [closedNov, const MonthRecord(monthKey: jan)]),
-        isEmpty,
+        year.monthlyIncomeCents,
+        (year.balanceCents * monthlyRate(1375)).round(),
       );
+    });
+
+    test('sem taxa, soma só os aportes, em todos os horizontes', () {
+      final points = projectInvestment(
+        balanceCents: 1000,
+        monthlyCents: 100,
+        annualRateBps: 0,
+      );
+      expect(points.map((p) => p.years), [1, 5, 10, 20, 30]);
+      expect(points.map((p) => p.balanceCents), [2200, 7000, 13000, 25000, 37000]);
+      expect(points.last.monthlyIncomeCents, 0);
+    });
+
+    test('o aporte entra no fim do mês', () {
+      // 12 aportes rendendo 11, 10, ..., 0 meses a 1% ao mês.
+      final point = projectInvestment(
+        balanceCents: 0,
+        monthlyCents: 100000,
+        annualRateBps: 1268,
+        years: [1],
+      ).single;
+      expect(point.balanceCents, closeTo(1268250, 50));
+    });
+
+    test('saldo negativo não rende', () {
+      final point = projectInvestment(
+        balanceCents: -5000,
+        monthlyCents: 0,
+        annualRateBps: 1375,
+        years: [1],
+      ).single;
+      expect((point.balanceCents, point.monthlyIncomeCents), (-5000, 0));
+    });
+
+    test('lê e mostra a taxa', () {
+      expect(formatRate(1375), '13,75%');
+      expect(formatRate(5), '0,05%');
+      expect(parseRate('13,75'), 1375);
+      expect(parseRate('13.7'), 1370);
+      expect(parseRate('100%'), 10000);
+      expect(parseRate('100,01'), isNull);
+      expect(parseRate(''), isNull);
+    });
+
+    test('lê a resposta do Banco Central', () {
+      expect(
+        parseSelicResponse('[{"data":"03/12/2026","valor":"13.75"}]'),
+        1375,
+      );
+      for (final body in ['', '[]', '{}', '<html>', '[{"valor":null}]']) {
+        expect(parseSelicResponse(body), isNull, reason: body);
+      }
     });
   });
 }

@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:carteira_educada/core/month/month_key.dart';
 import 'package:carteira_educada/data/db/app_database.dart';
 import 'package:carteira_educada/data/repositories/finance_repository.dart';
 import 'package:carteira_educada/domain/models/models.dart';
 import 'package:carteira_educada/domain/rules/backup_codec.dart';
 import 'package:carteira_educada/domain/rules/backup_import.dart';
+import 'package:carteira_educada/domain/rules/investment_balance.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,7 +56,7 @@ void main() {
         amountCents: 180000,
       ),
     );
-    await repo.addYield(dec, 20, 7500);
+    await repo.addMove(dec, 20, 7500);
   });
 
   tearDown(() => db.close());
@@ -72,7 +75,7 @@ void main() {
   /// Conteúdo do relatório ativo sem os ids, que são próprios de cada um.
   Future<String> content() async =>
       encodeBackupJson(await repo.exportBackupData())
-          .replaceAll(RegExp(r'"(id|origemId|pagoNoCartaoId)":\d+'), '')
+          .replaceAll(RegExp(r'"(id|origemId|cartaoId|pagoNoCartaoId)":\d+'), '')
           .replaceAll(RegExp(r'"nomeRelatorio": .*'), '');
 
   Future<int> countAll() async {
@@ -142,20 +145,17 @@ void main() {
       const CreditCard(id: 0, nickname: 'X', goalCents: 1, paymentDay: 1),
     );
     await repo.archiveAnnual((await repo.readAnnual()).single);
-    await repo.setInitialInvestment(1);
-    await repo.setFirstMonth(nov);
-    await repo.addYield(dec, 1, 1);
+    await repo.setInitialInvestment(1, nov);
+    await repo.addMove(dec, 1, 1);
     final invoice = (await repo.readEntries(
       dec,
     )).firstWhere((e) => e.kind == EntryKind.card);
     await repo.moveEntry(invoice, jan);
-    await repo.closeMonth(dec, deltaCents: 1, closingBalanceCents: 1);
     expect(await content(), isNot(before));
 
     await repo.selectReport(defaultReportId);
     expect(await content(), before);
-    expect((await repo.readMonths()).map((m) => m.monthKey), [dec]);
-    expect((await repo.readMonths()).single.isClosed, isFalse);
+    expect(await repo.readMonths(), [dec]);
   });
 
   test('trocar de relatório atualiza as leituras reativas', () async {
@@ -256,6 +256,54 @@ void main() {
     expect(invoice.sourceId, isNot(newCard));
   });
 
+  test('migração da 0.6.1 (v3 → v4): nada se perde e o investido não muda', () async {
+    final upgraded = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) => raw
+          ..execute(File('test/fixtures/banco_0_6_1.sql').readAsStringSync())
+          ..execute('PRAGMA user_version = 3'),
+      ),
+    );
+    addTearDown(upgraded.close);
+    final migrated = FinanceRepository(upgraded, today: () => dec);
+
+    expect(await migrated.readMonths(), [nov, dec, jan]);
+    expect(await migrated.readRecurring(), hasLength(4));
+    expect((await migrated.readCards()).single.goalCents, 100000);
+    expect((await migrated.readAnnual()).single.name, 'IPVA');
+
+    // Novembro estava fechado: o previsto vira executado; o removido, não.
+    final november = await migrated.readEntries(nov);
+    expect(november, hasLength(6));
+    for (final e in november) {
+      expect(e.isDone, e.name != 'Multa', reason: e.name);
+    }
+    // Dezembro e janeiro estavam abertos e continuam como estavam.
+    final open = [
+      ...await migrated.readEntries(dec),
+      ...await migrated.readEntries(jan),
+    ];
+    expect(open, hasLength(11));
+    expect(open.map((e) => e.status), everyElement(EntryStatus.pending));
+    expect(
+      open.firstWhere((e) => e.kind == EntryKind.card).actualCents,
+      35000,
+    );
+
+    final ledger = InvestmentLedger(
+      settings: await migrated.readSettings(),
+      entries: await migrated.watchDoneEntries().first,
+      moves: await migrated.watchMoves().first,
+    );
+    // Saldo que a 0.6.1 mostrava com os mesmos dados.
+    expect(ledger.balanceAtEndOf(nov), 1217500);
+    expect(ledger.balanceAtEndOf(dec), 1217500);
+    expect(
+      await upgraded.customSelect('PRAGMA foreign_key_check').get(),
+      isEmpty,
+    );
+  });
+
   test('migração v2 → v3: tudo vira o Relatório padrão, sem perder dados', () async {
     final upgraded = AppDatabase(
       NativeDatabase.memory(
@@ -281,9 +329,7 @@ void main() {
     final rent = (await migrated.readRecurring()).single;
     expect(rent.versions.map((v) => v.amountCents), [190000, 200000]);
     expect((await migrated.readAnnual()).single.versions, hasLength(1));
-    final months = await migrated.readMonths();
-    expect(months.map((m) => m.monthKey), [nov, dec]);
-    expect(months.first.closingBalanceCents, 90000);
+    expect(await migrated.readMonths(), [nov, dec]);
     final entry = (await migrated.readEntries(dec)).single;
     expect((entry.id, entry.actualCents, entry.note), (7, 195000, 'pix'));
     expect((await migrated.watchMoves().first).single.amountCents, 500);

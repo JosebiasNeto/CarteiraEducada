@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:signals/signals_flutter.dart';
 
-import '../features/expenses/screens/expenses_screen.dart';
+import '../features/base/screens/base_screen.dart';
 import '../features/home/screens/home_screen.dart';
-import '../features/incomes/screens/incomes_screen.dart';
 import '../features/investments/screens/investments_screen.dart';
+import '../features/month/screens/month_screen.dart';
 import '../features/settings/screens/settings_screen.dart';
 import '../features/settings/store/base_store.dart';
 import 'setup.dart';
@@ -25,7 +25,7 @@ class _AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     final base = getIt<BaseStore>();
-    // Avisos das stores (ex.: meses reabertos, item movido) viram SnackBar.
+    // Avisos das stores (ex.: item movido) viram SnackBar.
     _noticeCleanup = effect(() {
       final message = base.notice.value;
       if (message == null) return;
@@ -51,9 +51,12 @@ class _AppShellState extends State<AppShell> {
       body: IndexedStack(
         index: _index,
         children: [
-          HomeScreen(onOpenSettings: () => setState(() => _index = 4)),
-          const IncomesScreen(),
-          const ExpensesScreen(),
+          HomeScreen(
+            onOpenBase: () => setState(() => _index = 2),
+            onOpenSettings: () => setState(() => _index = 4),
+          ),
+          const MonthScreen(),
+          const BaseScreen(),
           const InvestmentsScreen(),
           const SettingsScreen(),
         ],
@@ -68,12 +71,14 @@ class _AppShellState extends State<AppShell> {
             label: 'Início',
           ),
           NavigationDestination(
-            icon: Icon(Icons.south_west),
-            label: 'Receitas',
+            icon: Icon(Icons.calendar_month_outlined),
+            selectedIcon: Icon(Icons.calendar_month),
+            label: 'Mês',
           ),
           NavigationDestination(
-            icon: Icon(Icons.north_east),
-            label: 'Despesas',
+            icon: Icon(Icons.event_repeat_outlined),
+            selectedIcon: Icon(Icons.event_repeat),
+            label: 'Mês base',
           ),
           NavigationDestination(
             icon: Icon(Icons.savings_outlined),

@@ -1,43 +1,12 @@
 import '../../core/month/month_key.dart';
 import '../models/models.dart';
 
-/// Mês padrão para "Aplicar a partir de" ao editar o mês base (D6).
-///
-/// Meses fechados nunca mudam: se o mês atual já foi fechado, avança para o
-/// primeiro mês aberto.
-MonthKey defaultApplyFromMonth({
-  required MonthKey today,
-  required List<MonthRecord> months,
-}) {
-  final closed = {
-    for (final m in months)
-      if (m.isClosed) m.monthKey,
-  };
-  var cursor = today;
-  while (closed.contains(cursor)) {
-    cursor = cursor.next;
-  }
-  return cursor;
-}
-
-/// Opções de meses abertos para o seletor "Aplicar a partir de".
-List<MonthKey> applyFromOptions({
-  required MonthKey today,
-  required List<MonthRecord> months,
-  int count = 12,
-}) {
-  final start = defaultApplyFromMonth(today: today, months: months);
-  final closed = {
-    for (final m in months)
-      if (m.isClosed) m.monthKey,
-  };
-  final result = <MonthKey>[];
-  var cursor = start;
+/// Opções de "Aplicar a partir de" ao editar o mês base (D6): o mês atual (o
+/// padrão) e os seguintes.
+List<MonthKey> applyFromOptions(MonthKey today, {int count = 12}) {
+  final result = [today];
   while (result.length < count) {
-    if (!closed.contains(cursor)) {
-      result.add(cursor);
-    }
-    cursor = cursor.next;
+    result.add(result.last.next);
   }
   return result;
 }

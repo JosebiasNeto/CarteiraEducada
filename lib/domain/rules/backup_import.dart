@@ -1,9 +1,7 @@
 import '../../core/month/month_key.dart';
 import '../models/models.dart';
 import 'backup_codec.dart';
-import 'investment_balance.dart';
 import 'month_generator.dart';
-import 'month_summary.dart';
 
 /// Relatório pronto para criar: `data` é exatamente o que será gravado.
 class ReportImport {
@@ -11,25 +9,21 @@ class ReportImport {
     required this.name,
     required this.data,
     required this.warnings,
-    required this.reopened,
   });
 
   final String name;
   final BackupData data;
   final List<String> warnings;
-
-  /// Meses fechados no arquivo que não batem mais e voltam a ficar abertos.
-  final List<MonthKey> reopened;
 }
 
 /// Monta um relatório novo só com o conteúdo do arquivo, sem gravar nada.
 ///
 /// - Meses que faltam até hoje são gerados do mês base.
 /// - Itens do mês base sem lançamento do mês atual em diante ganham o deles.
-///   Os lançamentos que vieram no arquivo nunca são alterados pelo mês base.
+/// - No formato v3, do mês atual em diante, o que está previsto e sem alteração
+///   segue o mês base. Nos anteriores, o arquivo prevalece sempre.
 /// - Lançamento de um item fixo ou anual que não veio vira avulso.
 /// - Referência a cartão que não existe vira pagamento no caixa.
-/// - Mês fechado cujo retrato não bate com os lançamentos é reaberto.
 ReportImport planReport({
   required String name,
   required BackupData incoming,
@@ -55,14 +49,8 @@ ReportImport planReport({
 
   final firstMonth =
       _monthSetting(incoming.settings[settingFirstMonth]) ?? today;
-  final months = {for (final m in incoming.months) m.monthKey: m};
-  final missing = {
-    ...firstMonth.rangeTo(today),
-    ...incoming.entries.map((e) => e.monthKey),
-  }.difference(months.keys.toSet());
-  for (final m in missing) {
-    months[m] = MonthRecord(monthKey: m);
-  }
+  final known = incoming.months.toSet();
+  final months = {...known, ...firstMonth.rangeTo(today)}.toList()..sort();
 
   final recurringIds = {for (final r in recurring) r.id};
   final annualIds = {for (final a in annual) a.id};
@@ -71,7 +59,7 @@ ReportImport planReport({
       if (e.kind == EntryKind.card) e.sourceId,
   };
   final byMonth = <MonthKey, List<MonthEntry>>{
-    for (final m in months.keys) m: [],
+    for (final m in months) m: [],
   };
   final movedOut = <MonthKey, Set<String>>{};
   for (final e in incoming.entries) {
@@ -84,17 +72,24 @@ ReportImport planReport({
     final hasCard =
         cardIds.contains(e.paidWithCardId) ||
         invoiceIds.contains(e.paidWithCardId);
+    // O item saiu do mês base do arquivo, e o previsto dele sai junto.
+    final isGone =
+        incoming.entriesFollowBase &&
+        !hasSource &&
+        e.isUntouched &&
+        !e.monthKey.isBefore(today);
+    if (isGone) continue;
     byMonth[e.monthKey]!.add(_adapt(e, isLoose: !hasSource, keepCard: hasCard));
     if (e.isMoved && e.originKey != null) {
       (movedOut[e.effectiveReferenceMonth] ??= {}).add(e.originKey!);
     }
   }
 
-  for (final month in months.keys) {
-    final follows = missing.contains(month) || !month.isBefore(today);
-    if (months[month]!.isClosed || !follows) continue;
+  for (final month in months) {
+    if (known.contains(month) && month.isBefore(today)) continue;
+    final existing = byMonth[month]!;
     final plan = reconcileMonth(
-      existing: byMonth[month]!,
+      existing: existing,
       generated: generateMonth(
         month: month,
         recurring: recurring,
@@ -103,25 +98,25 @@ ReportImport planReport({
       ),
       movedOutOriginKeys: movedOut[month] ?? const {},
     );
+    if (incoming.entriesFollowBase) {
+      final updated = {for (final e in plan.toUpdate) e.originKey: e};
+      final deleted = {for (final e in plan.toDelete) e.originKey};
+      byMonth[month] = [
+        for (final e in existing)
+          if (e.isMoved || e.originKey == null)
+            e
+          else if (!deleted.contains(e.originKey))
+            updated[e.originKey] ?? e,
+      ];
+    }
     byMonth[month]!.addAll(plan.toInsert);
   }
 
-  final sortedMonths = months.values.toList()
-    ..sort((a, b) => a.monthKey.compareTo(b.monthKey));
   final initialCents =
       int.tryParse(incoming.settings[settingInitialInvestment] ?? '') ?? 0;
-  final reopened = _inconsistentClosings(
-    firstMonth: firstMonth,
-    initialCents: initialCents,
-    months: sortedMonths,
-    entries: byMonth,
-    moves: incoming.investmentMoves,
-  );
-
   return ReportImport(
     name: name,
     warnings: notes,
-    reopened: reopened,
     data: BackupData(
       reportName: name,
       appVersion: incoming.appVersion,
@@ -129,17 +124,18 @@ ReportImport planReport({
       settings: {
         settingFirstMonth: '${firstMonth.value}',
         settingInitialInvestment: '$initialCents',
+        for (final key in const [
+          settingMonthlyGoal,
+          settingAnnualRate,
+          settingSelicUpdatedAt,
+        ])
+          key: ?incoming.settings[key],
       },
       recurringItems: recurring,
       annualItems: annual,
       cards: incoming.cards,
-      months: [
-        for (final m in sortedMonths)
-          reopened.contains(m.monthKey)
-              ? MonthRecord(monthKey: m.monthKey, generatedAt: m.generatedAt)
-              : m,
-      ],
-      entries: [for (final m in sortedMonths) ...byMonth[m.monthKey]!],
+      months: months,
+      entries: [for (final m in months) ...byMonth[m]!],
       investmentMoves: incoming.investmentMoves,
     ),
   );
@@ -208,39 +204,6 @@ AnnualItem _fixAnnualCard(AnnualItem a, Set<int> cardIds) {
             : v.copyWith(paidWithCardId: () => null),
     ],
   );
-}
-
-/// Meses fechados que não batem com os dados, e os fechados depois deles.
-List<MonthKey> _inconsistentClosings({
-  required MonthKey firstMonth,
-  required int initialCents,
-  required List<MonthRecord> months,
-  required Map<MonthKey, List<MonthEntry>> entries,
-  required List<InvestmentMove> moves,
-}) {
-  final ledger = InvestmentLedger(
-    settings: AppSettings(
-      firstMonth: firstMonth,
-      initialInvestmentCents: initialCents,
-    ),
-    months: months,
-    moves: moves,
-  );
-  final reopened = <MonthKey>[];
-  var chainOk = true;
-  for (final m in months.where((m) => !m.monthKey.isBefore(firstMonth))) {
-    if (!m.isClosed) {
-      chainOk = false;
-      continue;
-    }
-    final delta = MonthSummary.of(entries[m.monthKey]!).investmentDeltaCents;
-    chainOk =
-        chainOk &&
-        m.investmentDeltaCents == delta &&
-        m.closingBalanceCents == ledger.expectedEndOf(m.monthKey, delta);
-    if (!chainOk) reopened.add(m.monthKey);
-  }
-  return reopened;
 }
 
 MonthKey? _monthSetting(String? text) {

@@ -1,0 +1,78 @@
+# Reorganização 0.7.0
+
+> Plano escrito em 2026-12-03 a partir do pedido do Neto. Onde este documento diverge de textos anteriores, vale este.
+
+## 1. Telas
+
+| Aba | Conteúdo | O que dá para editar |
+|---|---|---|
+| **Início** | Cards expansíveis: metas dos cartões, despesas gerais, receitas totais e resumo do mês | Só o valor atual da fatura de cada cartão |
+| **Mês** | Receitas previstas, receitas avulsas, despesas previstas (com as faturas) e despesas avulsas | Tudo do mês selecionado: ajustar, marcar como executada, remover só deste mês e lançar avulsas |
+| **Mês base** | Cartões com meta, despesas fixas, receitas fixas e meta de investimento mensal | O modelo que gera os meses, com "Aplicar a partir de" |
+| **Investimentos** | Valor no mês, rendimentos e prejuízos, e projeção | Rendimento, prejuízo e taxa da projeção. O valor investido nunca |
+| **Configurações** | Valor investido inicial (com mês e ano), despesas e receitas anuais, relatórios e arquivo | Tudo da seção |
+
+Início, Mês e Investimentos dividem o mesmo mês selecionado. A navegação não tem limite no passado nem no futuro.
+
+## 2. Regras de cálculo (Dart puro, com testes)
+
+**Valor de um lançamento:** o real, se informado; senão, o previsto. Removidos do mês ficam fora de tudo. Despesa paga no cartão é detalhe da fatura e não soma de novo.
+
+**Fatura em aberto:** o valor informado é parcial (o gasto até agora). Por isso, até ser paga, a fatura conta no gasto previsto pelo **maior** entre a meta e o valor atual. Depois de paga, vale o real, mesmo abaixo da meta.
+
+**Resumo do mês**
+
+- Receita prevista = todas as receitas do mês, inclusive avulsas, executadas ou não.
+- Gasto até agora = despesas executadas + valor atual das faturas.
+- Gasto previsto = todas as despesas + faturas.
+- O card mostra `receita prevista − gasto até agora` e `receita prevista − gasto previsto`.
+
+**Valor investido no fim do mês M**
+
+```
+valor inicial
++ receitas executadas − despesas executadas   (do mês inicial até M)
++ rendimentos − prejuízos                     (do mês inicial até M)
+```
+
+O valor inicial é o que existia no **começo** do mês informado. Meses antes dele não contam. Depósitos e saques antigos (`isInvestmentMove`) são neutros: o dinheiro só muda de lugar.
+
+**Não existe mais fechamento do mês.** O valor investido é sempre calculado, então não há o que fechar, conferir ou reabrir.
+
+**Projeção:** taxa mensal = `(1 + taxa anual)^(1/12) − 1`. A cada mês, o saldo rende, é arredondado para centavos e recebe a meta de investimento mensal. Renda passiva mensal = patrimônio × taxa mensal. Horizontes: 1, 5, 10, 20 e 30 anos, a partir do valor no mês selecionado.
+
+**Selic:** o botão "Atualizar Selic" lê a série 432 do SGS (Banco Central) só quando tocado. Sem internet, mostra um aviso e mantém a última taxa. O app vem com 13,75% (Selic de 2026-12-03).
+
+## 3. Modelo de dados e migração (Drift v3 → v4)
+
+As tabelas não mudam. Configurações novas, por relatório: `monthlyInvestmentGoalCents`, `annualRateBps` (13,75% = 1375) e `selicUpdatedAt`. `firstMonth` passa a ser o mês do valor inicial. `investment_moves.amountCents` aceita negativo (prejuízo).
+
+A migração marca como **executados** os lançamentos ainda previstos de meses fechados. Eles já tinham entrado no investimento pelo fechamento, então o resultado desses meses não muda. As colunas de fechamento da tabela `months` ficam no banco, sem uso, para não apagar nada.
+
+## 4. Arquivo v3
+
+Mantém a ideia do v2: um JSON com todas as seções, mesmo vazias, cada uma com descrição, como cadastrar e campos.
+
+| Seção | Conteúdo |
+|---|---|
+| `investimentoInicial` | valor e mês (AAAA-MM) |
+| `metaInvestimento` | meta de investimento mensal |
+| `projecao` | taxa anual e data da última Selic |
+| `cartoes`, `receitasFixas`, `despesasFixas` | mês base |
+| `itensAnuais` | receitas e despesas anuais |
+| `receitasDosMeses`, `despesasDosMeses` | por mês: previstas e avulsas, com situação `previsto`, `executado` ou `removido` |
+| `faturasDosMeses` | por mês e cartão: meta, valor atual e situação |
+| `rendimentosEPrejuizos` | por mês |
+
+- Vão todos os meses gravados e os **próximos 12**, mesmo que ainda sejam projeção.
+- Na importação, do mês atual em diante, lançamento previsto e sem alteração **segue o mês base do arquivo**. Assim, a IA muda um item fixo num lugar só.
+- v1 e v2 continuam aceitos: são convertidos para v3 na leitura, e o que estava previsto em mês fechado vira executado.
+- Importar continua criando um relatório novo, sem mesclar.
+
+## 5. Ordem de execução
+
+1. Regras de domínio e testes.
+2. Repositório, migração e stores.
+3. Arquivo v3 e conversão de v1 e v2.
+4. Telas.
+5. Documentação, versão 0.7.0, `flutter analyze` e `flutter test`.

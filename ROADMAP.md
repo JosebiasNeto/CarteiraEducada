@@ -1,6 +1,6 @@
 # Roadmap — Carteira Educada
 
-App Flutter 100% offline (iOS e Android), pago, por cerca de R$ 19,90. Pagamento direto, sem teste grátis e sem compras no app. Organização financeira mensal a partir de um **mês base**, em cinco abas: Início, Receitas, Despesas, Investimentos e Configurações.
+App Flutter offline (iOS e Android; a internet só é usada no botão "Atualizar Selic"), pago, por cerca de R$ 19,90. Pagamento direto, sem teste grátis e sem compras no app. Organização financeira mensal a partir de um **mês base**, em cinco abas: Início, Mês, Mês base, Investimentos e Configurações.
 
 Estratégia de produto e arquitetura: [`docs/ESTRATEGIA.md`](docs/ESTRATEGIA.md).
 
@@ -56,6 +56,17 @@ Pronto quando o usuário configura o mês base, confirma e fecha o mês, vê o i
 - [x] Lembrete de backup (mais de 30 dias) no Início
 - [x] Testar a migração de dados entre versões do esquema (v1 → v2 → v3; repetir a cada nova versão publicada)
 
+## Fase 4.5 — Reorganização · 0.7.0
+
+Plano: [`docs/REORGANIZACAO_0_7.md`](docs/REORGANIZACAO_0_7.md). Substitui as telas e o fechamento do mês descritos nas fases 2 e 3.
+
+- [x] Abas Início, Mês, Mês base, Investimentos e Configurações
+- [x] Valor investido calculado pelo que foi executado, sem fechamento do mês
+- [x] Rendimentos, prejuízos e projeção com a Selic
+- [x] Formato v3 do arquivo, com importação de v1 e v2
+- [x] Migração do banco (v3 → v4) testada com um banco da 0.6.1
+- [ ] Excluir os arquivos sem uso, com o OK do Neto: `lib/domain/rules/month_closing.dart` e `lib/features/home/widgets/close_month_sheet.dart`
+
 ## Fase 5 — Publicação nas lojas
 
 Todo envio depende de aprovação do Neto.
@@ -71,9 +82,9 @@ Todo envio depende de aprovação do Neto.
 ## Fase 6 — Pós-MVP
 
 - [ ] Compromissos parcelados por cartão (v1.1, D4)
-- [ ] Notificações locais (dias de pagamento, itens a confirmar, mês a fechar)
+- [ ] Notificações locais (dias de pagamento, itens a executar)
 - [ ] Exportação CSV e relatório anual
-- [ ] Projeções de patrimônio de 1 a 30 anos, com taxa anual
+- [x] Projeções de patrimônio de 1 a 30 anos, com taxa anual (0.7.0)
 - [ ] Bloqueio com biometria ou PIN
 - [ ] Categorias e compras detalhadas na fatura
 - [ ] Widget na tela inicial
@@ -110,6 +121,15 @@ Todo envio depende de aprovação do Neto.
 | D19 ✅ | **Onboarding só com o valor investido inicial.** O primeiro mês é o atual, editável em Configurações |
 | D20 ✅ | **Um arquivo só** para backup, restauração e conversa com a IA que a pessoa já tem. O app não acessa a internet: a pessoa compartilha o arquivo e importa o que a IA devolver, depois de conferir o resumo |
 | D21 ✅ | **Relatórios:** cada um é uma estrutura completa e isolada do app, e eles nunca se mesclam. Os dados existentes são o **Relatório padrão**. Qualquer relatório pode ser excluído; excluir o único apaga todos os dados do app e deixa um padrão novo e vazio (0.6.1). **Importar sempre cria um relatório novo**, com o nome do arquivo. Exportar leva o relatório ativo. Ações: escolher o ativo, renomear e excluir (sem duplicar) |
+
+### Definitivas (Neto, 2026-12-03, reorganização 0.7.0)
+
+| ID | Decisão |
+|----|---------|
+| D22 ✅ | **Abas:** Início (leitura, exceto o valor das faturas), Mês (edição), Mês base, Investimentos e Configurações |
+| D23 ✅ | **O valor investido nunca é editado direto.** Muda pelo valor inicial (com mês e ano), pelo resultado do que foi executado e por rendimentos ou prejuízos. Substitui o fechamento do mês (D5, D5a, D10 e D13) e a regra de perda como despesa |
+| D24 ✅ | **Projeção** com a meta de investimento mensal e taxa editável. A Selic é buscada na internet só quando a pessoa toca no botão; fora isso, o app é offline |
+| D25 ✅ | **Arquivo v3**, com meses anteriores e futuros. v1 e v2 continuam aceitos |
 
 ### Pendentes
 

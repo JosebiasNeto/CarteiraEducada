@@ -5,7 +5,6 @@ import '../../domain/models/models.dart';
 import '../../domain/rules/backup_codec.dart';
 import '../../domain/rules/base_versioning.dart';
 import '../../domain/rules/entry_move.dart';
-import '../../domain/rules/month_closing.dart';
 import '../../domain/rules/month_generator.dart';
 import '../../domain/rules/report_names.dart';
 import '../db/app_database.dart';
@@ -41,6 +40,9 @@ class FinanceRepository {
 
   static const _kFirstMonth = settingFirstMonth;
   static const _kInitialInvestment = settingInitialInvestment;
+  static const _kMonthlyGoal = settingMonthlyGoal;
+  static const _kAnnualRate = settingAnnualRate;
+  static const _kSelicUpdatedAt = settingSelicUpdatedAt;
   static const _kOnboardingCompleted = 'onboardingCompleted';
   static const _kLastBackupAt = 'lastBackupAt';
   static const _kInstalledAt = 'installedAt';
@@ -225,19 +227,37 @@ class FinanceRepository {
   Future<List<CreditCard>> readCards() async =>
       _mapCardsJoin(await _cardsQuery().get());
 
-  Stream<List<MonthRecord>> watchMonths() =>
-      (_db.select(_db.months)
-            ..where((t) => _inActive(t.reportId))
-            ..orderBy([(t) => OrderingTerm(expression: t.monthKey)]))
-          .watch()
-          .map((rows) => rows.map(monthFromRow).toList());
+  SimpleSelectStatement<$MonthsTable, MonthRow> _monthsQuery() =>
+      _db.select(_db.months)
+        ..where((t) => _inActive(t.reportId))
+        ..orderBy([(t) => OrderingTerm(expression: t.monthKey)]);
+
+  List<MonthKey> _mapMonths(List<MonthRow> rows) => [
+    for (final r in rows) MonthKey.fromInt(r.monthKey),
+  ];
+
+  /// Meses gravados. Os outros são projeção.
+  Stream<List<MonthKey>> watchMonths() =>
+      _monthsQuery().watch().map(_mapMonths);
+
+  Future<List<MonthKey>> readMonths() async =>
+      _mapMonths(await _monthsQuery().get());
+
+  SimpleSelectStatement<$MonthEntriesTable, MonthEntryRow> _entriesQuery(
+    MonthKey month,
+  ) => _db.select(_db.monthEntries)
+    ..where((t) => _inActive(t.reportId) & t.monthKey.equals(month.value))
+    ..orderBy([(t) => OrderingTerm(expression: t.id)]);
 
   Stream<List<MonthEntry>> watchEntries(MonthKey month) =>
-      (_db.select(_db.monthEntries)
-            ..where(
-              (t) => _inActive(t.reportId) & t.monthKey.equals(month.value),
-            )
-            ..orderBy([(t) => OrderingTerm(expression: t.id)]))
+      _entriesQuery(month).watch().map((r) => r.map(entryFromRow).toList());
+
+  /// O que foi executado em todos os meses, para o valor investido.
+  Stream<List<MonthEntry>> watchDoneEntries() =>
+      (_db.select(_db.monthEntries)..where(
+            (t) =>
+                _inActive(t.reportId) & t.status.equalsValue(EntryStatus.done),
+          ))
           .watch()
           .map((rows) => rows.map(entryFromRow).toList());
 
@@ -262,21 +282,7 @@ class FinanceRepository {
       _settingsFromRows(await _settingsQuery().get());
 
   Future<List<MonthEntry>> readEntries(MonthKey month) async =>
-      (await (_db.select(
-            _db.monthEntries,
-          )..where(
-            (t) => _inActive(t.reportId) & t.monthKey.equals(month.value),
-          )).get())
-          .map(entryFromRow)
-          .toList();
-
-  Future<List<MonthRecord>> readMonths() async =>
-      (await (_db.select(_db.months)
-                ..where((t) => _inActive(t.reportId))
-                ..orderBy([(t) => OrderingTerm(expression: t.monthKey)]))
-              .get())
-          .map(monthFromRow)
-          .toList();
+      (await _entriesQuery(month).get()).map(entryFromRow).toList();
 
   AppSettings _settingsFromRows(List<SettingsEntryRow> rows) {
     final map = {for (final r in rows) r.key: r.value};
@@ -284,6 +290,10 @@ class FinanceRepository {
     return AppSettings(
       firstMonth: first == null ? today : MonthKey.fromInt(first),
       initialInvestmentCents: int.tryParse(map[_kInitialInvestment] ?? '') ?? 0,
+      monthlyInvestmentGoalCents: int.tryParse(map[_kMonthlyGoal] ?? '') ?? 0,
+      annualRateBps:
+          int.tryParse(map[_kAnnualRate] ?? '') ?? defaultAnnualRateBps,
+      selicUpdatedAt: DateTime.tryParse(map[_kSelicUpdatedAt] ?? ''),
       onboardingCompleted: map[_kOnboardingCompleted] == 'true',
       lastBackupAt: DateTime.tryParse(map[_kLastBackupAt] ?? ''),
       installedAt: DateTime.tryParse(map[_kInstalledAt] ?? ''),
@@ -320,7 +330,7 @@ class FinanceRepository {
   }
 
   /// Conclui o onboarding salvando investimento inicial, cartões e itens do
-  /// mês base numa única transação e reconciliando os meses abertos.
+  /// mês base numa única transação e reconciliando os meses gravados.
   Future<void> completeOnboarding({
     int initialInvestmentCents = 0,
     List<CreditCard> cards = const [],
@@ -398,7 +408,7 @@ class FinanceRepository {
 
     await _putSetting(_kOnboardingCompleted, 'true');
     final settings = await readSettings();
-    await _reconcileOpenMonths(settings.firstMonth);
+    await _reconcileMonths(settings.firstMonth);
   });
 
   /// Grava o mês a partir do mês base, se ainda não estiver gravado.
@@ -435,87 +445,31 @@ class FinanceRepository {
         cards: await readCards(),
       );
 
-  /// Reabre o mês (se fechado) e os fechados depois dele.
-  Future<List<MonthKey>> _reopenFor(MonthKey month) async {
-    final toReopen = monthsToReopen(month, await readMonths());
-    await _reopenList(toReopen);
-    return toReopen;
-  }
-
-  Future<void> _reopenList(List<MonthKey> toReopen) async {
-    for (final m in toReopen) {
-      await (_db.update(
-        _db.months,
-      )..where(
-        (t) => _inActive(t.reportId) & t.monthKey.equals(m.value),
-      )).write(
-        const MonthsCompanion(
-          closedAt: Value(null),
-          investmentDeltaCents: Value(null),
-          closingBalanceCents: Value(null),
-        ),
-      );
-    }
-  }
-
-  Future<void> closeMonth(
-    MonthKey month, {
-    required int deltaCents,
-    required int closingBalanceCents,
-  }) => _db.transaction(() async {
-    await ensureMonth(month);
-    await (_db.update(
-      _db.months,
-    )..where(
-      (t) => _inActive(t.reportId) & t.monthKey.equals(month.value),
-    )).write(
-      MonthsCompanion(
-        closedAt: Value(now),
-        investmentDeltaCents: Value(deltaCents),
-        closingBalanceCents: Value(closingBalanceCents),
-      ),
-    );
-  });
-
-  /// Reabre o mês e os fechados depois dele. Devolve os meses reabertos.
-  Future<List<MonthKey>> reopenMonth(MonthKey month) =>
-      _db.transaction(() => _reopenFor(month));
-
   // ------------------------------------------------------------ lançamentos
 
   /// Salva um lançamento. Se o mês for projeção, grava o mês antes.
-  /// Devolve os meses reabertos pela edição.
-  Future<List<MonthKey>> saveEntry(MonthEntry entry) =>
-      _db.transaction(() async {
-        await ensureMonth(entry.monthKey);
-        var id = entry.id;
-        if (id == null) {
-          final row = await _findPersistedRow(entry);
-          if (row == null) {
-            await _insertEntry(entry, now);
-            return _reopenFor(entry.monthKey);
-          }
-          id = row.id;
-        }
-        await (_db.update(_db.monthEntries)..where((t) => t.id.equals(id!)))
-            .write(entryToCompanion(entry, now));
-        return _reopenFor(entry.monthKey);
-      });
+  Future<void> saveEntry(MonthEntry entry) => _db.transaction(() async {
+    await ensureMonth(entry.monthKey);
+    final id = entry.id ?? (await _findPersistedRow(entry))?.id;
+    if (id == null) return _insertEntry(entry, now);
+    await (_db.update(_db.monthEntries)..where((t) => t.id.equals(id))).write(
+      entryToCompanion(entry, now),
+    );
+  });
 
   /// Move um lançamento para `targetMonth` (ex.: mês seguinte), preservando
   /// o mês de origem (`referenceMonthKey`) para não ser gerado de novo.
-  /// Reabre origem e destino se estiverem fechados.
-  Future<List<MonthKey>> moveEntry(
+  Future<void> moveEntry(
     MonthEntry entry,
     MonthKey targetMonth, {
     int? day,
   }) => _db.transaction(() async {
-    if (entry.monthKey == targetMonth) return const <MonthKey>[];
+    if (entry.monthKey == targetMonth) return;
     await ensureMonth(entry.monthKey);
     var id = entry.id;
     if (id == null) {
       final row = await _findPersistedRow(entry);
-      if (row == null) return const <MonthKey>[];
+      if (row == null) return;
       id = row.id;
     }
     await ensureMonth(targetMonth);
@@ -527,13 +481,6 @@ class FinanceRepository {
     await (_db.update(
       _db.monthEntries,
     )..where((t) => t.id.equals(id!))).write(entryToCompanion(moved, now));
-    final toReopen = monthsToReopenForMove(
-      entry.monthKey,
-      targetMonth,
-      await readMonths(),
-    );
-    await _reopenList(toReopen);
-    return toReopen;
   });
 
   Future<void> _insertEntry(MonthEntry entry, DateTime stamp) async => _db
@@ -553,72 +500,66 @@ class FinanceRepository {
           ))
           .getSingleOrNull();
 
-  /// Avulso ou ajuste: só neste mês, sem alterar o mês base.
-  Future<List<MonthKey>> addEntry(MonthEntry entry) =>
-      _db.transaction(() async {
-        await ensureMonth(entry.monthKey);
-        await _insertEntry(entry, now);
-        return _reopenFor(entry.monthKey);
-      });
+  /// Avulso: só neste mês, sem alterar o mês base.
+  Future<void> addEntry(MonthEntry entry) => _db.transaction(() async {
+    await ensureMonth(entry.monthKey);
+    await _insertEntry(entry, now);
+  });
 
-  /// Remove um avulso ou ajuste. Itens do mês base usam "Não ocorreu".
-  Future<List<MonthKey>> deleteEntry(MonthEntry entry) =>
-      _db.transaction(() async {
-        if (entry.id == null || entry.isFromBase) return const <MonthKey>[];
-        await (_db.delete(
-          _db.monthEntries,
-        )..where((t) => t.id.equals(entry.id!))).go();
-        return _reopenFor(entry.monthKey);
-      });
+  /// Exclui um avulso. Itens do mês base são removidos só do mês
+  /// (`EntryStatus.skipped`).
+  Future<void> deleteEntry(MonthEntry entry) async {
+    if (entry.id == null || entry.isFromBase) return;
+    await (_db.delete(
+      _db.monthEntries,
+    )..where((t) => t.id.equals(entry.id!))).go();
+  }
 
   // ------------------------------------------------------------ investimento
 
-  Future<List<MonthKey>> addYield(
+  /// Rendimento (positivo) ou prejuízo (negativo).
+  Future<void> addMove(
     MonthKey month,
     int day,
     int amountCents, {
     String? note,
-  }) => _db.transaction(() async {
-    await _db
-        .into(_db.investmentMoves)
-        .insert(
-          InvestmentMovesCompanion.insert(
-            reportId: (await _activeId()).value,
-            monthKey: month.value,
-            day: month.clampDay(day),
-            amountCents: amountCents,
-            note: Value(note),
-          ),
-        );
-    return _reopenFor(month);
-  });
+  }) async => _db
+      .into(_db.investmentMoves)
+      .insert(
+        InvestmentMovesCompanion.insert(
+          reportId: (await _activeId()).value,
+          monthKey: month.value,
+          day: month.clampDay(day),
+          amountCents: amountCents,
+          note: Value(note),
+        ),
+      );
 
-  Future<List<MonthKey>> deleteYield(InvestmentMove move) =>
-      _db.transaction(() async {
-        await (_db.delete(
-          _db.investmentMoves,
-        )..where((t) => t.id.equals(move.id))).go();
-        return _reopenFor(move.monthKey);
-      });
+  Future<void> deleteMove(InvestmentMove move) => (_db.delete(
+    _db.investmentMoves,
+  )..where((t) => t.id.equals(move.id))).go();
 
-  /// Mudar o valor inicial muda o saldo esperado de todos os meses:
-  /// os fechados são reabertos para conferir de novo.
-  Future<List<MonthKey>> setInitialInvestment(int cents) =>
-      _db.transaction(() async {
-        await _putSetting(_kInitialInvestment, '$cents');
-        final settings = await readSettings();
-        return _reopenFor(settings.firstMonth);
-      });
-
-  Future<List<MonthKey>> setFirstMonth(MonthKey month) async {
-    final reopened = await _db.transaction(() async {
-      final old = (await readSettings()).firstMonth;
+  /// Valor investido no começo de `month`, o mês em que a conta começa.
+  Future<void> setInitialInvestment(int cents, MonthKey month) async {
+    await _db.transaction(() async {
+      await _putSetting(_kInitialInvestment, '$cents');
       await _putSetting(_kFirstMonth, '${month.value}');
-      return _reopenFor(month.isBefore(old) ? month : old);
     });
     await bootstrap();
-    return reopened;
   }
+
+  Future<void> setMonthlyInvestmentGoal(int cents) =>
+      _putSetting(_kMonthlyGoal, '$cents');
+
+  /// `selicUpdatedAt` só é informado quando a taxa veio da Selic.
+  Future<void> setAnnualRate(int bps, {DateTime? selicUpdatedAt}) =>
+      _db.transaction(() async {
+        await _putSetting(_kAnnualRate, '$bps');
+        await _putSetting(
+          _kSelicUpdatedAt,
+          selicUpdatedAt?.toIso8601String() ?? '',
+        );
+      });
 
   Future<void> recordLastBackupAt(DateTime at) =>
       _putSetting(_kLastBackupAt, at.toIso8601String());
@@ -636,7 +577,7 @@ class FinanceRepository {
   // ------------------------------------------------------------ mês base (D6)
 
   /// `id <= 0` cria; senão cria nova versão vigente a partir de `applyFrom`
-  /// (padrão: primeiro mês aberto >= hoje), sem alterar meses anteriores.
+  /// (padrão: mês atual), sem alterar meses anteriores.
   Future<int> saveRecurring(RecurringItem item, {MonthKey? applyFrom}) =>
       _db.transaction(() async {
         if (item.id <= 0) {
@@ -671,16 +612,14 @@ class FinanceRepository {
                   validTo: Value(item.validTo?.value),
                 ),
               );
-          await _reconcileOpenMonths(applyFrom ?? today);
+          await _reconcileMonths(applyFrom ?? today);
           return id;
         }
 
         final existing = (await readRecurring())
             .where((r) => r.id == item.id)
             .first;
-        final from =
-            applyFrom ??
-            defaultApplyFromMonth(today: today, months: await readMonths());
+        final from = applyFrom ?? today;
         final incoming = RecurringVersion(
           itemId: item.id,
           name: item.name,
@@ -695,7 +634,7 @@ class FinanceRepository {
           from,
         );
         await _writeRecurringVersions(item.id, existing.kind, item.sortOrder, updated);
-        await _reconcileOpenMonths(from);
+        await _reconcileMonths(from);
         return item.id;
       });
 
@@ -735,16 +674,14 @@ class FinanceRepository {
                   validTo: Value(item.validTo?.value),
                 ),
               );
-          await _reconcileOpenMonths(applyFrom ?? today);
+          await _reconcileMonths(applyFrom ?? today);
           return id;
         }
 
         final existing = (await readAnnual())
             .where((a) => a.id == item.id)
             .first;
-        final from =
-            applyFrom ??
-            defaultApplyFromMonth(today: today, months: await readMonths());
+        final from = applyFrom ?? today;
         final incoming = AnnualVersion(
           itemId: item.id,
           kind: item.kind,
@@ -761,7 +698,7 @@ class FinanceRepository {
           from,
         );
         await _writeAnnualVersions(item.id, updated);
-        await _reconcileOpenMonths(from);
+        await _reconcileMonths(from);
         return item.id;
       });
 
@@ -796,16 +733,14 @@ class FinanceRepository {
                   validTo: Value(card.validTo?.value),
                 ),
               );
-          await _reconcileOpenMonths(applyFrom ?? today);
+          await _reconcileMonths(applyFrom ?? today);
           return id;
         }
 
         final existing = (await readCards())
             .where((c) => c.id == card.id)
             .first;
-        final from =
-            applyFrom ??
-            defaultApplyFromMonth(today: today, months: await readMonths());
+        final from = applyFrom ?? today;
         final incoming = CardVersion(
           cardId: card.id,
           nickname: card.nickname,
@@ -819,19 +754,17 @@ class FinanceRepository {
           from,
         );
         await _writeCardVersions(card.id, card.sortOrder, updated);
-        await _reconcileOpenMonths(from);
+        await _reconcileMonths(from);
         return card.id;
       });
 
-  /// Encerra a partir de `endFrom` (padrão: primeiro mês aberto >= hoje).
+  /// Encerra a partir de `endFrom` (padrão: mês atual).
   Future<void> archiveRecurring(RecurringItem item, {MonthKey? endFrom}) =>
       _db.transaction(() async {
         final existing = (await readRecurring())
             .where((r) => r.id == item.id)
             .first;
-        final from =
-            endFrom ??
-            defaultApplyFromMonth(today: today, months: await readMonths());
+        final from = endFrom ?? today;
         final updated = endRecurringFrom(existing.effectiveVersions, from);
         if (updated.isEmpty) {
           await (_db.delete(
@@ -853,7 +786,7 @@ class FinanceRepository {
             updated,
           );
         }
-        await _reconcileOpenMonths(from);
+        await _reconcileMonths(from);
       });
 
   Future<void> archiveAnnual(AnnualItem item, {MonthKey? endFrom}) =>
@@ -861,9 +794,7 @@ class FinanceRepository {
         final existing = (await readAnnual())
             .where((a) => a.id == item.id)
             .first;
-        final from =
-            endFrom ??
-            defaultApplyFromMonth(today: today, months: await readMonths());
+        final from = endFrom ?? today;
         final updated = endAnnualFrom(existing.effectiveVersions, from);
         if (updated.isEmpty) {
           await (_db.delete(
@@ -880,7 +811,7 @@ class FinanceRepository {
         } else {
           await _writeAnnualVersions(item.id, updated);
         }
-        await _reconcileOpenMonths(from);
+        await _reconcileMonths(from);
       });
 
   Future<void> archiveCard(CreditCard card, {MonthKey? endFrom}) =>
@@ -888,9 +819,7 @@ class FinanceRepository {
         final existing = (await readCards())
             .where((c) => c.id == card.id)
             .first;
-        final from =
-            endFrom ??
-            defaultApplyFromMonth(today: today, months: await readMonths());
+        final from = endFrom ?? today;
         final updated = endCardFrom(existing.effectiveVersions, from);
         if (updated.isEmpty) {
           await (_db.delete(
@@ -907,7 +836,7 @@ class FinanceRepository {
         } else {
           await _writeCardVersions(card.id, existing.sortOrder, updated);
         }
-        await _reconcileOpenMonths(from);
+        await _reconcileMonths(from);
       });
 
   Future<void> _writeRecurringVersions(
@@ -1051,15 +980,14 @@ class FinanceRepository {
   }
 
   /// Mudanças no mês base valem a partir de `from`: atualizam os meses
-  /// gravados e abertos (`>= from`), só nos lançamentos intocados.
-  Future<void> _reconcileOpenMonths(MonthKey from) async {
-    final months = await readMonths();
-    for (final record in months) {
-      if (record.isClosed || record.monthKey.isBefore(from)) continue;
+  /// gravados (`>= from`), só nos lançamentos intocados.
+  Future<void> _reconcileMonths(MonthKey from) async {
+    for (final month in await readMonths()) {
+      if (month.isBefore(from)) continue;
       final plan = reconcileMonth(
-        existing: await readEntries(record.monthKey),
-        generated: await generateProjection(record.monthKey),
-        movedOutOriginKeys: await _movedOutOriginKeys(record.monthKey),
+        existing: await readEntries(month),
+        generated: await generateProjection(month),
+        movedOutOriginKeys: await _movedOutOriginKeys(month),
       );
       if (plan.isEmpty) continue;
       final stamp = now;
@@ -1081,19 +1009,20 @@ class FinanceRepository {
 
   // ------------------------------------------------------------ backup (D8)
 
-  /// Lê o relatório ativo inteiro numa transação para gerar o arquivo.
+  /// Lê o relatório ativo inteiro para gerar o arquivo: os meses gravados e os
+  /// próximos 12, mesmo que ainda sejam projeção.
   Future<BackupData> exportBackupData() => _db.transaction(() async {
     final settingsRows = await _settingsQuery().get();
-    final entries =
-        await (_db.select(_db.monthEntries)
-              ..where((t) => _inActive(t.reportId))
-              ..orderBy([(t) => OrderingTerm.asc(t.id)]))
-            .get();
     final moves =
         await (_db.select(_db.investmentMoves)
               ..where((t) => _inActive(t.reportId))
               ..orderBy([(t) => OrderingTerm.asc(t.id)]))
             .get();
+    final stored = (await readMonths()).toSet();
+    final months = {
+      ...stored,
+      ...today.next.rangeTo(MonthKey(today.year + 1, today.month)),
+    }.toList()..sort();
     return BackupData(
       reportName: (await readActiveReport()).name,
       appVersion: backupAppVersion,
@@ -1102,8 +1031,13 @@ class FinanceRepository {
       recurringItems: await readRecurring(),
       annualItems: await readAnnual(),
       cards: await readCards(),
-      months: await readMonths(),
-      entries: entries.map(entryFromRow).toList(),
+      months: months,
+      entries: [
+        for (final m in months)
+          ...stored.contains(m)
+              ? await readEntries(m)
+              : await generateProjection(m),
+      ],
       investmentMoves: moves.map(moveFromRow).toList(),
     );
   });
@@ -1148,11 +1082,8 @@ class FinanceRepository {
               .insert(
                 MonthsCompanion.insert(
                   reportId: reportId,
-                  monthKey: m.monthKey.value,
-                  generatedAt: m.generatedAt ?? stamp,
-                  closedAt: Value(m.closedAt),
-                  investmentDeltaCents: Value(m.investmentDeltaCents),
-                  closingBalanceCents: Value(m.closingBalanceCents),
+                  monthKey: m.value,
+                  generatedAt: stamp,
                 ),
               );
         }

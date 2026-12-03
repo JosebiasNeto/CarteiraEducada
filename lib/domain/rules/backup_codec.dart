@@ -5,6 +5,8 @@ import '../models/models.dart';
 import 'backup_data.dart';
 import 'backup_legacy.dart';
 import 'backup_schema.dart';
+import 'backup_v2.dart';
+import 'investment_projection.dart';
 
 export 'backup_data.dart';
 
@@ -13,7 +15,7 @@ typedef BackupRow = Map<String, Object?>;
 
 // ---------------------------------------------------------------- exportação
 
-/// Gera o arquivo único de backup e conversa com IA (formato v2).
+/// Gera o arquivo único de backup e conversa com IA (formato v3).
 ///
 /// Toda seção sai com a descrição dos campos, mesmo vazia. Cada registro
 /// ocupa uma linha, para o arquivo ficar curto e legível.
@@ -59,17 +61,21 @@ String _encodeSection(BackupSection section, List<BackupRow> rows) {
 /// Os dados no formato do arquivo, por seção. Também serve para contar os
 /// itens no resumo da importação.
 Map<String, List<BackupRow>> backupRows(BackupData d) => {
-  'configuracoes': [
+  'investimentoInicial': [
     {
-      'primeiroMes': _monthText(
-        _monthFromInt(int.tryParse(d.settings[settingFirstMonth] ?? '')),
-      ),
+      'valorCentavos': _intSetting(d, settingInitialInvestment) ?? 0,
+      'mes': _monthText(_monthFromInt(_intSetting(d, settingFirstMonth))),
     },
   ],
-  'investimento': [
+  'metaInvestimento': [
+    {'valorMensalCentavos': _intSetting(d, settingMonthlyGoal) ?? 0},
+  ],
+  'projecao': [
     {
-      'valorInicialCentavos':
-          int.tryParse(d.settings[settingInitialInvestment] ?? '') ?? 0,
+      'taxaAnual': _intSetting(d, settingAnnualRate) ?? defaultAnnualRateBps,
+      'selicAtualizadaEm': DateTime.tryParse(
+        d.settings[settingSelicUpdatedAt] ?? '',
+      )?.toIso8601String(),
     },
   ],
   'cartoes': [
@@ -82,27 +88,32 @@ Map<String, List<BackupRow>> backupRows(BackupData d) => {
     for (final a in d.annualItems)
       _versionedRow(a.id, a.effectiveVersions, _annualRow, null),
   ],
-  'meses': [
-    for (final m in d.months)
-      {
-        'mes': _monthText(m.monthKey),
-        'fechadoEm': m.closedAt?.toIso8601String(),
-        'resultadoInvestimentoCentavos': m.investmentDeltaCents,
-        'saldoInvestimentoCentavos': m.closingBalanceCents,
-      },
+  'receitasDosMeses': [
+    for (final e in d.entries)
+      if (e.kind == EntryKind.income) _entryRow(e),
   ],
-  'lancamentos': [for (final e in d.entries) backupEntryRow(e)],
-  'rendimentos': [
+  'despesasDosMeses': [
+    for (final e in d.entries)
+      if (e.kind == EntryKind.expense) _entryRow(e),
+  ],
+  'faturasDosMeses': [
+    for (final e in d.entries)
+      if (e.kind == EntryKind.card) _invoiceRow(e),
+  ],
+  'rendimentosEPrejuizos': [
     for (final m in d.investmentMoves)
       {
-        'id': m.id,
         'mes': _monthText(m.monthKey),
+        'tipo': backupYieldChoices[m.amountCents < 0 ? 1 : 0],
+        'valorCentavos': m.amountCents.abs(),
         'dia': m.day,
-        'valorCentavos': m.amountCents,
         'observacao': m.note,
       },
   ],
 };
+
+int? _intSetting(BackupData d, String key) =>
+    int.tryParse(d.settings[key] ?? '');
 
 List<BackupRow> _recurringRows(BackupData d, FlowKind kind) => [
   for (final r in d.recurringItems)
@@ -150,7 +161,7 @@ BackupRow _recurringRow(RecurringVersion v, FlowKind kind) => {
 };
 
 BackupRow _annualRow(AnnualVersion v) => {
-  'tipo': _choiceText('itensAnuais', 'tipo', v.kind),
+  'tipo': backupFlowChoices[v.kind.index],
   'nome': v.name,
   'mesDoAno': v.monthOfYear,
   'valorCentavos': v.amountCents,
@@ -161,28 +172,46 @@ BackupRow _annualRow(AnnualVersion v) => {
   'validoAte': _monthText(v.validTo),
 };
 
-BackupRow backupEntryRow(MonthEntry e) => {
-  'id': e.id,
+/// Na mesma ordem de `backupOriginChoices`.
+const _sources = [
+  EntrySource.recurring,
+  EntrySource.annual,
+  EntrySource.oneOff,
+  EntrySource.adjustment,
+];
+
+BackupRow _entryRow(MonthEntry e) => {
   'mes': _monthText(e.monthKey),
   'mesOrigem': e.isMoved ? _monthText(e.referenceMonthKey) : null,
-  'tipo': _choiceText('lancamentos', 'tipo', e.kind),
-  'origem': _choiceText('lancamentos', 'origem', e.source),
+  'origem': backupOriginChoices[_sources.indexOf(e.source)],
   'origemId': e.sourceId,
   'nome': e.name,
   'valorBaseCentavos': e.baseCents,
   'valorPrevistoCentavos': e.plannedCents,
   'valorRealCentavos': e.actualCents,
-  'metaCentavos': e.goalCents,
-  'pagoNoCartaoId': e.paidWithCardId,
+  if (e.kind == EntryKind.expense) 'pagoNoCartaoId': e.paidWithCardId,
   'movimentoInvestimento': e.isInvestmentMove,
-  'situacao': _choiceText('lancamentos', 'situacao', e.status),
+  'situacao': backupStatusChoices[e.status.index],
+  'dia': e.day,
+  'observacao': e.note,
+};
+
+BackupRow _invoiceRow(MonthEntry e) => {
+  'mes': _monthText(e.monthKey),
+  'mesOrigem': e.isMoved ? _monthText(e.referenceMonthKey) : null,
+  'cartaoId': e.sourceId,
+  'nome': e.name,
+  'metaCentavos': e.goalCents ?? e.baseCents,
+  'valorPrevistoCentavos': e.plannedCents,
+  'valorAtualCentavos': e.actualCents,
+  'situacao': backupStatusChoices[e.status.index],
   'dia': e.day,
   'observacao': e.note,
 };
 
 // ---------------------------------------------------------------- importação
 
-/// Lê e valida um arquivo (v1 ou v2). Nunca lança exceção: devolve os erros.
+/// Lê e valida um arquivo (v1, v2 ou v3). Nunca lança exceção: devolve os erros.
 ///
 /// O arquivo é o relatório inteiro: seção ausente fica vazia, com aviso.
 BackupParseResult parseAndValidateBackup(String rawJson, {MonthKey? today}) {
@@ -199,7 +228,9 @@ BackupParseResult parseAndValidateBackup(String rawJson, {MonthKey? today}) {
     );
   }
   final app = decoded['app'];
-  final hasSection = backupSections.any((s) => decoded.containsKey(s.key));
+  final hasSection =
+      isBackupV2(decoded) ||
+      backupSections.any((s) => decoded.containsKey(s.key));
   if (app != backupAppId && (app != null || !hasSection)) {
     return const BackupParseFailure(
       'Este arquivo não parece ser do Carteira Educada.',
@@ -209,7 +240,9 @@ BackupParseResult parseAndValidateBackup(String rawJson, {MonthKey? today}) {
       !decoded.containsKey('versaoFormato')) {
     return parseLegacyBackup(decoded);
   }
-  final version = int.tryParse('${decoded['versaoFormato'] ?? 2}');
+  final version = int.tryParse(
+    '${decoded['versaoFormato'] ?? (isBackupV2(decoded) ? 2 : 3)}',
+  );
   if (version == null || version < 2) {
     return const BackupParseFailure('Campo "versaoFormato" inválido.');
   }
@@ -225,7 +258,13 @@ BackupParseResult parseAndValidateBackup(String rawJson, {MonthKey? today}) {
       'despesasFixas...).',
     );
   }
-  return _Reader(decoded, today ?? MonthKey.current()).read();
+  final month = today ?? MonthKey.current();
+  if (version == 2) {
+    final errors = <String>[];
+    final upgraded = upgradeBackupV2(decoded, errors);
+    return _Reader(upgraded, month, errors, entriesFollowBase: false).read();
+  }
+  return _Reader(decoded, month, [], entriesFollowBase: true).read();
 }
 
 /// Aceita texto em volta do JSON (ex.: bloco de código da IA).
@@ -251,7 +290,12 @@ class _FieldError implements Exception {
 }
 
 class _Reader {
-  _Reader(this.decoded, this.today);
+  _Reader(
+    this.decoded,
+    this.today,
+    this.errors, {
+    required this.entriesFollowBase,
+  });
 
   static const _maxErrors = 12;
   static const _metaKeys = {
@@ -265,7 +309,8 @@ class _Reader {
 
   final Map<String, Object?> decoded;
   final MonthKey today;
-  final errors = <String>[];
+  final List<String> errors;
+  final bool entriesFollowBase;
   final warnings = <String>{};
 
   BackupParseResult read() {
@@ -427,8 +472,12 @@ class _Reader {
           '(R\$ 1.500,00 = 150000)',
           min: 0,
         );
-      case BackupFieldType.signedCents:
-        return integer('deve ser um inteiro em centavos');
+      case BackupFieldType.rate:
+        return integer(
+          'deve ser um inteiro de 0 a $maxAnnualRateBps (13,75% = 1375)',
+          min: 0,
+          max: maxAnnualRateBps,
+        );
       case BackupFieldType.day:
         return integer('deve ser um dia de 1 a 31', min: 1, max: 31);
       case BackupFieldType.monthOfYear:
@@ -475,7 +524,7 @@ class _Reader {
   void _assignIds(Map<String, List<BackupRow>> rows) {
     var last = 0;
     for (final row in rows.values.expand((r) => r)) {
-      for (final id in [row['id'], row['origemId']]) {
+      for (final id in [row['id'], row['origemId'], row['cartaoId']]) {
         if (id is int && id > last) last = id;
       }
     }
@@ -503,13 +552,12 @@ class _Reader {
       [...rows['receitasFixas']!, ...rows['despesasFixas']!].map((r) => r['id']),
     );
     unique('Itens anuais', rows['itensAnuais']!.map((r) => r['id']));
-    unique('Meses', rows['meses']!.map((r) => r['mes']));
-    unique('Lançamentos', rows['lancamentos']!.map((r) => r['id']));
-    unique('Rendimentos', rows['rendimentos']!.map((r) => r['id']));
 
-    final first = rows['configuracoes']!.single['primeiroMes'] as String?;
+    final first = rows['investimentoInicial']!.single['mes'] as String?;
     if (first != null && _month(first)!.isAfter(today)) {
-      errors.add('Configurações: "primeiroMes" não pode ser um mês futuro.');
+      errors.add(
+        'Valor investido inicial: "mes" não pode ser um mês futuro.',
+      );
     }
 
     for (final section in backupSections.where((s) => s.hasVersions)) {
@@ -530,43 +578,57 @@ class _Reader {
     }
 
     final origins = <Object>{};
-    for (final row in rows['lancamentos']!) {
-      final place = 'Lançamentos${_nameOf(row)}';
-      final origin = row['origem'];
-      final isLoose = origin == 'avulso' || origin == 'ajuste';
-      if ((row['tipo'] == 'fatura') != (origin == 'cartao')) {
-        errors.add(
-          '$place: tipo "fatura" só combina com origem "cartao". As faturas '
-          'são criadas pelo app.',
-        );
-      } else if (isLoose) {
-        row['origemId'] = null;
-      } else if (row['origemId'] == null) {
-        errors.add(
-          '$place: falta "origemId". Em lançamento novo, use origem "avulso".',
-        );
-      } else if (!origins.add((
-        origin,
-        row['origemId'],
-        row['mesOrigem'] ?? row['mes'],
-      ))) {
-        errors.add(
-          '$place: repetido em ${row['mes']}. Se ele veio de outro mês, '
-          'preencha "mesOrigem".',
-        );
+    void checkOrigin(String title, BackupRow row, Object? origin, Object? id) {
+      if (origins.add((origin, id, row['mesOrigem'] ?? row['mes']))) return;
+      errors.add(
+        '$title${_nameOf(row)}: repetido em ${row['mes']}. Se ele veio de outro '
+        'mês, preencha "mesOrigem".',
+      );
+    }
+
+    for (final (key, title) in const [
+      ('receitasDosMeses', 'Receitas dos meses'),
+      ('despesasDosMeses', 'Despesas dos meses'),
+    ]) {
+      for (final row in rows[key]!) {
+        final origin = row['origem'];
+        if (origin == 'avulso' || origin == 'ajuste') {
+          row['origemId'] = null;
+        } else if (row['origemId'] == null) {
+          errors.add(
+            '$title${_nameOf(row)}: falta "origemId". Em item novo, use origem '
+            '"avulso".',
+          );
+        } else {
+          checkOrigin(title, row, origin, row['origemId']);
+        }
       }
+    }
+    for (final row in rows['faturasDosMeses']!) {
+      checkOrigin('Faturas dos meses', row, 'cartao', row['cartaoId']);
     }
   }
 
   BackupData _build(Map<String, List<BackupRow>> rows) {
-    final first = _month(rows['configuracoes']!.single['primeiroMes']) ?? today;
-    final initial = rows['investimento']!.single['valorInicialCentavos'];
+    final initial = rows['investimentoInicial']!.single;
+    final projection = rows['projecao']!.single;
+    final entries = [
+      for (final r in rows['receitasDosMeses']!)
+        _buildEntry(r, EntryKind.income),
+      for (final r in rows['despesasDosMeses']!)
+        _buildEntry(r, EntryKind.expense),
+      for (final r in rows['faturasDosMeses']!) _buildInvoice(r),
+    ];
     return BackupData(
       appVersion: '${decoded['versaoApp'] ?? backupAppVersion}',
       exportedAt: DateTime.tryParse('${decoded['exportadoEm']}'),
       settings: {
-        settingFirstMonth: '${first.value}',
-        settingInitialInvestment: '$initial',
+        settingFirstMonth: '${(_month(initial['mes']) ?? today).value}',
+        settingInitialInvestment: '${initial['valorCentavos']}',
+        settingMonthlyGoal:
+            '${rows['metaInvestimento']!.single['valorMensalCentavos']}',
+        settingAnnualRate: '${projection['taxaAnual'] ?? defaultAnnualRateBps}',
+        settingSelicUpdatedAt: '${projection['selicAtualizadaEm'] ?? ''}',
       },
       cards: rows['cartoes']!.map(_buildCard).toList(),
       recurringItems: [
@@ -576,26 +638,20 @@ class _Reader {
           _buildRecurring(r, FlowKind.expense),
       ],
       annualItems: rows['itensAnuais']!.map(_buildAnnual).toList(),
-      months: [
-        for (final r in rows['meses']!)
-          MonthRecord(
-            monthKey: _month(r['mes'])!,
-            closedAt: DateTime.tryParse('${r['fechadoEm']}'),
-            investmentDeltaCents: r['resultadoInvestimentoCentavos'] as int?,
-            closingBalanceCents: r['saldoInvestimentoCentavos'] as int?,
-          ),
-      ],
-      entries: rows['lancamentos']!.map(_buildEntry).toList(),
+      months: {for (final e in entries) e.monthKey}.toList()..sort(),
+      entries: entries,
       investmentMoves: [
-        for (final r in rows['rendimentos']!)
+        for (final (i, r) in rows['rendimentosEPrejuizos']!.indexed)
           InvestmentMove(
-            id: r['id']! as int,
+            id: i + 1,
             monthKey: _month(r['mes'])!,
             day: r['dia']! as int,
-            amountCents: r['valorCentavos']! as int,
+            amountCents:
+                (r['valorCentavos']! as int) * (r['tipo'] == 'prejuizo' ? -1 : 1),
             note: r['observacao'] as String?,
           ),
       ],
+      entriesFollowBase: entriesFollowBase,
     );
   }
 }
@@ -670,7 +726,7 @@ AnnualItem _buildAnnual(BackupRow r) {
     for (final v in _allVersions(r))
       AnnualVersion(
         itemId: id,
-        kind: _choice('itensAnuais', 'tipo', v['tipo'], FlowKind.values),
+        kind: FlowKind.values[backupFlowChoices.indexOf(v['tipo']! as String)],
         name: v['nome']! as String,
         monthOfYear: v['mesDoAno']! as int,
         amountCents: v['valorCentavos']! as int,
@@ -697,34 +753,55 @@ AnnualItem _buildAnnual(BackupRow r) {
   );
 }
 
-MonthEntry _buildEntry(BackupRow r) {
+MonthEntry _buildEntry(BackupRow r, EntryKind kind) {
   final month = _month(r['mes'])!;
-  final reference = _month(r['mesOrigem']);
   final planned = r['valorPrevistoCentavos']! as int;
-  final day = r['dia'] as int?;
   return MonthEntry(
-    id: r['id']! as int,
     monthKey: month,
-    referenceMonthKey: reference == month ? null : reference,
-    kind: _choice('lancamentos', 'tipo', r['tipo'], EntryKind.values),
-    source: _choice('lancamentos', 'origem', r['origem'], EntrySource.values),
+    referenceMonthKey: _referenceMonth(r),
+    kind: kind,
+    source: _sources[backupOriginChoices.indexOf(r['origem']! as String)],
     sourceId: r['origemId'] as int?,
     name: r['nome']! as String,
     baseCents: r['valorBaseCentavos'] as int? ?? planned,
     plannedCents: planned,
     actualCents: r['valorRealCentavos'] as int?,
-    goalCents: r['metaCentavos'] as int?,
-    paidWithCardId: r['tipo'] == 'despesa' ? _paidWithCard(r) : null,
+    paidWithCardId: kind == EntryKind.expense ? _paidWithCard(r) : null,
     isInvestmentMove: r['movimentoInvestimento']! as bool,
-    status: _choice(
-      'lancamentos',
-      'situacao',
-      r['situacao'],
-      EntryStatus.values,
-    ),
-    day: day == null ? null : month.clampDay(day),
+    status: _entryStatus(r),
+    day: _entryDay(r),
     note: r['observacao'] as String?,
   );
+}
+
+MonthEntry _buildInvoice(BackupRow r) {
+  final goal = r['metaCentavos']! as int;
+  return MonthEntry(
+    monthKey: _month(r['mes'])!,
+    referenceMonthKey: _referenceMonth(r),
+    kind: EntryKind.card,
+    source: EntrySource.card,
+    sourceId: r['cartaoId']! as int,
+    name: r['nome']! as String,
+    baseCents: goal,
+    plannedCents: r['valorPrevistoCentavos'] as int? ?? goal,
+    actualCents: r['valorAtualCentavos'] as int?,
+    goalCents: goal,
+    status: _entryStatus(r),
+    day: _entryDay(r),
+    note: r['observacao'] as String?,
+  );
+}
+
+MonthKey? _referenceMonth(BackupRow r) =>
+    r['mesOrigem'] == r['mes'] ? null : _month(r['mesOrigem']);
+
+EntryStatus _entryStatus(BackupRow r) =>
+    EntryStatus.values[backupStatusChoices.indexOf(r['situacao']! as String)];
+
+int? _entryDay(BackupRow r) {
+  final day = r['dia'] as int?;
+  return day == null ? null : _month(r['mes'])!.clampDay(day);
 }
 
 /// Depósito e saque do investimento nunca são pagos no cartão.
@@ -742,20 +819,3 @@ MonthKey? _month(Object? text) => text == null
 
 MonthKey? _monthFromInt(int? value) =>
     value == null ? null : MonthKey.fromInt(value);
-
-List<String> _choices(String section, String field) => backupSections
-    .firstWhere((s) => s.key == section)
-    .fields
-    .firstWhere((f) => f.key == field)
-    .choices;
-
-/// As opções do arquivo seguem a ordem do enum do domínio.
-String _choiceText(String section, String field, Enum value) =>
-    _choices(section, field)[value.index];
-
-T _choice<T extends Enum>(
-  String section,
-  String field,
-  Object? text,
-  List<T> values,
-) => values[_choices(section, field).indexOf('$text')];

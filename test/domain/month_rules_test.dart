@@ -107,7 +107,7 @@ void main() {
 
   group('estado do lançamento', () {
     final base = gen(dec).first;
-    test('previsto, alterado, confirmado, ajustado e não ocorreu', () {
+    test('previsto, alterado, executado e removido', () {
       expect(displayStateOf(base), EntryDisplayState.planned);
       expect(
         displayStateOf(base.copyWith(plannedCents: 1)),
@@ -131,73 +131,70 @@ void main() {
   });
 
   group('MonthSummary', () {
-    test('exemplo da estratégia: depósito e sobra vão para o investimento', () {
-      final entries = gen(dec)
-          .where((e) => e.kind != EntryKind.card && e.name != 'Streaming')
-          .toList();
-      // Salário 5.000, aluguel 2.000 e aporte 500.
-      final s = MonthSummary.of(entries);
-      expect(s.incomesCents, 500000);
-      expect(s.expensesCents, 250000);
-      expect(s.balanceCents, 250000);
-      expect(s.investmentDeltaCents, 300000);
-    });
+    /// O mês gerado, com o lançamento `name` alterado.
+    MonthSummary summary([Map<String, MonthEntry Function(MonthEntry)>? edit]) =>
+        MonthSummary.of([
+          for (final e in gen(dec)) edit?[e.name]?.call(e) ?? e,
+        ]);
+    const card = 'Roxinho •1234';
 
-    test('despesa paga no cartão não soma de novo no caixa', () {
-      final s = MonthSummary.of(gen(dec));
-      // aluguel 2.000 + aporte 500 + fatura (meta) 1.000; streaming fica fora.
+    test('sem nada executado: gasto até agora é zero', () {
+      final s = summary();
+      // Aluguel 2.000 + aporte 500 + fatura (meta) 1.000; streaming já está nela.
       expect(s.expensesCents, 350000);
-      expect(s.cardsTotalCents, 100000);
+      expect(s.spentCents, 0);
+      expect(s.availableNowCents, 500000);
+      expect(s.forecastBalanceCents, 150000);
       expect(s.cards.single.detailCents, 5000);
     });
 
-    test('fatura abaixo da meta vale o real e a diferença vira sobra', () {
-      final entries = [
-        for (final e in gen(dec))
-          e.kind == EntryKind.card ? e.copyWith(actualCents: () => 70000) : e,
-      ];
-      final s = MonthSummary.of(entries);
-      expect(s.cardsTotalCents, 70000);
-      expect(s.cards.single.balanceCents, 30000);
-      expect(s.balanceCents, MonthSummary.of(gen(dec)).balanceCents + 30000);
+    test('gasto até agora = despesas executadas + valor atual da fatura', () {
+      final s = summary({
+        'Aluguel': (e) => e.copyWith(
+          status: EntryStatus.done,
+          actualCents: () => 210000,
+        ),
+        card: (e) => e.copyWith(actualCents: () => 30000),
+      });
+      expect(s.spentCents, 240000);
+      expect(s.availableNowCents, 260000);
+      // A fatura aberta ainda conta a meta inteira no gasto previsto.
+      expect(s.expensesCents, 360000);
+      expect(s.forecastBalanceCents, 140000);
     });
 
-    test('fatura acima da meta: saldo do cartão negativo', () {
-      final card = gen(dec).singleWhere((e) => e.kind == EntryKind.card);
-      final s = MonthSummary.of([card.copyWith(actualCents: () => 120000)]);
-      expect(s.cards.single.balanceCents, -20000);
+    test('fatura acima da meta aumenta o gasto previsto', () {
+      final s = summary({card: (e) => e.copyWith(actualCents: () => 120000)});
+      expect(s.expensesCents, 370000);
       expect(s.cards.single.progress.percent, 120);
     });
 
-    test('não ocorreu fica fora; status não filtra a soma', () {
-      final entries = [
-        for (final e in gen(dec))
-          if (e.name == 'Aluguel')
-            e.copyWith(status: EntryStatus.skipped)
-          else if (e.name == 'Salário')
-            e.copyWith(status: EntryStatus.done)
-          else
-            e,
-      ];
-      final s = MonthSummary.of(entries);
-      expect(s.incomesCents, 500000);
-      expect(s.receivedCents, 500000);
-      expect(s.expensesCents, 150000);
+    test('fatura paga abaixo da meta vale o real', () {
+      final s = summary({
+        card: (e) =>
+            e.copyWith(status: EntryStatus.done, actualCents: () => 70000),
+      });
+      expect((s.expensesCents, s.spentCents), (320000, 70000));
     });
 
-    test('saque do investimento é receita e reduz a variação', () {
-      const withdrawal = MonthEntry(
-        monthKey: dec,
-        kind: EntryKind.income,
-        source: EntrySource.oneOff,
-        name: 'Saque',
-        baseCents: 100000,
-        plannedCents: 100000,
-        isInvestmentMove: true,
+    test('fatura paga sem valor informado vale a meta', () {
+      final s = summary({card: (e) => e.copyWith(status: EntryStatus.done)});
+      expect(s.spentCents, 100000);
+      expect(s.cardsProgress.spentCents, 100000);
+    });
+
+    test('receita prevista soma tudo; removido do mês fica fora', () {
+      final s = summary({
+        'Salário': (e) => e.copyWith(status: EntryStatus.done),
+        'Aluguel': (e) => e.copyWith(status: EntryStatus.skipped),
+      });
+      expect((s.incomesCents, s.expensesCents), (500000, 150000));
+      expect(
+        summary({
+          'Salário': (e) => e.copyWith(status: EntryStatus.skipped),
+        }).incomesCents,
+        0,
       );
-      final s = MonthSummary.of([withdrawal]);
-      expect(s.balanceCents, 100000);
-      expect(s.investmentDeltaCents, 0);
     });
   });
 

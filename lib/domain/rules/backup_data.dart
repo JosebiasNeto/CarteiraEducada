@@ -1,11 +1,15 @@
+import '../../core/month/month_key.dart';
 import '../models/models.dart';
 
 const backupAppId = 'carteira_educada';
-const backupAppVersion = '0.6.1';
+const backupAppVersion = '0.7.0';
 
 /// Chaves das configurações gravadas que também vão no arquivo.
 const settingFirstMonth = 'firstMonth';
 const settingInitialInvestment = 'initialInvestmentCents';
+const settingMonthlyGoal = 'monthlyInvestmentGoalCents';
+const settingAnnualRate = 'annualRateBps';
+const settingSelicUpdatedAt = 'selicUpdatedAt';
 
 /// Retrato completo de um relatório (D8).
 class BackupData {
@@ -20,6 +24,7 @@ class BackupData {
     required this.months,
     required this.entries,
     required this.investmentMoves,
+    this.entriesFollowBase = false,
   });
 
   final String? reportName;
@@ -29,9 +34,13 @@ class BackupData {
   final List<RecurringItem> recurringItems;
   final List<AnnualItem> annualItems;
   final List<CreditCard> cards;
-  final List<MonthRecord> months;
+  final List<MonthKey> months;
   final List<MonthEntry> entries;
   final List<InvestmentMove> investmentMoves;
+
+  /// Formato v3: do mês atual em diante, o que está previsto e sem alteração
+  /// segue o mês base do arquivo.
+  final bool entriesFollowBase;
 }
 
 sealed class BackupParseResult {

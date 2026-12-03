@@ -94,14 +94,6 @@ CreditCard cardFromRow(CardRow r, [List<CardVersion> versions = const []]) =>
       versions: versions,
     );
 
-MonthRecord monthFromRow(MonthRow r) => MonthRecord(
-  monthKey: MonthKey.fromInt(r.monthKey),
-  generatedAt: r.generatedAt,
-  closedAt: r.closedAt,
-  investmentDeltaCents: r.investmentDeltaCents,
-  closingBalanceCents: r.closingBalanceCents,
-);
-
 MonthEntry entryFromRow(MonthEntryRow r) => MonthEntry(
   id: r.id,
   monthKey: MonthKey.fromInt(r.monthKey),
