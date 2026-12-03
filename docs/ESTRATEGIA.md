@@ -200,7 +200,7 @@ O **mês selecionado** é um estado global compartilhado pelas abas 1 a 4: um ca
 - **Itens anuais:** nome, receita/despesa, mês, dia, valor e forma de pagamento.
 - **Investimento:** **valor investido inicial** (o que existia no começo do primeiro mês). Mudar esse valor recalcula o saldo e reabre os meses fechados para conferir de novo.
 - **Primeiro mês do app:** padrão é o mês da instalação; pode voltar até 2 anos.
-- **Relatórios (✅ D21):** lista com o ativo marcado. Tocar escolhe o ativo; as ações são renomear e excluir. O padrão não pode ser excluído, e excluir o ativo volta para o padrão. O Início mostra o nome do ativo.
+- **Relatórios (✅ D21):** lista com o ativo marcado. Tocar escolhe o ativo; as ações são renomear e excluir. Qualquer um pode ser excluído; se era o ativo, o primeiro dos outros passa a ser. Excluir o único avisa que apaga todos os dados do app e deixa um "Relatório padrão" novo e vazio. O Início mostra o nome do ativo.
 - **Backup e conversa com IA:** exportar o relatório ativo, importar um arquivo como relatório novo e data do último backup.
 - **Sobre:** versão, política de privacidade (também offline) e ajuda rápida do método.
 

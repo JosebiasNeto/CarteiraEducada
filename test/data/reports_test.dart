@@ -89,7 +89,7 @@ void main() {
   test('começa com o Relatório padrão ativo', () async {
     final report = (await repo.readReports()).single;
     expect(report.name, 'Relatório padrão');
-    expect(report.isActive && report.isDefault, isTrue);
+    expect((report.id, report.isActive), (defaultReportId, true));
   });
 
   test('importar cria um relatório novo e completo, sem tocar no ativo', () async {
@@ -187,7 +187,7 @@ void main() {
     expect((await names()).last, 'Casa (2)');
   });
 
-  test('excluir o ativo volta para o padrão e apaga só os dados dele', () async {
+  test('excluir o ativo passa para outro e apaga só os dados dele', () async {
     final rows = await countAll();
     final before = await content();
     final id = await import(encodeBackupJson(await repo.exportBackupData()));
@@ -199,11 +199,39 @@ void main() {
     expect(await countAll(), rows);
   });
 
-  test('o padrão não pode ser excluído', () async {
+  test('o padrão pode ser excluído, e o primeiro dos outros vira o ativo', () async {
+    final first = await import(
+      '{"cartoes": [{"apelido": "Verde", "metaCentavos": 1, "diaPagamento": 8}]}',
+    );
+    await import('{"cartoes": []}');
+    await repo.deleteReport(defaultReportId);
+    expect(await repo.readReports(), hasLength(2));
+    expect((await repo.readActiveReport()).id, first);
+    expect((await repo.readCards()).single.nickname, 'Verde');
+    expect((await repo.readEntries(dec)).single.name, 'Verde');
+  });
+
+  test('excluir um relatório que não é o ativo mantém o ativo', () async {
     final id = await import('{"cartoes": []}');
     await repo.selectReport(id);
-    await expectLater(repo.deleteReport(defaultReportId), throwsArgumentError);
-    expect(await repo.readReports(), hasLength(2));
+    await repo.deleteReport(defaultReportId);
+    expect((await repo.readReports()).single.id, id);
+    expect((await repo.readActiveReport()).id, id);
+  });
+
+  test('excluir o único deixa um Relatório padrão novo e vazio', () async {
+    await repo.renameReport(defaultReportId, 'Casa');
+    await repo.deleteReport(defaultReportId);
+    final report = (await repo.readReports()).single;
+    expect((report.name, report.isActive), ('Relatório padrão', true));
+    expect(report.id, isNot(defaultReportId));
+    expect(await repo.readCards(), isEmpty);
+    expect(await repo.readEntries(dec), isEmpty);
+    final settings = await repo.readSettings();
+    expect(settings.initialInvestmentCents, 0);
+    expect(settings.onboardingCompleted, isFalse);
+    // Sobram só o relatório, o mês atual, o primeiro mês e a data de início.
+    expect(await countAll(), 4);
   });
 
   test('fatura de cartão que não veio não se liga a um cartão futuro', () async {

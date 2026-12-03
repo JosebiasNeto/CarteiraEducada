@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ## [Não lançado]
 
+## [0.6.1] - 2026-12-03
+
+### Alterado
+
+- **Qualquer relatório pode ser excluído**, inclusive o "Relatório padrão". Se era o ativo, o primeiro dos outros passa a ser.
+- **Excluir o único relatório apaga todos os dados do app.** Um aviso forte pede confirmação; depois, fica um "Relatório padrão" novo e vazio, e o app volta ao assistente inicial.
+- `pubspec.yaml`: versão `0.6.1+7`.
+
 ## [0.6.0] - 2026-12-03
 
 Relatórios: cada um é uma estrutura completa e isolada do app. Importar um arquivo sempre cria um relatório novo.

@@ -109,7 +109,7 @@ Todo envio depende de aprovação do Neto.
 | D18 ✅ | **Cartões ilimitados** |
 | D19 ✅ | **Onboarding só com o valor investido inicial.** O primeiro mês é o atual, editável em Configurações |
 | D20 ✅ | **Um arquivo só** para backup, restauração e conversa com a IA que a pessoa já tem. O app não acessa a internet: a pessoa compartilha o arquivo e importa o que a IA devolver, depois de conferir o resumo |
-| D21 ✅ | **Relatórios:** cada um é uma estrutura completa e isolada do app, e eles nunca se mesclam. Os dados existentes são o **Relatório padrão**, que não pode ser excluído. **Importar sempre cria um relatório novo**, com o nome do arquivo. Exportar leva o relatório ativo. Ações: escolher o ativo, renomear e excluir (sem duplicar) |
+| D21 ✅ | **Relatórios:** cada um é uma estrutura completa e isolada do app, e eles nunca se mesclam. Os dados existentes são o **Relatório padrão**. Qualquer relatório pode ser excluído; excluir o único apaga todos os dados do app e deixa um padrão novo e vazio (0.6.1). **Importar sempre cria um relatório novo**, com o nome do arquivo. Exportar leva o relatório ativo. Ações: escolher o ativo, renomear e excluir (sem duplicar) |
 
 ### Pendentes
 

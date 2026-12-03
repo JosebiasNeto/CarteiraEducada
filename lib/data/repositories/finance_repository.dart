@@ -92,14 +92,21 @@ class FinanceRepository {
     );
   });
 
-  /// Exclui o relatório com todos os dados dele. Se era o ativo, o padrão
-  /// volta a ser o ativo.
+  /// Exclui o relatório com todos os dados dele. Se era o ativo, o primeiro
+  /// dos outros passa a ser. Se era o único, um "Relatório padrão" novo e vazio
+  /// fica no lugar, e o app volta ao começo.
   Future<void> deleteReport(int id) => _db.transaction(() async {
-    if (id == defaultReportId) {
-      throw ArgumentError.value(id, 'id', 'O padrão não pode ser excluído');
-    }
-    if ((await readActiveReport()).id == id) {
-      await selectReport(defaultReportId);
+    final reports = await readReports();
+    final report = reports.where((r) => r.id == id).firstOrNull;
+    if (report == null) return;
+    if (report.isActive) {
+      final next = reports.where((r) => r.id != id).firstOrNull;
+      await selectReport(
+        next?.id ??
+            await _db
+                .into(_db.reports)
+                .insert(ReportsCompanion.insert(name: defaultReportName)),
+      );
     }
     // As outras tabelas são limpas em cascata.
     await (_db.delete(_db.reports)..where((t) => t.id.equals(id))).go();

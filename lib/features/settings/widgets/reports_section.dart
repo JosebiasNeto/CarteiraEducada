@@ -40,11 +40,10 @@ class ReportsSection extends StatelessWidget {
                   value: _ReportAction.rename,
                   child: Text('Renomear'),
                 ),
-                if (!report.isDefault)
-                  const PopupMenuItem(
-                    value: _ReportAction.delete,
-                    child: Text('Excluir'),
-                  ),
+                const PopupMenuItem(
+                  value: _ReportAction.delete,
+                  child: Text('Excluir'),
+                ),
               ],
             ),
           ),
@@ -61,13 +60,23 @@ class ReportsSection extends StatelessWidget {
   }
 
   Future<void> _delete(BuildContext context, Report report) async {
+    final isOnly = store.reports.value.length == 1;
+    final colors = Theme.of(context).colorScheme;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Excluir relatório?'),
+        icon: isOnly
+            ? Icon(Icons.warning_amber_rounded, color: colors.error)
+            : null,
+        title: Text(
+          isOnly ? 'Apagar todos os dados do app?' : 'Excluir relatório?',
+        ),
         content: Text(
-          'Todos os dados de "${report.name}" serão apagados deste aparelho. '
-          'Não dá para desfazer.',
+          isOnly
+              ? 'Este é seu único relatório. Excluí-lo apaga todos os dados do '
+                    'app, e ele volta ao começo. Não dá para desfazer.'
+              : 'Todos os dados de "${report.name}" serão apagados deste '
+                    'aparelho. Não dá para desfazer.',
         ),
         actions: [
           TextButton(
@@ -76,8 +85,14 @@ class ReportsSection extends StatelessWidget {
           ),
           FilledButton(
             key: const Key('confirm-delete-report'),
+            style: isOnly
+                ? FilledButton.styleFrom(
+                    backgroundColor: colors.error,
+                    foregroundColor: colors.onError,
+                  )
+                : null,
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Excluir'),
+            child: Text(isOnly ? 'Apagar tudo' : 'Excluir'),
           ),
         ],
       ),

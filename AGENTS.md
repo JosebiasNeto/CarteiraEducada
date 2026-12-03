@@ -32,7 +32,7 @@ App de organização financeira mensal, baseado na planilha **Carteira Educada**
 - **Fatura abaixo da meta vale o valor real**; a diferença vira sobra para investir.
 - **Todo mês pode ser editado**, inclusive passados, futuros e fechados. A pessoa pode programar receitas e despesas futuras; um mês futuro editado passa a ser gravado. Editar um mês fechado o reabre (e os fechados depois dele).
 - **O app é o mais livre possível.** Só existem **travas lógicas** (ex.: o mês não fecha se o saldo não bate, e o app sugere o ajuste; mês futuro não fecha; o mês anterior precisa estar fechado). Pendências são aviso, não trava. Não crie regras como "reabrir só o último mês" ou "mês futuro só leitura".
-- **Relatórios:** cada um é uma estrutura completa e isolada do app, e as abas mostram o ativo. Importar **sempre cria um relatório novo**; relatórios nunca se mesclam. O padrão não pode ser excluído.
+- **Relatórios:** cada um é uma estrutura completa e isolada do app, e as abas mostram o ativo. Importar **sempre cria um relatório novo**; relatórios nunca se mesclam. Qualquer relatório pode ser excluído, inclusive o padrão. Se era o ativo, outro passa a ser. Excluir o **único** apaga todos os dados do app: exige um aviso forte e confirmação, e deixa um "Relatório padrão" novo e vazio. O app nunca fica sem relatório.
 - App **pago direto** (~R$ 19,90) na Play Store e na App Store, **sem teste grátis e sem compras no app**.
 
 ### Regras vindas da planilha

@@ -686,7 +686,8 @@ class InvestmentMove {
   final String? note;
 }
 
-/// O relatório que já vem no app. Pode ser renomeado, mas não excluído.
+/// O relatório que já vem no app. Pode ser renomeado e excluído, então não
+/// conte com a existência deste id.
 const defaultReportId = 1;
 const defaultReportName = 'Relatório padrão';
 
@@ -699,8 +700,6 @@ class Report {
 
   /// O relatório que as abas mostram e editam.
   final bool isActive;
-
-  bool get isDefault => id == defaultReportId;
 }
 
 /// Configurações de um relatório.

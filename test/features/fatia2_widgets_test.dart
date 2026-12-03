@@ -5,6 +5,7 @@ import 'package:carteira_educada/data/backup/backup_io.dart';
 import 'package:carteira_educada/data/db/app_database.dart';
 import 'package:carteira_educada/domain/models/models.dart';
 import 'package:carteira_educada/features/home/store/month_store.dart';
+import 'package:carteira_educada/features/onboarding/screens/onboarding_screen.dart';
 import 'package:carteira_educada/features/settings/store/base_store.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -420,21 +421,35 @@ void main() {
     expect(imported.name, 'Relatório padrão (2)');
     expect(homeReport('Relatório padrão (2)'), findsOneWidget);
 
-    // O padrão só tem "Renomear".
     await tapAndWait(find.byKey(const Key('report-menu-1')));
-    expect(find.text('Renomear'), findsOneWidget);
-    expect(find.text('Excluir'), findsNothing);
+    expect(find.text('Excluir'), findsOneWidget);
     await tapAndWait(find.text('Renomear'));
     await tester.enterText(find.byKey(const Key('report-name')), 'Casa');
     await tapAndWait(find.byKey(const Key('report-rename-save')));
     expect(find.text('Casa'), findsOneWidget);
 
-    // Excluir o ativo volta para o padrão.
+    // Excluir o ativo passa para o outro.
     await tapAndWait(find.byKey(Key('report-menu-${imported.id}')));
     await tapAndWait(find.text('Excluir'));
     await tapAndWait(find.byKey(const Key('confirm-delete-report')));
     expect(getIt<BaseStore>().reports.value, hasLength(1));
     expect(homeReport('Casa'), findsOneWidget);
+
+    // Excluir o único avisa que apaga tudo; cancelar não muda nada.
+    await tapAndWait(find.byKey(const Key('report-menu-1')));
+    await tapAndWait(find.text('Excluir'));
+    expect(find.textContaining('Este é seu único relatório'), findsOneWidget);
+    await tapAndWait(find.text('Cancelar'));
+    expect(getIt<BaseStore>().activeReport.value!.name, 'Casa');
+
+    // Confirmado, o app volta ao começo com um padrão vazio.
+    await tapAndWait(find.byKey(const Key('report-menu-1')));
+    await tapAndWait(find.text('Excluir'));
+    await tapAndWait(find.text('Apagar tudo'));
+    final fresh = getIt<BaseStore>().reports.value.single;
+    expect((fresh.name, fresh.isActive), ('Relatório padrão', true));
+    expect(getIt<BaseStore>().cards.value, isEmpty);
+    expect(find.byType(OnboardingScreen), findsOneWidget);
   });
 
   testWidgets('Fatura do cartão: atualizar total real e somar compra', (
