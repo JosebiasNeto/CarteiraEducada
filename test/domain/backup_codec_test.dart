@@ -197,6 +197,33 @@ void main() {
       expect(plan.warnings, isEmpty);
     });
 
+    test('cartão em despesas fixas vai para os cartões, com aviso', () {
+      final json = _exported(_sample);
+      final fixed = (json['despesasFixas'] as Map)['itens'] as List;
+      fixed.add({'id': 9, 'nome': 'Cartão Azul', 'valorCentavos': 80000, 'dia': 8});
+      ((json['despesasDosMeses'] as Map)['itens'] as List).add({
+        'mes': '2026-11',
+        'origem': 'itemFixo',
+        'origemId': 9,
+        'nome': 'Cartão Azul',
+        'valorPrevistoCentavos': 80000,
+        'valorRealCentavos': 70000,
+        'situacao': 'executado',
+      });
+      final plan = _import(json);
+      expect(plan.warnings.single, contains('"Cartão Azul"'));
+      expect(plan.data.cards.map((c) => c.nickname), ['Roxinho', 'Cartão Azul']);
+      expect(plan.data.recurringItems.map((r) => r.name), ['Salário', 'Aluguel']);
+      final invoices = plan.data.entries.where((e) => e.name == 'Cartão Azul');
+      expect(invoices.map((e) => (e.monthKey, e.kind, e.valueCents)), [
+        (nov, EntryKind.card, 70000),
+        (dec, EntryKind.card, 80000),
+      ]);
+      final rows = backupRows(plan.data);
+      expect(rows['despesasDosMeses']!.map((r) => r['nome']).toSet(), {'Aluguel'});
+      expect(rows['faturasDosMeses'], hasLength(4));
+    });
+
     test('leva o nome do relatório no arquivo', () {
       final json = _exported(_import(encodeBackupJson(_sample)).data);
       expect(json['nomeRelatorio'], 'Teste');

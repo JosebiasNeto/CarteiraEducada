@@ -301,7 +301,7 @@ const backupSections = [
     key: 'cartoes',
     title: 'Cartões (mês base)',
     description: 'Cartões de crédito, sem limite de quantidade, cada um com '
-        'a sua meta de gasto mensal.',
+        'a sua meta de gasto mensal. Cartão não é despesa fixa.',
     howTo:
         'Para cadastrar um cartão, pergunte o apelido, a meta mensal e o dia '
         'em que a fatura é paga. Os últimos dígitos são opcionais. Nunca peça '
@@ -382,8 +382,9 @@ const backupSections = [
   BackupSection(
     key: 'despesasFixas',
     title: 'Despesas fixas (mês base)',
-    description: 'Despesas que se repetem todo mês. A fatura do '
-        'cartão não entra aqui: ela vem da seção "cartoes".',
+    description: 'Contas que se repetem todo mês, como aluguel e escola. Cartão '
+        'e fatura não são despesas fixas e nunca entram aqui: cadastre o cartão '
+        'em "cartoes".',
     howTo:
         'Para cadastrar, pergunte o nome, o valor, o dia e se é paga no cartão.',
     fields: [
@@ -487,7 +488,7 @@ const backupSections = [
     idKey: null,
     description:
         'Despesas de cada mês, previstas e avulsas, dos meses anteriores aos '
-        'próximos 12. As faturas ficam em "faturasDosMeses".',
+        'próximos 12. Faturas não são despesas: ficam em "faturasDosMeses".',
     howTo:
         'Para cadastrar uma despesa que só acontece num mês, crie um item com '
         'mes, nome e valorPrevistoCentavos (e o dia, se souber). Para tirar uma '
@@ -599,6 +600,8 @@ const backupAiInstructions = <String, Object?>{
     'A pessoa monta um mês base: cartões com meta, despesas fixas, receitas '
         'fixas e meta de investimento. A partir dele e dos itens anuais, o app '
         'cria o que está previsto em cada mês.',
+    'Cartão e despesa fixa são coisas diferentes. O cartão tem uma meta, e a '
+        'fatura dele entra no gasto do mês como fatura, não como despesa.',
     'Valor de um item do mês = valor real; se for null, o previsto. O que tem '
         'situacao "removido" não soma.',
     'Despesa com pagoNoCartaoId já está na fatura e não soma de novo.',

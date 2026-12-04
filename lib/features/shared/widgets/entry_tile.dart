@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/money/money.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/rules/entry_state.dart';
+import '../../../domain/rules/month_summary.dart';
+import 'form_fields.dart';
 
 /// Linha de um lançamento com estado, dia e valor. Sem `onTap` e `onToggle`, é
 /// só leitura.
@@ -152,25 +154,92 @@ class AddTile extends StatelessWidget {
   );
 }
 
-/// Título de seção de lista com total opcional.
+/// Título de seção de lista.
 class SectionHeader extends StatelessWidget {
-  const SectionHeader(this.title, {super.key, this.totalCents});
+  const SectionHeader(this.title, {super.key});
 
   final String title;
-  final int? totalCents;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+    child: Text(title, style: _sectionStyle(context)),
+  );
+}
+
+/// Seção com o total no cabeçalho, que recolhe e expande (começa expandida).
+class CollapsibleSection extends StatelessWidget {
+  const CollapsibleSection({
+    super.key,
+    required this.title,
+    required this.totalCents,
+    required this.children,
+    this.hint,
+  });
+
+  final String title;
+  final int totalCents;
+  final List<Widget> children;
+
+  /// O que entra na seção.
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.titleSmall?.copyWith(
-      color: Theme.of(context).colorScheme.primary,
-    );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      child: Row(
+    final style = _sectionStyle(context);
+    return ExpansionTile(
+      initiallyExpanded: true,
+      shape: const Border(),
+      title: Row(
         children: [
           Expanded(child: Text(title, style: style)),
-          if (totalCents != null) Text(formatCents(totalCents!), style: style),
+          Text(formatCents(totalCents), style: style),
         ],
+      ),
+      subtitle: hint == null
+          ? null
+          : Text(hint!, style: Theme.of(context).textTheme.bodySmall),
+      children: children,
+    );
+  }
+}
+
+TextStyle? _sectionStyle(BuildContext context) => Theme.of(context)
+    .textTheme
+    .titleSmall
+    ?.copyWith(color: Theme.of(context).colorScheme.primary);
+
+/// Total geral no topo de uma aba: receitas, cartões, despesas e o que sobra.
+class TotalsStrip extends StatelessWidget {
+  const TotalsStrip({
+    super.key,
+    required this.summary,
+    required this.balanceLabel,
+  });
+
+  final MonthSummary summary;
+  final String balanceLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final balance = summary.forecastBalanceCents;
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Column(
+          children: [
+            ValueRow('Receitas', summary.incomesCents),
+            ValueRow('Cartões', -summary.invoicesCents),
+            ValueRow('Despesas', -summary.expensesCents),
+            ValueRow(
+              balanceLabel,
+              balance,
+              bold: true,
+              color: balanceColor(context, balance),
+            ),
+          ],
+        ),
       ),
     );
   }

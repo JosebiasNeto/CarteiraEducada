@@ -10,7 +10,8 @@ import '../../../domain/rules/month_pendencies.dart';
 import '../../../domain/rules/month_summary.dart';
 import '../../settings/store/base_store.dart';
 
-/// Mês selecionado (compartilhado por Início, Mês e Investimentos), os lançamentos dele e as ações sobre eles.
+/// Mês selecionado (compartilhado por Início, Mês atual e Investimentos), os
+/// lançamentos dele e as ações sobre eles.
 ///
 /// Mês não gravado é projeção calculada na hora a partir do mês base;
 /// a primeira edição grava o mês.

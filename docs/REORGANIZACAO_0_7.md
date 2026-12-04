@@ -1,18 +1,18 @@
 # Reorganização 0.7.0
 
-> Plano escrito em 2026-12-03 a partir do pedido do Neto. Onde este documento diverge de textos anteriores, vale este.
+> Plano escrito em 2026-12-03 a partir do pedido do Neto. Onde este documento diverge de textos anteriores, vale este. Atualizado em 2026-12-03 com os ajustes da 0.7.1 (seção 6).
 
 ## 1. Telas
 
 | Aba | Conteúdo | O que dá para editar |
 |---|---|---|
-| **Início** | Cards expansíveis: metas dos cartões, despesas gerais, receitas totais e resumo do mês | Só o valor atual da fatura de cada cartão |
-| **Mês** | Receitas previstas, receitas avulsas, despesas previstas (com as faturas) e despesas avulsas | Tudo do mês selecionado: ajustar, marcar como executada, remover só deste mês e lançar avulsas |
+| **Início** | Cards expansíveis: metas dos cartões, despesas gerais (sem as faturas), receitas totais e resumo do mês | Só o valor atual da fatura de cada cartão |
+| **Mês atual** | Receitas previstas, receitas avulsas, cartões (meta e fatura), despesas previstas e despesas avulsas | Tudo do mês selecionado: ajustar, marcar como executada, remover só deste mês e lançar avulsas |
 | **Mês base** | Cartões com meta, despesas fixas, receitas fixas e meta de investimento mensal | O modelo que gera os meses, com "Aplicar a partir de" |
 | **Investimentos** | Valor no mês, rendimentos e prejuízos, e projeção | Rendimento, prejuízo e taxa da projeção. O valor investido nunca |
 | **Configurações** | Valor investido inicial (com mês e ano), despesas e receitas anuais, relatórios e arquivo | Tudo da seção |
 
-Início, Mês e Investimentos dividem o mesmo mês selecionado. A navegação não tem limite no passado nem no futuro.
+Início, Mês atual e Investimentos dividem o mesmo mês selecionado. A navegação não tem limite no passado nem no futuro.
 
 ## 2. Regras de cálculo (Dart puro, com testes)
 
@@ -24,15 +24,15 @@ Início, Mês e Investimentos dividem o mesmo mês selecionado. A navegação n�
 
 - Receita prevista = todas as receitas do mês, inclusive avulsas, executadas ou não.
 - Gasto até agora = despesas executadas + valor atual das faturas.
-- Gasto previsto = todas as despesas + faturas.
+- Gasto previsto = todas as despesas + faturas. As duas partes aparecem separadas.
 - O card mostra `receita prevista − gasto até agora` e `receita prevista − gasto previsto`.
 
 **Valor investido no fim do mês M**
 
 ```
 valor inicial
-+ receitas executadas − despesas executadas   (do mês inicial até M)
-+ rendimentos − prejuízos                     (do mês inicial até M)
++ receitas executadas − despesas executadas − faturas pagas   (do mês inicial até M)
++ rendimentos − prejuízos                                     (do mês inicial até M)
 ```
 
 O valor inicial é o que existia no **começo** do mês informado. Meses antes dele não contam. Depósitos e saques antigos (`isInvestmentMove`) são neutros: o dinheiro só muda de lugar.
@@ -76,3 +76,14 @@ Mantém a ideia do v2: um JSON com todas as seções, mesmo vazias, cada uma com
 3. Arquivo v3 e conversão de v1 e v2.
 4. Telas.
 5. Documentação, versão 0.7.0, `flutter analyze` e `flutter test`.
+
+## 6. Ajustes da 0.7.1
+
+**Cartão não é despesa fixa.** O banco já guardava os dois em tabelas separadas; a mistura estava nas listas, nos totais e no que era cadastrado como despesa fixa.
+
+- **Cálculos:** `MonthSummary.expensesCents` são só as despesas, e `invoicesCents`, as faturas. A soma é `forecastSpentCents` (gasto previsto). Investimentos também separa despesas executadas de faturas pagas.
+- **Telas:** cartões têm seção própria em Mês atual e Mês base, e "Despesas gerais" (Início) não lista mais faturas.
+- **Migração (Drift v4 → v5):** despesa fixa com nome de cartão ("Cartão X", "Fatura do cartão X" ou "Fatura X", se X for um cartão cadastrado) vira cartão. A meta é o valor da despesa, e as versões e os lançamentos dos meses vão junto. Fica de fora a despesa paga em outro cartão, que já é detalhe da fatura. Nenhum item é juntado a outro nem apagado.
+- **Arquivo v3:** o formato não muda. A importação faz a mesma separação, com aviso no resumo, e as instruções para a IA explicam a diferença.
+
+**Totais das seções:** valor esperado de cada item, sem o que foi removido do mês e sem a despesa que já está na fatura. Em Mês base, vale o que o modelo gera no mês de hoje; item que só começa depois aparece na lista, mas ainda não soma.

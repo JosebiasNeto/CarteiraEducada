@@ -7,7 +7,8 @@ import 'package:carteira_educada/domain/models/models.dart';
 import 'package:carteira_educada/features/home/store/month_store.dart';
 import 'package:carteira_educada/features/onboarding/screens/onboarding_screen.dart';
 import 'package:carteira_educada/features/settings/store/base_store.dart';
-import 'package:carteira_educada/features/shared/widgets/money_field.dart';
+import 'package:carteira_educada/features/shared/widgets/entry_tile.dart';
+import 'package:carteira_educada/features/shared/widgets/form_fields.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -206,11 +207,15 @@ void main() {
   ) async {
     await _pumpWithSeed(tester);
 
-    // Aluguel 2.000 + fatura 1.000; o streaming já está na fatura.
+    // Só o aluguel: a fatura não é despesa, e o streaming já está nela.
     expect(find.text('Aluguel'), findsNothing);
     await tester.tap(find.text('Despesas gerais'));
     await tester.pumpAndSettle();
-    expect(find.text('R\$ 3.000,00'), findsOneWidget);
+    final expenses = find.byKey(const Key('expenses-card'));
+    Finder inExpenses(String text) =>
+        find.descendant(of: expenses, matching: find.text(text));
+    expect(inExpenses('R\$ 2.000,00'), findsWidgets);
+    expect(inExpenses('Roxinho •1234'), findsNothing);
     expect(find.text('Aluguel'), findsOneWidget);
     expect(find.textContaining('já está na fatura'), findsOneWidget);
     await tester.tap(find.text('Aluguel'));
@@ -232,10 +237,100 @@ void main() {
 
     // Receita 5.000 − 350 gastos; − 3.000 previstos.
     expect(find.text('R\$ 4.650,00'), findsOneWidget);
-    expect(find.text('R\$ 2.000,00'), findsWidgets);
+    // O resumo mostra as faturas à parte das despesas.
+    await tester.ensureVisible(find.text('Resumo do mês'));
+    await tester.tap(find.text('Resumo do mês'));
+    await tester.pumpAndSettle();
+    String value(String label) => tester
+        .widget<ValueRow>(find.widgetWithText(ValueRow, label))
+        .cents
+        .toString();
+    expect(value('Gasto previsto'), '300000');
+    expect(value('• Despesas'), '200000');
+    expect(value('• Faturas dos cartões'), '100000');
   });
 
-  testWidgets('Mês: deslizar ou tocar no ícone marca como executado', (
+  /// Total no cabeçalho de uma seção.
+  int sectionTotal(WidgetTester tester, String title) => tester
+      .widget<CollapsibleSection>(
+        find.widgetWithText(CollapsibleSection, title),
+      )
+      .totalCents;
+
+  testWidgets('Mês atual: cartões à parte, com total, e seções recolhem', (
+    tester,
+  ) async {
+    await _pumpWithSeed(tester);
+    await tester.tap(find.text('Mês atual'));
+    await tester.pumpAndSettle();
+
+    expect(sectionTotal(tester, 'Receitas previstas'), 500000);
+    expect(sectionTotal(tester, 'Receitas avulsas'), 0);
+    expect(sectionTotal(tester, 'Cartões'), 100000);
+    expect(sectionTotal(tester, 'Despesas previstas'), 200000);
+    expect(sectionTotal(tester, 'Despesas avulsas'), 0);
+    Finder inSection(String title, String text) => find.descendant(
+      of: find.widgetWithText(CollapsibleSection, title),
+      matching: find.text(text),
+    );
+    expect(inSection('Cartões', 'Roxinho •1234'), findsOneWidget);
+    expect(inSection('Despesas previstas', 'Roxinho •1234'), findsNothing);
+    expect(find.text('Saldo previsto'), findsOneWidget);
+
+    // Recolhida, a seção mantém o total e esconde os itens.
+    await tester.tap(find.text('Despesas previstas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aluguel'), findsNothing);
+    expect(inSection('Despesas previstas', 'R\$ 2.000,00'), findsOneWidget);
+
+    // Continua recolhida ao trocar de mês e volta ao expandir.
+    getIt<MonthStore>().goNext();
+    await tester.pumpAndSettle();
+    expect(find.text('Aluguel'), findsNothing);
+    await tester.tap(find.text('Despesas previstas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aluguel'), findsOneWidget);
+  });
+
+  testWidgets('Mês base: total de cada seção, que recolhe e expande', (
+    tester,
+  ) async {
+    await _pumpWithSeed(tester);
+    await tester.runAsync(() async {
+      await getIt<BaseStore>().setMonthlyInvestmentGoal(50000);
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+    });
+    await tester.tap(find.text('Mês base'));
+    await tester.pumpAndSettle();
+
+    expect(sectionTotal(tester, 'Cartões'), 100000);
+    // Sem o streaming, que já está na fatura.
+    expect(sectionTotal(tester, 'Despesas fixas'), 200000);
+    expect(sectionTotal(tester, 'Receitas fixas'), 500000);
+    expect(sectionTotal(tester, 'Meta de investimento'), 50000);
+    expect(find.text('Sobra para investir'), findsOneWidget);
+
+    for (final (title, item) in [
+      ('Cartões', 'Roxinho •1234'),
+      ('Despesas fixas', 'Aluguel'),
+      ('Receitas fixas', 'Salário'),
+      ('Meta de investimento', 'Meta de investimento mensal'),
+    ]) {
+      final header = find.descendant(
+        of: find.widgetWithText(CollapsibleSection, title),
+        matching: find.text(title),
+      );
+      expect(find.text(item), findsOneWidget);
+      await tester.tap(header);
+      await tester.pumpAndSettle();
+      expect(find.text(item), findsNothing, reason: title);
+      await tester.tap(header);
+      await tester.pumpAndSettle();
+      expect(find.text(item), findsOneWidget, reason: title);
+    }
+  });
+
+  testWidgets('Mês atual: deslizar ou tocar no ícone marca como executado', (
     tester,
   ) async {
     await _pumpWithSeed(tester);
@@ -247,7 +342,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tester.tap(find.text('Mês'));
+    await tester.tap(find.text('Mês atual'));
     await tester.pumpAndSettle();
     for (final title in [
       'Receitas previstas',
@@ -269,7 +364,7 @@ void main() {
     expect(find.textContaining('· Executado'), findsOneWidget);
   });
 
-  testWidgets('Mês: avulsa lançada, editada e excluída; prevista removida e de volta', (
+  testWidgets('Mês atual: avulsa lançada, editada e excluída; prevista removida e de volta', (
     tester,
   ) async {
     await _pumpWithSeed(tester);
@@ -281,7 +376,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tapAndWait(find.text('Mês'));
+    await tapAndWait(find.text('Mês atual'));
     await tapAndWait(find.text('Adicionar despesa avulsa'));
     await tester.enterText(find.byKey(const Key('oneoff-name')), 'Presente');
     await tester.enterText(find.byType(MoneyField), '12000');
@@ -312,7 +407,7 @@ void main() {
   ) async {
     await _pumpWithSeed(tester);
 
-    await tester.tap(find.text('Mês'));
+    await tester.tap(find.text('Mês atual'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Aluguel').last);
     await tester.pumpAndSettle();
@@ -364,7 +459,7 @@ void main() {
     expect(find.textContaining('muda em janeiro de 2027'), findsOneWidget);
 
     // Dezembro continua com R$ 5.000; janeiro já mostra R$ 6.000.
-    await tester.tap(find.text('Mês'));
+    await tester.tap(find.text('Mês atual'));
     await tester.pumpAndSettle();
     expect(find.text('R\$ 5.000,00'), findsWidgets);
 

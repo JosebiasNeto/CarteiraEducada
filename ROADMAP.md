@@ -65,7 +65,13 @@ Plano: [`docs/REORGANIZACAO_0_7.md`](docs/REORGANIZACAO_0_7.md). Substitui as te
 - [x] Rendimentos, prejuízos e projeção com a Selic
 - [x] Formato v3 do arquivo, com importação de v1 e v2
 - [x] Migração do banco (v3 → v4) testada com um banco da 0.6.1
-- [ ] Excluir os arquivos sem uso, com o OK do Neto: `lib/domain/rules/month_closing.dart` e `lib/features/home/widgets/close_month_sheet.dart`
+- [x] Excluir os arquivos sem uso, com o OK do Neto: `lib/domain/rules/month_closing.dart` e `lib/features/home/widgets/close_month_sheet.dart`
+
+### Ajustes · 0.7.1
+
+- [x] Cartões separados das despesas fixas nas telas, nos cálculos, no banco (v4 → v5) e no arquivo v3
+- [x] Aba "Mês" renomeada para "Mês atual"
+- [x] Seções com total no cabeçalho, que recolhem e expandem, em Mês atual e Mês base
 
 ## Fase 5 — Publicação nas lojas
 
@@ -130,6 +136,12 @@ Todo envio depende de aprovação do Neto.
 | D23 ✅ | **O valor investido nunca é editado direto.** Muda pelo valor inicial (com mês e ano), pelo resultado do que foi executado e por rendimentos ou prejuízos. Substitui o fechamento do mês (D5, D5a, D10 e D13) e a regra de perda como despesa |
 | D24 ✅ | **Projeção** com a meta de investimento mensal e taxa editável. A Selic é buscada na internet só quando a pessoa toca no botão; fora isso, o app é offline |
 | D25 ✅ | **Arquivo v3**, com meses anteriores e futuros. v1 e v2 continuam aceitos |
+
+### Definitivas (Neto, 2026-12-03, ajustes 0.7.1)
+
+| ID | Decisão |
+|----|---------|
+| D26 ✅ | **Cartão não é despesa fixa.** Cartões têm seção própria (meta e fatura). As faturas entram no resumo do mês como faturas, não como despesas |
 
 ### Pendentes
 

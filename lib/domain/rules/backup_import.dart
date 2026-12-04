@@ -1,6 +1,7 @@
 import '../../core/month/month_key.dart';
 import '../models/models.dart';
 import 'backup_codec.dart';
+import 'card_expenses.dart';
 import 'month_generator.dart';
 
 /// Relatório pronto para criar: `data` é exatamente o que será gravado.
@@ -24,6 +25,7 @@ class ReportImport {
 ///   segue o mês base. Nos anteriores, o arquivo prevalece sempre.
 /// - Lançamento de um item fixo ou anual que não veio vira avulso.
 /// - Referência a cartão que não existe vira pagamento no caixa.
+/// - Cartão que veio como despesa fixa vai para os cartões.
 ReportImport planReport({
   required String name,
   required BackupData incoming,
@@ -31,16 +33,27 @@ ReportImport planReport({
   List<String> warnings = const [],
 }) {
   final notes = [...warnings];
-  final cardIds = {for (final c in incoming.cards) c.id};
+  final (:cards, recurring: fixedItems, :entries, :moved) = separateCards(
+    cards: incoming.cards,
+    recurring: incoming.recurringItems,
+    entries: incoming.entries,
+  );
+  for (final name in moved) {
+    notes.add(
+      '"$name" veio como despesa fixa, mas é um cartão: foi para os cartões. '
+      'Confira se ele não ficou repetido.',
+    );
+  }
+  final cardIds = {for (final c in cards) c.id};
   final recurring = [
-    for (final r in incoming.recurringItems) _fixRecurringCard(r, cardIds),
+    for (final r in fixedItems) _fixRecurringCard(r, cardIds),
   ];
   final annual = [
     for (final a in incoming.annualItems) _fixAnnualCard(a, cardIds),
   ];
   for (final name in [
     for (final (i, r) in recurring.indexed)
-      if (r.paidWithCardId != incoming.recurringItems[i].paidWithCardId) r.name,
+      if (r.paidWithCardId != fixedItems[i].paidWithCardId) r.name,
     for (final (i, a) in annual.indexed)
       if (a.paidWithCardId != incoming.annualItems[i].paidWithCardId) a.name,
   ]) {
@@ -55,14 +68,14 @@ ReportImport planReport({
   final recurringIds = {for (final r in recurring) r.id};
   final annualIds = {for (final a in annual) a.id};
   final invoiceIds = {
-    for (final e in incoming.entries)
+    for (final e in entries)
       if (e.kind == EntryKind.card) e.sourceId,
   };
   final byMonth = <MonthKey, List<MonthEntry>>{
     for (final m in months) m: [],
   };
   final movedOut = <MonthKey, Set<String>>{};
-  for (final e in incoming.entries) {
+  for (final e in entries) {
     final hasSource = switch (e.source) {
       EntrySource.recurring => recurringIds.contains(e.sourceId),
       EntrySource.annual => annualIds.contains(e.sourceId),
@@ -94,7 +107,7 @@ ReportImport planReport({
         month: month,
         recurring: recurring,
         annual: annual,
-        cards: incoming.cards,
+        cards: cards,
       ),
       movedOutOriginKeys: movedOut[month] ?? const {},
     );
@@ -133,7 +146,7 @@ ReportImport planReport({
       },
       recurringItems: recurring,
       annualItems: annual,
-      cards: incoming.cards,
+      cards: cards,
       months: months,
       entries: [for (final m in months) ...byMonth[m]!],
       investmentMoves: incoming.investmentMoves,

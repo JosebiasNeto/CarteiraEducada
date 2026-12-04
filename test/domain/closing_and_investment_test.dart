@@ -50,7 +50,8 @@ void main() {
       expect(l.balanceAtEndOf(nov), 1200000);
       expect(l.balanceAtEndOf(dec), 1150000);
       expect(l.balanceAtEndOf(jan), 1150000);
-      expect((l.incomesIn(nov), l.expensesIn(nov)), (500000, 300000));
+      expect((l.incomesIn(nov), l.expensesIn(nov)), (500000, 200000));
+      expect(l.invoicesIn(nov), 100000);
     });
 
     test('só o executado conta', () {

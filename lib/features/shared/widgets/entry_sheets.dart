@@ -90,7 +90,7 @@ Future<void> showEntrySheet(
 }
 
 /// Painel da fatura. No Início (`valueOnly`), só atualiza o valor atual; em
-/// Mês, também marca como paga ou remove do mês.
+/// Mês atual, também marca como paga ou remove do mês.
 Future<void> showCardSheet(
   BuildContext context,
   MonthStore store,

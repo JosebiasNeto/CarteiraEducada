@@ -62,8 +62,9 @@ class HomeScreen extends StatelessWidget {
                   _EntriesCard(
                     key: const Key('expenses-card'),
                     title: 'Despesas gerais',
+                    hint: 'Sem as faturas dos cartões',
                     totalCents: s.expensesCents,
-                    entries: entries.where((e) => e.kind != EntryKind.income),
+                    entries: entries.where((e) => e.kind == EntryKind.expense),
                     emptyText: 'Nenhuma despesa neste mês.',
                   ),
                   _EntriesCard(
@@ -104,7 +105,9 @@ class HomeScreen extends StatelessWidget {
                           children: [
                             ValueRow('Receita prevista', s.incomesCents),
                             ValueRow('Gasto até agora', s.spentCents),
-                            ValueRow('Gasto previsto', s.expensesCents),
+                            ValueRow('Gasto previsto', s.forecastSpentCents),
+                            ValueRow('• Despesas', s.expensesCents),
+                            ValueRow('• Faturas dos cartões', s.invoicesCents),
                           ],
                         ),
                       ),
@@ -151,16 +154,25 @@ class _EntriesCard extends StatelessWidget {
     required this.totalCents,
     required this.entries,
     required this.emptyText,
+    this.hint,
   });
 
   final String title;
   final int totalCents;
   final Iterable<MonthEntry> entries;
   final String emptyText;
+  final String? hint;
 
   @override
   Widget build(BuildContext context) => _ExpandableCard(
-    header: ValueRow(title, totalCents, bold: true),
+    header: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ValueRow(title, totalCents, bold: true),
+        if (hint != null)
+          Text(hint!, style: Theme.of(context).textTheme.bodySmall),
+      ],
+    ),
     children: [
       for (final e in sortedByDay(entries))
         EntryTile(entry: e, subtitle: entryTags(e)),

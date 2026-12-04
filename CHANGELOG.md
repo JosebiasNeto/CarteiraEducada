@@ -4,6 +4,25 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ## [Não lançado]
 
+## [0.7.1] - 2026-12-03
+
+### Adicionado
+
+- **Mês atual e Mês base:** cada seção mostra o total no cabeçalho e pode ser recolhida e expandida. No topo, um total geral com receitas, cartões, despesas e o que sobra.
+
+### Alterado
+
+- A aba **Mês** agora se chama **Mês atual**.
+- **Investimentos** mostra as faturas pagas separadas das despesas executadas.
+- `pubspec.yaml`: versão `0.7.1+9`.
+
+### Corrigido
+
+- **Cartão não é mais tratado como despesa fixa.** As faturas saíram de "Despesas previstas" (Mês atual) e de "Despesas gerais" (Início) e têm seção e total próprios. O resumo do mês continua contando as faturas, agora como faturas, e os saldos não mudam.
+- **Esquema Drift v5:** despesa fixa que era um cartão ("Cartão X", "Fatura do cartão X" ou "Fatura X", se X for um cartão cadastrado) passa para os cartões, com o histórico e os lançamentos. Nada é apagado. Se o mesmo cartão já estava cadastrado, ele aparece duas vezes e um dos dois pode ser encerrado.
+- A importação faz a mesma separação e avisa no resumo. O arquivo v3 explica a diferença para a IA.
+- Em Mês base, a despesa paga no cartão não soma de novo, porque já está na fatura.
+
 ## [0.7.0] - 2026-12-03
 
 Reorganização do app. Plano e regras: `docs/REORGANIZACAO_0_7.md`.

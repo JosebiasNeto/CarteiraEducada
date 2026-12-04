@@ -291,7 +291,7 @@ void main() {
         paidWithCardId: 10,
       );
       final s = MonthSummary.of(const [decCard, janCard, janDetail]);
-      expect(s.expensesCents, 200000);
+      expect((s.expensesCents, s.invoicesCents), (0, 200000));
       expect(s.cards.length, 2);
       expect(s.cards[0].detailCents, 0);
       expect(s.cards[1].detailCents, 5000);

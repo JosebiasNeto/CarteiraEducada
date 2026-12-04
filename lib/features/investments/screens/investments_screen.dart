@@ -211,6 +211,7 @@ class _BalanceCard extends StatelessWidget {
             ValueRow('No começo do mês', ledger.balanceAtStartOf(month)),
             ValueRow('Receitas executadas', ledger.incomesIn(month)),
             ValueRow('Despesas executadas', -ledger.expensesIn(month)),
+            ValueRow('Faturas pagas', -ledger.invoicesIn(month)),
             ValueRow('Rendimentos e prejuízos', ledger.movesIn(month)),
           ],
         ),

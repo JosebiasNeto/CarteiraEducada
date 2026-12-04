@@ -140,8 +140,10 @@ void main() {
 
     test('sem nada executado: gasto até agora é zero', () {
       final s = summary();
-      // Aluguel 2.000 + aporte 500 + fatura (meta) 1.000; streaming já está nela.
-      expect(s.expensesCents, 350000);
+      // Aluguel 2.000 + aporte 500; o streaming já está na fatura.
+      expect(s.expensesCents, 250000);
+      expect(s.invoicesCents, 100000);
+      expect(s.forecastSpentCents, 350000);
       expect(s.spentCents, 0);
       expect(s.availableNowCents, 500000);
       expect(s.forecastBalanceCents, 150000);
@@ -159,13 +161,13 @@ void main() {
       expect(s.spentCents, 240000);
       expect(s.availableNowCents, 260000);
       // A fatura aberta ainda conta a meta inteira no gasto previsto.
-      expect(s.expensesCents, 360000);
+      expect((s.expensesCents, s.invoicesCents), (260000, 100000));
       expect(s.forecastBalanceCents, 140000);
     });
 
     test('fatura acima da meta aumenta o gasto previsto', () {
       final s = summary({card: (e) => e.copyWith(actualCents: () => 120000)});
-      expect(s.expensesCents, 370000);
+      expect((s.expensesCents, s.invoicesCents), (250000, 120000));
       expect(s.cards.single.progress.percent, 120);
     });
 
@@ -174,7 +176,7 @@ void main() {
         card: (e) =>
             e.copyWith(status: EntryStatus.done, actualCents: () => 70000),
       });
-      expect((s.expensesCents, s.spentCents), (320000, 70000));
+      expect((s.forecastSpentCents, s.spentCents), (320000, 70000));
     });
 
     test('fatura paga sem valor informado vale a meta', () {
@@ -188,7 +190,7 @@ void main() {
         'Salário': (e) => e.copyWith(status: EntryStatus.done),
         'Aluguel': (e) => e.copyWith(status: EntryStatus.skipped),
       });
-      expect((s.incomesCents, s.expensesCents), (500000, 150000));
+      expect((s.incomesCents, s.expensesCents), (500000, 50000));
       expect(
         summary({
           'Salário': (e) => e.copyWith(status: EntryStatus.skipped),

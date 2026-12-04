@@ -28,10 +28,13 @@ class InvestmentLedger {
   bool counts(MonthKey month) => !month.isBefore(settings.firstMonth);
 
   /// Receitas executadas no mês.
-  int incomesIn(MonthKey month) => _effects(month).where((c) => c > 0).sum;
+  int incomesIn(MonthKey month) => _effectIn(month, EntryKind.income);
 
-  /// Despesas executadas no mês (valor positivo).
-  int expensesIn(MonthKey month) => -_effects(month).where((c) => c < 0).sum;
+  /// Despesas executadas no mês, sem as faturas (valor positivo).
+  int expensesIn(MonthKey month) => -_effectIn(month, EntryKind.expense);
+
+  /// Faturas pagas no mês (valor positivo).
+  int invoicesIn(MonthKey month) => -_effectIn(month, EntryKind.card);
 
   /// Rendimentos menos prejuízos do mês.
   int movesIn(MonthKey month) =>
@@ -52,8 +55,10 @@ class InvestmentLedger {
   /// Valor investido no fim do mês, com o que foi executado até agora.
   int balanceAtEndOf(MonthKey month) => balanceAtStartOf(month.next);
 
-  Iterable<int> _effects(MonthKey month) =>
-      entries.where((e) => e.monthKey == month).map(investmentEffectOf);
+  int _effectIn(MonthKey month, EntryKind kind) => entries
+      .where((e) => e.monthKey == month && e.kind == kind)
+      .map(investmentEffectOf)
+      .sum;
 }
 
 extension on Iterable<int> {

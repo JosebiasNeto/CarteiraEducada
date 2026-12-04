@@ -73,7 +73,7 @@ class _AppShellState extends State<AppShell> {
           NavigationDestination(
             icon: Icon(Icons.calendar_month_outlined),
             selectedIcon: Icon(Icons.calendar_month),
-            label: 'Mês',
+            label: 'Mês atual',
           ),
           NavigationDestination(
             icon: Icon(Icons.event_repeat_outlined),

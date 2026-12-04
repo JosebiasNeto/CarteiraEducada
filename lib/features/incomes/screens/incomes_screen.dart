@@ -7,7 +7,7 @@ import '../../home/store/month_store.dart';
 import '../../shared/widgets/entry_section.dart';
 import '../../shared/widgets/one_off_sheet.dart';
 
-/// Receitas previstas e avulsas, na aba Mês.
+/// Receitas previstas e avulsas, na aba Mês atual.
 class IncomesSections extends StatelessWidget {
   const IncomesSections({super.key});
 

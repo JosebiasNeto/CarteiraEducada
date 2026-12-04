@@ -6,6 +6,7 @@ import '../../../core/month/month_key.dart';
 import '../../../data/repositories/finance_repository.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/rules/backup_codec.dart';
+import '../../../domain/rules/base_totals.dart';
 
 /// Relatórios e, do relatório ativo, o mês base (recorrentes, cartões, anuais)
 /// e as configurações.
@@ -45,6 +46,15 @@ class BaseStore {
   );
   late final activeCards = computed(
     () => cards.value.where((c) => c.isActiveOrFuture(today)).toList(),
+  );
+
+  /// Totais do mês base, com o que vale no mês de hoje.
+  late final totals = computed(
+    () => baseTotals(
+      month: today,
+      recurring: recurring.value,
+      cards: cards.value,
+    ),
   );
   late final backupReminderDue = computed(
     () => isBackupReminderDue(

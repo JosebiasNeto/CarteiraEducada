@@ -23,36 +23,35 @@ class CardStatus {
   bool get detailExceedsInvoice => detailCents > entry.forecastCents;
 }
 
-/// Resumo do mês. O que foi removido do mês fica fora de tudo.
+/// Total de uma lista de lançamentos, usado em cada seção e no resumo. Fica
+/// fora o que foi removido do mês e a despesa que já está numa fatura.
+int totalOf(Iterable<MonthEntry> entries) => entries
+    .where((e) => !e.isSkipped && !e.isCardDetail)
+    .fold(0, (sum, e) => sum + e.forecastCents);
+
+/// Resumo do mês. Faturas de cartão e despesas são somadas à parte, e só se
+/// juntam no gasto do mês. O que foi removido do mês fica fora de tudo.
 class MonthSummary {
   const MonthSummary({
     required this.incomesCents,
     required this.expensesCents,
+    required this.invoicesCents,
     required this.spentCents,
     required this.cards,
   });
 
   factory MonthSummary.of(List<MonthEntry> entries) {
-    var incomes = 0;
-    var expenses = 0;
-    var spent = 0;
-    final detailByCard = <(int, int), int>{};
+    int total(EntryKind kind) => totalOf(entries.where((e) => e.kind == kind));
 
+    var paidExpenses = 0;
+    final detailByCard = <(int, int), int>{};
     for (final e in entries) {
-      if (e.isSkipped) continue;
+      if (e.isSkipped || e.kind != EntryKind.expense) continue;
       if (e.isCardDetail) {
         final key = (e.paidWithCardId!, e.effectiveReferenceMonth.value);
         detailByCard[key] = (detailByCard[key] ?? 0) + e.valueCents;
-        continue;
-      }
-      switch (e.kind) {
-        case EntryKind.income:
-          incomes += e.forecastCents;
-        case EntryKind.expense:
-          expenses += e.forecastCents;
-          if (e.isDone) spent += e.valueCents;
-        case EntryKind.card:
-          expenses += e.forecastCents;
+      } else if (e.isDone) {
+        paidExpenses += e.valueCents;
       }
     }
 
@@ -67,9 +66,10 @@ class MonthSummary {
           ),
     ];
     return MonthSummary(
-      incomesCents: incomes,
-      expensesCents: expenses,
-      spentCents: cards.fold(spent, (sum, c) => sum + c.spentCents),
+      incomesCents: total(EntryKind.income),
+      expensesCents: total(EntryKind.expense),
+      invoicesCents: total(EntryKind.card),
+      spentCents: cards.fold(paidExpenses, (sum, c) => sum + c.spentCents),
       cards: cards,
     );
   }
@@ -77,12 +77,18 @@ class MonthSummary {
   /// Receita prevista: todas as receitas do mês, executadas ou não.
   final int incomesCents;
 
-  /// Gasto previsto: todas as despesas e faturas do mês.
+  /// Despesas previstas, sem as faturas dos cartões.
   final int expensesCents;
+
+  /// Faturas previstas dos cartões.
+  final int invoicesCents;
 
   /// Gasto até agora: despesas executadas e o valor atual das faturas.
   final int spentCents;
   final List<CardStatus> cards;
+
+  /// Gasto previsto: despesas e faturas.
+  int get forecastSpentCents => expensesCents + invoicesCents;
 
   /// Gasto de todos os cartões do mês contra a soma das metas.
   GoalProgress get cardsProgress =>
@@ -92,5 +98,5 @@ class MonthSummary {
   int get availableNowCents => incomesCents - spentCents;
 
   /// Receita prevista − gasto previsto.
-  int get forecastBalanceCents => incomesCents - expensesCents;
+  int get forecastBalanceCents => incomesCents - forecastSpentCents;
 }

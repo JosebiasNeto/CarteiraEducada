@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import '../../domain/models/models.dart';
+import '../../domain/rules/card_expenses.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -26,7 +27,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'carteira_educada'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -52,6 +53,7 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 3) await _addReports(m);
       if (from < 4) await _settleClosedMonths();
+      if (from < 5) await _moveCardsOutOfExpenses();
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -74,6 +76,52 @@ class AppDatabase extends _$AppDatabase {
     'AND m.report_id = month_entries.report_id '
     'AND m.month_key = month_entries.month_key)',
   );
+
+  /// v5: cartão cadastrado como despesa fixa passa para os cartões, com o
+  /// histórico e os lançamentos dele. Nenhum valor muda. Equivale a
+  /// `separateCards`, usado na importação.
+  Future<void> _moveCardsOutOfExpenses() => transaction(() async {
+    final cards = await customSelect(
+      'SELECT report_id, nickname FROM cards',
+    ).get();
+    const attached = 'paid_with_card_id IS NOT NULL OR is_investment_move = 1';
+    final items = await customSelect(
+      "SELECT id, report_id, name FROM recurring_items WHERE kind = 'expense' "
+      'AND NOT ($attached) '
+      'AND id NOT IN (SELECT item_id FROM recurring_versions WHERE $attached) '
+      'AND id NOT IN (SELECT source_id FROM month_entries '
+      "WHERE source = 'recurring' AND source_id IS NOT NULL AND ($attached))",
+    ).get();
+    for (final item in items) {
+      final id = item.read<int>('id');
+      final isCard = isCardExpenseName(item.read<String>('name'), [
+        for (final c in cards)
+          if (c.read<int>('report_id') == item.read<int>('report_id'))
+            c.read<String>('nickname'),
+      ]);
+      if (!isCard) continue;
+      final cardId = await customInsert(
+        'INSERT INTO cards (report_id, nickname, goal_cents, payment_day, '
+        'valid_from, valid_to, sort_order) SELECT report_id, name, '
+        'amount_cents, COALESCE(day, 1), valid_from, valid_to, sort_order '
+        'FROM recurring_items WHERE id = ?',
+        variables: [Variable(id)],
+      );
+      for (final sql in [
+        'INSERT INTO card_versions (card_id, nickname, goal_cents, '
+            'payment_day, valid_from, valid_to) SELECT $cardId, name, '
+            'amount_cents, COALESCE(day, 1), valid_from, valid_to '
+            'FROM recurring_versions WHERE item_id = $id ORDER BY id',
+        "UPDATE month_entries SET kind = 'card', source = 'card', "
+            'source_id = $cardId, goal_cents = base_cents '
+            "WHERE source = 'recurring' AND source_id = $id",
+        'DELETE FROM recurring_versions WHERE item_id = $id',
+        'DELETE FROM recurring_items WHERE id = $id',
+      ]) {
+        await customStatement(sql);
+      }
+    }
+  });
 
   /// v3: tudo o que existe passa a ser do "Relatório padrão".
   Future<void> _addReports(Migrator m) async {

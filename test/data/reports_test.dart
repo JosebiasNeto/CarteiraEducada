@@ -304,6 +304,58 @@ void main() {
     );
   });
 
+  test('migração v4 → v5: cartão em despesas fixas vira cartão, sem perdas', () async {
+    final upgraded = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) => raw
+          ..execute(File('test/fixtures/banco_0_6_1.sql').readAsStringSync())
+          ..execute(_misplacedCard)
+          ..execute('PRAGMA user_version = 4'),
+      ),
+    );
+    addTearDown(upgraded.close);
+    final migrated = FinanceRepository(upgraded, today: () => dec);
+
+    expect((await migrated.readRecurring()).map((r) => r.name), [
+      'Salário',
+      'Aluguel',
+      'Streaming',
+      'Aporte',
+    ]);
+    final card = (await migrated.readCards()).last;
+    expect((card.nickname, card.paymentDay), ('Cartão Azul', 12));
+    expect(card.versions.map((v) => (v.goalCents, v.validFrom, v.validTo)), [
+      (70000, null, nov),
+      (80000, dec, null),
+    ]);
+
+    final november = (await migrated.readEntries(
+      nov,
+    )).singleWhere((e) => e.name == 'Cartão Azul');
+    expect((november.kind, november.sourceId), (EntryKind.card, card.id));
+    expect((november.valueCents, november.goalCents), (65000, 70000));
+    expect((november.isDone, november.note), (true, 'pix'));
+
+    // O mês base continua atualizando a fatura, sem criar outra.
+    await migrated.bootstrap();
+    await migrated.saveCard(
+      CreditCard(
+        id: card.id,
+        nickname: card.nickname,
+        goalCents: 90000,
+        paymentDay: 12,
+      ),
+    );
+    final december = (await migrated.readEntries(
+      dec,
+    )).singleWhere((e) => e.name == 'Cartão Azul');
+    expect(december.plannedCents, 90000);
+    expect(
+      await upgraded.customSelect('PRAGMA foreign_key_check').get(),
+      isEmpty,
+    );
+  });
+
   test('migração v2 → v3: tudo vira o Relatório padrão, sem perder dados', () async {
     final upgraded = AppDatabase(
       NativeDatabase.memory(
@@ -361,6 +413,15 @@ void main() {
     expect((await migrated.readEntries(dec)).map((e) => e.id), contains(7));
   });
 }
+
+/// Um cartão cadastrado como despesa fixa, já pago em novembro.
+const _misplacedCard = '''
+INSERT INTO recurring_items VALUES(5,1,'expense','Cartão Azul',80000,12,NULL,0,NULL,NULL,0);
+INSERT INTO recurring_versions VALUES(5,5,'Cartão Azul',70000,12,NULL,0,NULL,202611);
+INSERT INTO recurring_versions VALUES(6,5,'Cartão Azul',80000,12,NULL,0,202612,NULL);
+INSERT INTO month_entries VALUES(18,1,202611,202611,'expense','recurring',5,'Cartão Azul',70000,70000,65000,NULL,NULL,0,'done',12,'pix',1797303600);
+INSERT INTO month_entries VALUES(19,1,202612,202612,'expense','recurring',5,'Cartão Azul',80000,80000,NULL,NULL,NULL,0,'pending',12,NULL,1797303600);
+''';
 
 /// Esquema da versão 0.5.0, com dados em todas as tabelas.
 const _schemaV2 = [

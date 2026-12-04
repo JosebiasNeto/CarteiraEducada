@@ -47,7 +47,7 @@ void main() {
     await pumpApp(tester);
     for (final label in [
       'Início',
-      'Mês',
+      'Mês atual',
       'Mês base',
       'Investimentos',
       'Configurações',
@@ -73,9 +73,9 @@ void main() {
     expect(find.text('dezembro de 2026'), findsWidgets);
   });
 
-  testWidgets('marcar uma receita como executada na aba Mês', (tester) async {
+  testWidgets('marcar uma receita como executada na aba Mês atual', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.text('Mês'));
+    await tester.tap(find.text('Mês atual'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Salário'));
     await tester.pumpAndSettle();

@@ -23,42 +23,75 @@ class BaseScreen extends StatelessWidget {
         final incomes = recurring.where((i) => i.kind == FlowKind.income);
         final expenses = recurring.where((i) => i.kind == FlowKind.expense);
         final goal = store.settings.value.monthlyInvestmentGoalCents;
-        return ListView(
+        final totals = store.totals.value;
+        // Sem lista preguiçosa: ela esqueceria as seções recolhidas.
+        return SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: 24),
-          children: [
-            const SectionHeader('Metas dos cartões'),
-            for (final c in store.activeCards.value)
-              _cardTile(context, store, c),
-            AddTile(
-              key: const Key('add-card'),
-              label: 'Adicionar cartão',
-              onTap: () => showCardEditSheet(context, store),
-            ),
-            const SectionHeader('Despesas fixas'),
-            for (final i in expenses) _recurringTile(context, store, i),
-            AddTile(
-              key: const Key('add-expense'),
-              label: 'Adicionar despesa fixa',
-              onTap: () =>
-                  showRecurringSheet(context, store, kind: FlowKind.expense),
-            ),
-            const SectionHeader('Receitas fixas'),
-            for (final i in incomes) _recurringTile(context, store, i),
-            AddTile(
-              key: const Key('add-income'),
-              label: 'Adicionar receita fixa',
-              onTap: () =>
-                  showRecurringSheet(context, store, kind: FlowKind.income),
-            ),
-            const SectionHeader('Investimento'),
-            ListTile(
-              key: const Key('monthly-goal'),
-              leading: const Icon(Icons.flag_outlined),
-              title: const Text('Meta de investimento mensal'),
-              trailing: Text(formatCents(goal)),
-              onTap: () => _editGoal(context, store, goal),
-            ),
-          ],
+          child: Column(
+            children: [
+              TotalsStrip(summary: totals, balanceLabel: 'Sobra para investir'),
+              CollapsibleSection(
+                title: 'Cartões',
+                hint: 'Meta de gasto. Não é despesa fixa.',
+                totalCents: totals.invoicesCents,
+                children: [
+                  for (final c in store.activeCards.value)
+                    _cardTile(context, store, c),
+                  AddTile(
+                    key: const Key('add-card'),
+                    label: 'Adicionar cartão',
+                    onTap: () => showCardEditSheet(context, store),
+                  ),
+                ],
+              ),
+              CollapsibleSection(
+                title: 'Despesas fixas',
+                hint: 'Contas de todo mês, sem os cartões',
+                totalCents: totals.expensesCents,
+                children: [
+                  for (final i in expenses) _recurringTile(context, store, i),
+                  AddTile(
+                    key: const Key('add-expense'),
+                    label: 'Adicionar despesa fixa',
+                    onTap: () => showRecurringSheet(
+                      context,
+                      store,
+                      kind: FlowKind.expense,
+                    ),
+                  ),
+                ],
+              ),
+              CollapsibleSection(
+                title: 'Receitas fixas',
+                totalCents: totals.incomesCents,
+                children: [
+                  for (final i in incomes) _recurringTile(context, store, i),
+                  AddTile(
+                    key: const Key('add-income'),
+                    label: 'Adicionar receita fixa',
+                    onTap: () => showRecurringSheet(
+                      context,
+                      store,
+                      kind: FlowKind.income,
+                    ),
+                  ),
+                ],
+              ),
+              CollapsibleSection(
+                title: 'Meta de investimento',
+                totalCents: goal,
+                children: [
+                  ListTile(
+                    key: const Key('monthly-goal'),
+                    leading: const Icon(Icons.flag_outlined),
+                    title: const Text('Meta de investimento mensal'),
+                    trailing: Text(formatCents(goal)),
+                    onTap: () => _editGoal(context, store, goal),
+                  ),
+                ],
+              ),
+            ],
+          ),
         );
       }),
     );
@@ -75,13 +108,13 @@ class BaseScreen extends StatelessWidget {
     final parts = [
       if (shown.day != null) 'dia ${shown.day}',
       if (shown.paidWithCardId != null)
-        'no cartão ${store.cardName(shown.paidWithCardId) ?? ''}',
+        'já está na fatura: ${store.cardName(shown.paidWithCardId) ?? ''}',
       if (shown.isInvestmentMove)
         shown.kind == FlowKind.income
             ? 'saque do investimento'
             : 'depósito no investimento',
       if (!activeNow && shown.validFrom != null)
-        'a partir de ${shown.validFrom!.label}',
+        'só soma a partir de ${shown.validFrom!.label}',
       if (nextChange != null)
         'muda em ${nextChange.validFrom!.label} para '
             '${formatCents(nextChange.amountCents)}',
@@ -102,7 +135,7 @@ class BaseScreen extends StatelessWidget {
     final parts = [
       'paga dia ${shown.paymentDay}',
       if (!activeNow && shown.validFrom != null)
-        'a partir de ${shown.validFrom!.label}',
+        'só soma a partir de ${shown.validFrom!.label}',
       if (nextChange != null)
         'muda em ${nextChange.validFrom!.label} '
             '(meta ${formatCents(nextChange.goalCents)})',

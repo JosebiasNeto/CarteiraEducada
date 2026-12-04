@@ -8,7 +8,7 @@ import '../../settings/store/base_store.dart';
 import '../../shared/widgets/entry_section.dart';
 import '../../shared/widgets/one_off_sheet.dart';
 
-/// Despesas previstas (com as faturas) e avulsas, na aba Mês.
+/// Despesas previstas e avulsas, na aba Mês atual. As faturas ficam em Cartões.
 class ExpensesSections extends StatelessWidget {
   const ExpensesSections({super.key});
 
@@ -19,14 +19,15 @@ class ExpensesSections extends StatelessWidget {
     return Watch((context) {
       final month = store.selectedMonth.value;
       final expenses = store.entries.value.where(
-        (e) => e.kind != EntryKind.income,
+        (e) => e.kind == EntryKind.expense,
       );
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           EntrySection(
             title: 'Despesas previstas',
-            emptyText: 'Cadastre cartões e despesas fixas em Mês base.',
+            hint: 'Fixas e anuais, sem os cartões',
+            emptyText: 'Cadastre as despesas fixas em Mês base.',
             entries: expenses.where((e) => e.isFromBase),
           ),
           EntrySection(

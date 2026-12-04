@@ -95,7 +95,7 @@ O checkbox é **status** (executado), como na planilha. Ele **não filtra a soma
 
 O **valor de um lançamento** é `actualCents ?? plannedCents`. No banco ficam só `status` (`pending`, `done`, `skipped`) e os valores.
 
-**Interação (aba Mês):** tocar no ícone ou deslizar marca como executado. Tocar no item abre o painel para ajustar, mover para o mês seguinte ou remover só daquele mês. Avulsos podem ser excluídos.
+**Interação (aba Mês atual):** tocar no ícone ou deslizar marca como executado. Tocar no item abre o painel para ajustar, mover para o mês seguinte ou remover só daquele mês. Avulsos podem ser excluídos.
 
 **Dia e data (✅):** cada cartão e cada despesa tem o **seu próprio dia**, definido no mês base e alterável em cada mês (o da fatura, só no mês base). Em meses mais curtos, os dias 29, 30 e 31 viram o último dia do mês. Receitas também podem ter um dia (opcional). Itens avulsos têm a data informada na hora.
 
@@ -120,34 +120,34 @@ A mesma regra vale para cartões (meta e dia) e itens anuais.
 
 - **Receita prevista** = todas as receitas do mês, inclusive avulsas, executadas ou não.
 - **Gasto até agora** = despesas executadas + valor atual das faturas.
-- **Gasto previsto** = todas as despesas fora do cartão + faturas. Despesa "paga no cartão X" já está na fatura.
+- **Gasto previsto** = todas as despesas fora do cartão + faturas, mostradas separadas (✅ D26: cartão não é despesa fixa). Despesa "paga no cartão X" já está na fatura.
 - O resumo mostra **receita prevista − gasto até agora** e **receita prevista − gasto previsto**.
 - O que foi removido do mês fica fora de tudo.
 
 ### 3.5 Valor investido (✅ D23)
 
-Valor no fim do mês = valor inicial + receitas executadas − despesas executadas + rendimentos − prejuízos, do mês inicial até ele. **Não existe fechamento do mês:** como o valor é sempre calculado, não há o que conferir ou reabrir.
+Valor no fim do mês = valor inicial + receitas executadas − despesas executadas − faturas pagas + rendimentos − prejuízos, do mês inicial até ele. **Não existe fechamento do mês:** como o valor é sempre calculado, não há o que conferir ou reabrir.
 
 ## 4. Fluxo de cada aba
 
-Início, Mês e Investimentos dividem o **mês selecionado**: `‹ dezembro de 2026 ›`, com setas, deslize e atalho "Hoje", sem limite no passado nem no futuro. Ao abrir, o app mostra o mês atual.
+Início, Mês atual e Investimentos dividem o **mês selecionado**: `‹ dezembro de 2026 ›`, com setas, deslize e atalho "Hoje", sem limite no passado nem no futuro. Ao abrir, o app mostra o mês atual.
 
 ### 4.1 Início
 
 Cards expansíveis. **Só o valor atual das faturas é editável.**
 
 - **Metas dos cartões:** barra geral e uma por cartão (verde, amarelo a partir de 80%, vermelho acima da meta).
-- **Despesas gerais** e **Receitas totais:** o total e, expandido, cada item.
+- **Despesas gerais** (sem as faturas) e **Receitas totais:** o total e, expandido, cada item.
 - **Resumo do mês** (seção 3.4).
 - Lembrete de backup, depois de 30 dias sem exportar.
 
-### 4.2 Mês
+### 4.2 Mês atual
 
-Receitas previstas, receitas avulsas, despesas previstas (com as faturas) e despesas avulsas. É onde se ajusta, executa, remove e adiciona.
+Receitas previstas, receitas avulsas, cartões (meta e fatura do mês), despesas previstas e despesas avulsas. É onde se ajusta, executa, remove e adiciona. Cada seção mostra o total e pode ser recolhida; no topo fica o total geral.
 
 ### 4.3 Mês base
 
-Cartões (apelido, final, meta e dia de pagamento), despesas fixas, receitas fixas e meta de investimento mensal. Toda edição tem "Aplicar a partir de" (seção 3.3).
+Cartões (apelido, final, meta e dia de pagamento), despesas fixas, receitas fixas e meta de investimento mensal, com o total de cada seção, como em Mês atual. Toda edição tem "Aplicar a partir de" (seção 3.3).
 
 ### 4.4 Investimentos
 
@@ -173,7 +173,7 @@ Pede **só o valor investido inicial** (pode ficar em branco) e abre o app no In
 
 **A fatura é um pagamento como qualquer outro:** paga **uma vez no mês**, no dia definido no Mês base, e **conta no mês em que é paga**. O app não controla fechamento nem ciclo de fatura.
 
-- O usuário atualiza o **valor atual** quantas vezes quiser, no Início ou em Mês. Só em Mês ela é marcada como paga.
+- O usuário atualiza o **valor atual** quantas vezes quiser, no Início ou em Mês atual. Só em Mês atual ela é marcada como paga.
 - **Em aberto**, conta no gasto previsto pelo maior entre a meta e o valor atual. **Paga**, vale o real, mesmo abaixo da meta (D14).
 - **Despesa "paga no cartão X"** é detalhe da fatura e não soma de novo.
 
@@ -187,7 +187,7 @@ Pede **só o valor investido inicial** (pode ficar em branco) e abre o app no In
 
 Regras gerais: **dinheiro em centavos (`int`)**; mês como `int` no formato `yyyymm`; nada é apagado de verdade quando tem histórico (usa `archivedAt` ou `validTo`); ids inteiros autoincrementais.
 
-Esquema v4 implementado (`lib/data/db/tables.dart`). Todas as tabelas têm `reportId` (as `*_versions`, pelo item), e excluir um relatório apaga tudo dele em cascata:
+Esquema v5 implementado (`lib/data/db/tables.dart`). Todas as tabelas têm `reportId` (as `*_versions`, pelo item), e excluir um relatório apaga tudo dele em cascata:
 
 ```
 Report        1──N todas as outras
@@ -342,7 +342,7 @@ Em uso: `drift`, `drift_flutter`, `path_provider`, `signals`, `get_it` e `flutte
 | Risco | Mitigação |
 |---|---|
 | A propagação de edições do mês base gera inconsistência | Regra única em Dart puro, coberta por testes de cada estado; vigência em vez de sobrescrever |
-| O usuário esquece de marcar o que foi executado, e o valor investido fica errado | Marcar com um toque; itens com data passada ficam em destaque na aba Mês |
+| O usuário esquece de marcar o que foi executado, e o valor investido fica errado | Marcar com um toque; itens com data passada ficam em destaque na aba Mês atual |
 | Despesa no cartão contada duas vezes | Marca "paga no cartão X", excluída do caixa por regra de domínio testada |
 | Perda de dados (sem nuvem) | Backup JSON, lembrete, backup do sistema e testes de migração |
 | Migração de banco quebra em produção | Esquema versionado no Drift e teste de migração de todas as versões publicadas |
