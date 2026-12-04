@@ -72,7 +72,6 @@ Future<void> _pumpWithSeed(
             nickname: 'Roxinho',
             lastDigits: '1234',
             goalCents: 100000,
-            paymentDay: 18,
           ),
         ],
         recurring: const [
@@ -81,21 +80,18 @@ Future<void> _pumpWithSeed(
             kind: FlowKind.income,
             name: 'Salário',
             amountCents: 500000,
-            day: 5,
           ),
           RecurringItem(
             id: 0,
             kind: FlowKind.expense,
             name: 'Aluguel',
             amountCents: 200000,
-            day: 20,
           ),
           RecurringItem(
             id: 0,
             kind: FlowKind.expense,
             name: 'Streaming',
             amountCents: 5000,
-            day: 8,
             paidWithCardId: -1,
           ),
         ],
@@ -150,7 +146,6 @@ void main() {
     expect(find.textContaining('0/'), findsNothing);
     await tester.enterText(find.byKey(const Key('card-name')), 'Roxinho');
     await tester.enterText(find.byKey(const Key('card-goal')), '100000');
-    await tester.enterText(find.byKey(const Key('card-day')), '15');
     await tester.runAsync(() async {
       await tester.tap(find.byKey(const Key('card-save')));
       await Future<void>.delayed(const Duration(milliseconds: 120));
@@ -175,7 +170,6 @@ void main() {
             id: 0,
             nickname: 'Extra $i',
             goalCents: 20000,
-            paymentDay: 10,
           ),
           applyFrom: dec,
         );
@@ -317,6 +311,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Despesa avulsa'), findsOneWidget);
     expect(cardText, findsNothing);
+    // Sem campo de dia: só descrição e valor.
+    expect(find.text('Dia'), findsNothing);
+    expect(find.byType(TextFormField), findsNWidgets(2));
     await tester.tapAt(const Offset(20, 20));
     await tester.pumpAndSettle();
 
@@ -398,10 +395,10 @@ void main() {
 
     await tester.tap(find.byTooltip('Marcar como executado').last);
     await settle();
-    expect(find.textContaining('· Executado'), findsNWidgets(2));
+    expect(find.textContaining('Executado'), findsNWidgets(2));
     await tester.tap(find.byTooltip('Desfazer execução').last);
     await settle();
-    expect(find.textContaining('· Executado'), findsOneWidget);
+    expect(find.textContaining('Executado'), findsOneWidget);
   });
 
   testWidgets('Mês atual: avulsa lançada, editada e excluída; prevista removida e de volta', (
@@ -509,6 +506,17 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('R\$ 6.000,00'), findsWidgets);
+
+    // Mês passado, mês atual ou futuro: nunca há alerta de data passada.
+    expect(find.textContaining('data passada'), findsNothing);
+    getIt<MonthStore>().goPrevious();
+    getIt<MonthStore>().goPrevious();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 80)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('data passada'), findsNothing);
+    expect(find.textContaining(RegExp(r'\bdia \d')), findsNothing);
   });
 
   testWidgets('Investimentos: rendimento, prejuízo, projeção e Selic', (

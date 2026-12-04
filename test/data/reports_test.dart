@@ -27,7 +27,7 @@ void main() {
     await repo.completeOnboarding(
       initialInvestmentCents: 500000,
       cards: const [
-        CreditCard(id: -1, nickname: 'Azul', goalCents: 80000, paymentDay: 10),
+        CreditCard(id: -1, nickname: 'Azul', goalCents: 80000),
       ],
       recurring: const [
         RecurringItem(
@@ -35,14 +35,12 @@ void main() {
           kind: FlowKind.income,
           name: 'Salário',
           amountCents: 500000,
-          day: 5,
         ),
         RecurringItem(
           id: 0,
           kind: FlowKind.expense,
           name: 'Streaming',
           amountCents: 4000,
-          day: 8,
           paidWithCardId: -1,
         ),
       ],
@@ -56,7 +54,7 @@ void main() {
         amountCents: 180000,
       ),
     );
-    await repo.addMove(dec, 20, 7500);
+    await repo.addMove(dec, 7500);
   });
 
   tearDown(() => db.close());
@@ -138,15 +136,14 @@ void main() {
         kind: FlowKind.income,
         name: 'Salário',
         amountCents: 900000,
-        day: 5,
       ),
     );
     await repo.saveCard(
-      const CreditCard(id: 0, nickname: 'X', goalCents: 1, paymentDay: 1),
+      const CreditCard(id: 0, nickname: 'X', goalCents: 1),
     );
     await repo.archiveAnnual((await repo.readAnnual()).single);
     await repo.setInitialInvestment(1, nov);
-    await repo.addMove(dec, 1, 1);
+    await repo.addMove(dec, 1);
     final invoice = (await repo.readEntries(
       dec,
     )).firstWhere((e) => e.kind == EntryKind.card);
@@ -251,7 +248,7 @@ void main() {
       dec,
     )).singleWhere((e) => e.kind == EntryKind.card);
     final newCard = await repo.saveCard(
-      const CreditCard(id: 0, nickname: 'Novo', goalCents: 1, paymentDay: 1),
+      const CreditCard(id: 0, nickname: 'Novo', goalCents: 1),
     );
     expect(invoice.sourceId, isNot(newCard));
   });
@@ -323,7 +320,7 @@ void main() {
       'Aporte',
     ]);
     final card = (await migrated.readCards()).last;
-    expect((card.nickname, card.paymentDay), ('Cartão Azul', 12));
+    expect(card.nickname, 'Cartão Azul');
     expect(card.versions.map((v) => (v.goalCents, v.validFrom, v.validTo)), [
       (70000, null, nov),
       (80000, dec, null),
@@ -343,7 +340,6 @@ void main() {
         id: card.id,
         nickname: card.nickname,
         goalCents: 90000,
-        paymentDay: 12,
       ),
     );
     final december = (await migrated.readEntries(

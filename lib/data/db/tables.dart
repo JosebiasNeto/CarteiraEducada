@@ -91,7 +91,7 @@ class AnnualVersions extends Table {
   IntColumn get validTo => integer().nullable()();
 }
 
-/// Cartões de crédito com meta e dia de pagamento.
+/// Cartões de crédito com meta.
 @DataClassName('CardRow')
 class Cards extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -100,7 +100,8 @@ class Cards extends Table {
   TextColumn get nickname => text()();
   TextColumn get lastDigits => text().withLength(max: 4).nullable()();
   IntColumn get goalCents => integer()();
-  IntColumn get paymentDay => integer()();
+  /// Sem uso desde a 0.7.4: o dia do pagamento não entra em nada.
+  IntColumn get paymentDay => integer().clientDefault(() => 1)();
   IntColumn get validFrom => integer().nullable()();
   IntColumn get validTo => integer().nullable()();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
@@ -115,7 +116,8 @@ class CardVersions extends Table {
   TextColumn get nickname => text()();
   TextColumn get lastDigits => text().withLength(max: 4).nullable()();
   IntColumn get goalCents => integer()();
-  IntColumn get paymentDay => integer()();
+  /// Sem uso desde a 0.7.4: o dia do pagamento não entra em nada.
+  IntColumn get paymentDay => integer().clientDefault(() => 1)();
   IntColumn get validFrom => integer().nullable()();
   IntColumn get validTo => integer().nullable()();
 }
@@ -190,7 +192,8 @@ class InvestmentMoves extends Table {
   IntColumn get reportId =>
       integer().references(Reports, #id, onDelete: KeyAction.cascade)();
   IntColumn get monthKey => integer()();
-  IntColumn get day => integer()();
+  /// Sem uso desde a 0.7.4.
+  IntColumn get day => integer().clientDefault(() => 1)();
   IntColumn get amountCents => integer()();
   TextColumn get note => text().nullable()();
 }

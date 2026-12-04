@@ -14,7 +14,6 @@ Future<void> showEntrySheet(
 ) {
   final name = TextEditingController(text: entry.name);
   final value = TextEditingController(text: formatCents(entry.valueCents));
-  final day = TextEditingController(text: entry.day?.toString() ?? '');
   final formKey = GlobalKey<FormState>();
 
   return showFormSheet<void>(
@@ -25,13 +24,12 @@ Future<void> showEntrySheet(
 
       /// Salva o formulário e fecha o painel.
       Future<void> submit(
-        Future<void> Function(MonthEntry entry, int cents, int? day) action,
+        Future<void> Function(MonthEntry entry, int cents) action,
       ) async {
         if (!formKey.currentState!.validate()) return;
         await action(
           entry.copyWith(name: name.text.trim()),
           parseCents(value.text)!,
-          parseDay(day.text),
         );
         if (context.mounted) Navigator.pop(context);
       }
@@ -46,7 +44,10 @@ Future<void> showEntrySheet(
             else
               TextFormField(
                 controller: name,
-                decoration: const InputDecoration(labelText: 'Descrição'),
+                decoration: const InputDecoration(
+                  labelText: 'Descrição',
+                  helperText: dueDateHint,
+                ),
                 validator: (v) => v == null || v.trim().isEmpty
                     ? 'Informe a descrição'
                     : null,
@@ -54,14 +55,12 @@ Future<void> showEntrySheet(
             if (entry.isMoved)
               Text('Origem: ${entry.referenceMonthKey!.label}'),
             MoneyField(key: const Key('entry-value'), controller: value),
-            DayField(controller: day),
             const SizedBox(height: 16),
             FilledButton(
               key: const Key('entry-save'),
               child: const Text('Salvar'),
-              onPressed: () => submit(
-                (e, cents, day) => store.adjust(e, valueCents: cents, day: day),
-              ),
+              onPressed: () =>
+                  submit((e, cents) => store.adjust(e, valueCents: cents)),
             ),
             if (!entry.isDone)
               OutlinedButton.icon(
@@ -69,16 +68,14 @@ Future<void> showEntrySheet(
                 icon: const Icon(Icons.check),
                 label: const Text('Salvar como executada'),
                 onPressed: () => submit(
-                  (e, cents, day) =>
-                      store.confirm(e, valueCents: cents, day: day),
+                  (e, cents) => store.confirm(e, valueCents: cents),
                 ),
               ),
             TextButton(
               key: const Key('entry-move-next'),
               child: Text('Mover para ${entry.monthKey.next.label}'),
-              onPressed: () => submit(
-                (_, _, day) => store.moveToNextMonth(entry, day: day),
-              ),
+              onPressed: () =>
+                  submit((_, _) => store.moveToNextMonth(entry)),
             ),
             if (entry.isMoved) _MoveBackButton(store: store, entry: entry),
             _RemoveButton(store: store, entry: entry),
@@ -116,12 +113,7 @@ Future<void> showCardSheet(
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            [
-              'Meta: ${formatCents(goal)}',
-              if (card.day != null) 'pagamento no dia ${card.day}',
-            ].join(' · '),
-          ),
+          Text('Meta: ${formatCents(goal)}'),
           if (card.isMoved) Text('Origem: ${card.referenceMonthKey!.label}'),
           MoneyField(
             key: const Key('card-actual-field'),

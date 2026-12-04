@@ -4,7 +4,6 @@ import 'package:carteira_educada/domain/rules/backup_codec.dart';
 import 'package:carteira_educada/domain/rules/base_versioning.dart';
 import 'package:carteira_educada/domain/rules/entry_move.dart';
 import 'package:carteira_educada/domain/rules/month_generator.dart';
-import 'package:carteira_educada/domain/rules/month_pendencies.dart';
 import 'package:carteira_educada/domain/rules/month_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,7 +25,6 @@ void main() {
           itemId: 1,
           name: 'Salário',
           amountCents: 500000,
-          day: 5,
         ),
       ];
       final v2 = applyRecurringVersion(
@@ -35,7 +33,6 @@ void main() {
           itemId: 1,
           name: 'Salário',
           amountCents: 550000,
-          day: 5,
         ),
         jan,
       );
@@ -44,7 +41,6 @@ void main() {
         kind: FlowKind.income,
         name: 'Salário',
         amountCents: 550000,
-        day: 5,
         versions: v2,
       );
       expect(item.at(nov)!.amountCents, 500000);
@@ -57,21 +53,21 @@ void main() {
 
     test('edições sequenciais e sobrescrita no mesmo mês mantêm vigência íntegra', () {
       const v1 = [
-        RecurringVersion(itemId: 1, name: 'Aluguel', amountCents: 200000, day: 10),
+        RecurringVersion(itemId: 1, name: 'Aluguel', amountCents: 200000),
       ];
       final afterJan = applyRecurringVersion(
         v1,
-        const RecurringVersion(itemId: 1, name: 'Aluguel', amountCents: 220000, day: 10),
+        const RecurringVersion(itemId: 1, name: 'Aluguel', amountCents: 220000),
         jan,
       );
       final afterMar = applyRecurringVersion(
         afterJan,
-        const RecurringVersion(itemId: 1, name: 'Aluguel', amountCents: 240000, day: 10),
+        const RecurringVersion(itemId: 1, name: 'Aluguel', amountCents: 240000),
         mar,
       );
       final correctedJan = applyRecurringVersion(
         afterMar,
-        const RecurringVersion(itemId: 1, name: 'Aluguel', amountCents: 215000, day: 10),
+        const RecurringVersion(itemId: 1, name: 'Aluguel', amountCents: 215000),
         jan,
       );
       final item = RecurringItem(
@@ -79,7 +75,6 @@ void main() {
         kind: FlowKind.expense,
         name: 'Aluguel',
         amountCents: 215000,
-        day: 10,
         versions: correctedJan,
       );
       expect(item.versions.length, 2);
@@ -90,7 +85,7 @@ void main() {
 
     test('encerrar a partir de um mês mantém o histórico anterior', () {
       const v1 = [
-        RecurringVersion(itemId: 1, name: 'Academia', amountCents: 12000, day: 5),
+        RecurringVersion(itemId: 1, name: 'Academia', amountCents: 12000),
       ];
       final ended = endRecurringFrom(v1, jan);
       final item = RecurringItem(
@@ -98,7 +93,6 @@ void main() {
         kind: FlowKind.expense,
         name: 'Academia',
         amountCents: 12000,
-        day: 5,
         versions: ended,
       );
       expect(item.at(dec), isNotNull);
@@ -109,16 +103,15 @@ void main() {
     test('cartão versionado mantém o mesmo id para despesas pagas nele', () {
       final cardVersions = applyCardVersion(
         const [
-          CardVersion(cardId: 10, nickname: 'Roxinho', goalCents: 100000, paymentDay: 15),
+          CardVersion(cardId: 10, nickname: 'Roxinho', goalCents: 100000),
         ],
-        const CardVersion(cardId: 10, nickname: 'Roxinho', goalCents: 150000, paymentDay: 20),
+        const CardVersion(cardId: 10, nickname: 'Roxinho', goalCents: 150000),
         jan,
       );
       final card = CreditCard(
         id: 10,
         nickname: 'Roxinho',
         goalCents: 150000,
-        paymentDay: 20,
         versions: cardVersions,
       );
       const streaming = RecurringItem(
@@ -126,7 +119,6 @@ void main() {
         kind: FlowKind.expense,
         name: 'Streaming',
         amountCents: 5000,
-        day: 10,
         paidWithCardId: 10,
       );
       final decEntries = generateMonth(
@@ -144,9 +136,7 @@ void main() {
       final decCard = decEntries.singleWhere((e) => e.kind == EntryKind.card);
       final janCard = janEntries.singleWhere((e) => e.kind == EntryKind.card);
       expect(decCard.goalCents, 100000);
-      expect(decCard.day, 15);
       expect(janCard.goalCents, 150000);
-      expect(janCard.day, 20);
       expect(
         janEntries.singleWhere((e) => e.name == 'Streaming').paidWithCardId,
         10,
@@ -162,7 +152,6 @@ void main() {
             name: 'IPVA',
             monthOfYear: 1,
             amountCents: 200000,
-            day: 20,
           ),
         ],
         const AnnualVersion(
@@ -171,7 +160,6 @@ void main() {
           name: 'IPVA',
           monthOfYear: 1,
           amountCents: 230000,
-          day: 20,
         ),
         const MonthKey(2028, 1),
       );
@@ -181,7 +169,6 @@ void main() {
         name: 'IPVA',
         monthOfYear: 1,
         amountCents: 230000,
-        day: 20,
         versions: versions,
       );
       expect(item.at(jan)!.amountCents, 200000);
@@ -199,20 +186,17 @@ void main() {
       name: 'Aluguel',
       baseCents: 200000,
       plannedCents: 200000,
-      day: 31,
     );
 
-    test('move preserva referenceMonthKey e ajusta dia em fevereiro', () {
+    test('move preserva referenceMonthKey', () {
       final inJan = moveEntryToMonth(rentDec, jan);
       expect(inJan.monthKey, jan);
       expect(inJan.referenceMonthKey, dec);
       expect(inJan.isMoved, isTrue);
-      expect(inJan.day, 31);
 
       final inFeb = moveEntryToMonth(inJan, feb);
       expect(inFeb.monthKey, feb);
       expect(inFeb.referenceMonthKey, dec, reason: 'mantém origem original');
-      expect(inFeb.day, 28);
 
       final back = moveEntryToMonth(inFeb, dec);
       expect(back.monthKey, dec);
@@ -230,7 +214,6 @@ void main() {
         name: 'Aluguel',
         baseCents: 200000,
         plannedCents: 200000,
-        day: 10,
       );
       final movedFromDec = moveEntryToMonth(rentDec, jan);
 
@@ -265,7 +248,6 @@ void main() {
         baseCents: 100000,
         plannedCents: 100000,
         goalCents: 100000,
-        day: 5,
       );
       const janCard = MonthEntry(
         id: 2,
@@ -277,7 +259,6 @@ void main() {
         baseCents: 100000,
         plannedCents: 100000,
         goalCents: 100000,
-        day: 15,
       );
       const janDetail = MonthEntry(
         id: 3,
@@ -298,93 +279,6 @@ void main() {
     });
   });
 
-  group('month_pendencies (datas passadas)', () {
-    const entries = [
-      MonthEntry(
-        monthKey: dec,
-        kind: EntryKind.income,
-        source: EntrySource.recurring,
-        sourceId: 1,
-        name: 'Salário',
-        baseCents: 500000,
-        plannedCents: 500000,
-        day: 5,
-      ),
-      MonthEntry(
-        monthKey: dec,
-        kind: EntryKind.expense,
-        source: EntrySource.recurring,
-        sourceId: 2,
-        name: 'Aluguel',
-        baseCents: 200000,
-        plannedCents: 200000,
-        day: 20,
-      ),
-      MonthEntry(
-        monthKey: dec,
-        kind: EntryKind.expense,
-        source: EntrySource.recurring,
-        sourceId: 3,
-        name: 'Streaming',
-        baseCents: 5000,
-        plannedCents: 5000,
-        paidWithCardId: 10,
-        day: 2,
-      ),
-      MonthEntry(
-        monthKey: dec,
-        kind: EntryKind.expense,
-        source: EntrySource.oneOff,
-        name: 'Já pago',
-        baseCents: 10000,
-        plannedCents: 10000,
-        status: EntryStatus.done,
-        day: 1,
-      ),
-      MonthEntry(
-        monthKey: dec,
-        kind: EntryKind.expense,
-        source: EntrySource.oneOff,
-        name: 'Cancelado',
-        baseCents: 10000,
-        plannedCents: 10000,
-        status: EntryStatus.skipped,
-        day: 1,
-      ),
-    ];
-
-    test('separa atrasados e próximos, ignorando pagos, pulados e detalhe no cartão', () {
-      final p = pendingItemsOf(
-        month: dec,
-        entries: entries,
-        today: dec,
-        todayDay: 15,
-      );
-      expect(p.overdue.map((i) => i.entry.name), ['Salário']);
-      expect(p.upcoming.map((i) => i.entry.name), ['Aluguel']);
-      expect(p.totalCount, 2);
-      expect(p.overdueCount, 1);
-    });
-
-    test('mês passado: todos pendentes são atrasados; mês futuro: nenhum atrasado', () {
-      final past = pendingItemsOf(
-        month: nov,
-        entries: [entries[1].copyWith(monthKey: nov)],
-        today: dec,
-        todayDay: 1,
-      );
-      expect(past.overdueCount, 1);
-      final future = pendingItemsOf(
-        month: jan,
-        entries: [entries[0].copyWith(monthKey: jan)],
-        today: dec,
-        todayDay: 31,
-      );
-      expect(future.overdueCount, 0);
-      expect(future.upcoming.length, 1);
-    });
-  });
-
   group('backup_codec (D8)', () {
     test('serializa, valida e restaura sem perda', () {
       final data = BackupData(
@@ -401,14 +295,12 @@ void main() {
             kind: FlowKind.income,
             name: 'Salário',
             amountCents: 550000,
-            day: 5,
             versions: [
               RecurringVersion(
                 id: 1,
                 itemId: 1,
                 name: 'Salário',
                 amountCents: 500000,
-                day: 5,
                 validTo: dec,
               ),
               RecurringVersion(
@@ -416,7 +308,6 @@ void main() {
                 itemId: 1,
                 name: 'Salário',
                 amountCents: 550000,
-                day: 5,
                 validFrom: jan,
               ),
             ],
@@ -429,7 +320,6 @@ void main() {
             name: 'IPVA',
             monthOfYear: 1,
             amountCents: 200000,
-            day: 20,
           ),
         ],
         cards: const [
@@ -438,7 +328,6 @@ void main() {
             nickname: 'Roxinho',
             lastDigits: '1234',
             goalCents: 100000,
-            paymentDay: 15,
           ),
         ],
         months: const [dec, jan],
@@ -453,14 +342,12 @@ void main() {
             name: 'Aluguel',
             baseCents: 200000,
             plannedCents: 200000,
-            day: 5,
           ),
         ],
         investmentMoves: const [
           InvestmentMove(
             id: 1,
             monthKey: dec,
-            day: 20,
             amountCents: 12000,
             note: 'CDB',
           ),

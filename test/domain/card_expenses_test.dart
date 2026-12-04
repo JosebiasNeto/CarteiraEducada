@@ -21,7 +21,6 @@ const rent = RecurringItem(
   kind: FlowKind.expense,
   name: 'Aluguel',
   amountCents: 200000,
-  day: 10,
 );
 const streaming = RecurringItem(
   id: 3,
@@ -37,13 +36,11 @@ const misplaced = RecurringItem(
   kind: FlowKind.expense,
   name: 'Cartão Azul',
   amountCents: 80000,
-  day: 12,
 );
 const purple = CreditCard(
   id: 7,
   nickname: 'Roxinho',
   goalCents: 100000,
-  paymentDay: 15,
 );
 
 void main() {
@@ -96,11 +93,7 @@ void main() {
     expect(r.moved, ['Cartão Azul']);
     expect(r.recurring, [salary, rent, streaming]);
     final card = r.cards.last;
-    expect((card.nickname, card.goalCents, card.paymentDay), (
-      'Cartão Azul',
-      80000,
-      12,
-    ));
+    expect((card.nickname, card.goalCents), ('Cartão Azul', 80000));
     expect(card.id, isNot(purple.id));
     final invoice = r.entries.singleWhere((e) => e.name == 'Cartão Azul');
     expect((invoice.kind, invoice.source, invoice.sourceId), (

@@ -53,7 +53,6 @@ Map<String, Object?> upgradeBackupV2(
             'nome',
             'valorPrevistoCentavos',
             'situacao',
-            'dia',
             'observacao',
           ])
             key: entry[key],

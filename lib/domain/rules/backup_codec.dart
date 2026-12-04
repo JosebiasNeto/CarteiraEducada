@@ -106,7 +106,6 @@ Map<String, List<BackupRow>> backupRows(BackupData d) => {
         'mes': _monthText(m.monthKey),
         'tipo': backupYieldChoices[m.amountCents < 0 ? 1 : 0],
         'valorCentavos': m.amountCents.abs(),
-        'dia': m.day,
         'observacao': m.note,
       },
   ],
@@ -145,7 +144,6 @@ BackupRow _cardRow(CardVersion v) => {
   'apelido': v.nickname,
   'ultimosDigitos': v.lastDigits,
   'metaCentavos': v.goalCents,
-  'diaPagamento': v.paymentDay,
   'validoDesde': _monthText(v.validFrom),
   'validoAte': _monthText(v.validTo),
 };
@@ -153,7 +151,6 @@ BackupRow _cardRow(CardVersion v) => {
 BackupRow _recurringRow(RecurringVersion v, FlowKind kind) => {
   'nome': v.name,
   'valorCentavos': v.amountCents,
-  'dia': v.day,
   if (kind == FlowKind.expense) 'pagoNoCartaoId': v.paidWithCardId,
   'movimentoInvestimento': v.isInvestmentMove,
   'validoDesde': _monthText(v.validFrom),
@@ -165,7 +162,6 @@ BackupRow _annualRow(AnnualVersion v) => {
   'nome': v.name,
   'mesDoAno': v.monthOfYear,
   'valorCentavos': v.amountCents,
-  'dia': v.day,
   'pagoNoCartaoId': v.paidWithCardId,
   'movimentoInvestimento': v.isInvestmentMove,
   'validoDesde': _monthText(v.validFrom),
@@ -173,6 +169,9 @@ BackupRow _annualRow(AnnualVersion v) => {
 };
 
 /// Na mesma ordem de `backupOriginChoices`.
+/// Campos que existiam antes da 0.7.4 (o dia do pagamento). Quem lê ignora.
+const _removedKeys = {'dia', 'diaPagamento'};
+
 const _sources = [
   EntrySource.recurring,
   EntrySource.annual,
@@ -192,7 +191,6 @@ BackupRow _entryRow(MonthEntry e) => {
   if (e.kind == EntryKind.expense) 'pagoNoCartaoId': e.paidWithCardId,
   'movimentoInvestimento': e.isInvestmentMove,
   'situacao': backupStatusChoices[e.status.index],
-  'dia': e.day,
   'observacao': e.note,
 };
 
@@ -205,7 +203,6 @@ BackupRow _invoiceRow(MonthEntry e) => {
   'valorPrevistoCentavos': e.plannedCents,
   'valorAtualCentavos': e.actualCents,
   'situacao': backupStatusChoices[e.status.index],
-  'dia': e.day,
   'observacao': e.note,
 };
 
@@ -405,6 +402,9 @@ class _Reader {
   ) {
     final keys = {for (final f in fields) f.key};
     for (final key in raw.keys.where((k) => !keys.contains(k))) {
+      // O dia do pagamento saiu na 0.7.4: arquivos antigos ainda trazem esses
+      // campos, e eles são ignorados sem aviso.
+      if (_removedKeys.contains(key)) continue;
       if (section.single && (key == 'descricao' || key == 'campos')) continue;
       if (section.single && key == 'comoCadastrar') continue;
       warnings.add(
@@ -478,8 +478,6 @@ class _Reader {
           min: 0,
           max: maxAnnualRateBps,
         );
-      case BackupFieldType.day:
-        return integer('deve ser um dia de 1 a 31', min: 1, max: 31);
       case BackupFieldType.monthOfYear:
         return integer('deve ser um mês de 1 a 12', min: 1, max: 12);
       case BackupFieldType.month:
@@ -645,7 +643,6 @@ class _Reader {
           InvestmentMove(
             id: i + 1,
             monthKey: _month(r['mes'])!,
-            day: r['dia']! as int,
             amountCents:
                 (r['valorCentavos']! as int) * (r['tipo'] == 'prejuizo' ? -1 : 1),
             note: r['observacao'] as String?,
@@ -670,7 +667,6 @@ CreditCard _buildCard(BackupRow r) {
         nickname: v['apelido']! as String,
         lastDigits: v['ultimosDigitos'] as String?,
         goalCents: v['metaCentavos']! as int,
-        paymentDay: v['diaPagamento']! as int,
         validFrom: _month(v['validoDesde']),
         validTo: _month(v['validoAte']),
       ),
@@ -681,7 +677,6 @@ CreditCard _buildCard(BackupRow r) {
     nickname: last.nickname,
     lastDigits: last.lastDigits,
     goalCents: last.goalCents,
-    paymentDay: last.paymentDay,
     validFrom: versions.first.validFrom,
     validTo: last.validTo,
     sortOrder: r['ordem']! as int,
@@ -697,7 +692,6 @@ RecurringItem _buildRecurring(BackupRow r, FlowKind kind) {
         itemId: id,
         name: v['nome']! as String,
         amountCents: v['valorCentavos']! as int,
-        day: v['dia'] as int?,
         paidWithCardId: _paidWithCard(v),
         isInvestmentMove: v['movimentoInvestimento']! as bool,
         validFrom: _month(v['validoDesde']),
@@ -710,7 +704,6 @@ RecurringItem _buildRecurring(BackupRow r, FlowKind kind) {
     kind: kind,
     name: last.name,
     amountCents: last.amountCents,
-    day: last.day,
     paidWithCardId: last.paidWithCardId,
     isInvestmentMove: last.isInvestmentMove,
     validFrom: versions.first.validFrom,
@@ -730,7 +723,6 @@ AnnualItem _buildAnnual(BackupRow r) {
         name: v['nome']! as String,
         monthOfYear: v['mesDoAno']! as int,
         amountCents: v['valorCentavos']! as int,
-        day: v['dia'] as int?,
         paidWithCardId: _paidWithCard(v),
         isInvestmentMove: v['movimentoInvestimento']! as bool,
         validFrom: _month(v['validoDesde']),
@@ -744,7 +736,6 @@ AnnualItem _buildAnnual(BackupRow r) {
     name: last.name,
     monthOfYear: last.monthOfYear,
     amountCents: last.amountCents,
-    day: last.day,
     paidWithCardId: last.paidWithCardId,
     isInvestmentMove: last.isInvestmentMove,
     validFrom: versions.first.validFrom,
@@ -769,7 +760,6 @@ MonthEntry _buildEntry(BackupRow r, EntryKind kind) {
     paidWithCardId: kind == EntryKind.expense ? _paidWithCard(r) : null,
     isInvestmentMove: r['movimentoInvestimento']! as bool,
     status: _entryStatus(r),
-    day: _entryDay(r),
     note: r['observacao'] as String?,
   );
 }
@@ -788,7 +778,6 @@ MonthEntry _buildInvoice(BackupRow r) {
     actualCents: r['valorAtualCentavos'] as int?,
     goalCents: goal,
     status: _entryStatus(r),
-    day: _entryDay(r),
     note: r['observacao'] as String?,
   );
 }
@@ -798,11 +787,6 @@ MonthKey? _referenceMonth(BackupRow r) =>
 
 EntryStatus _entryStatus(BackupRow r) =>
     EntryStatus.values[backupStatusChoices.indexOf(r['situacao']! as String)];
-
-int? _entryDay(BackupRow r) {
-  final day = r['dia'] as int?;
-  return day == null ? null : _month(r['mes'])!.clampDay(day);
-}
 
 /// Depósito e saque do investimento nunca são pagos no cartão.
 int? _paidWithCard(BackupRow r) =>

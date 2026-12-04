@@ -173,7 +173,6 @@ MonthEntry _adapt(
   paidWithCardId: keepCard ? e.paidWithCardId : null,
   isInvestmentMove: e.isInvestmentMove,
   status: e.status,
-  day: e.day,
   note: e.note,
 );
 
@@ -184,7 +183,6 @@ RecurringItem _fixRecurringCard(RecurringItem r, Set<int> cardIds) {
     kind: r.kind,
     name: r.name,
     amountCents: r.amountCents,
-    day: r.day,
     isInvestmentMove: r.isInvestmentMove,
     validFrom: r.validFrom,
     validTo: r.validTo,
@@ -206,7 +204,6 @@ AnnualItem _fixAnnualCard(AnnualItem a, Set<int> cardIds) {
     name: a.name,
     monthOfYear: a.monthOfYear,
     amountCents: a.amountCents,
-    day: a.day,
     isInvestmentMove: a.isInvestmentMove,
     validFrom: a.validFrom,
     validTo: a.validTo,

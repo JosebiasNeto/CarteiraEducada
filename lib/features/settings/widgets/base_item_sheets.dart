@@ -22,7 +22,6 @@ Future<void> showRecurringSheet(
   final value = TextEditingController(
     text: current == null ? '' : formatCents(current.amountCents),
   );
-  final day = TextEditingController(text: current?.day?.toString() ?? '');
   final formKey = GlobalKey<FormState>();
   final isIncome = kind == FlowKind.income;
   int? cardId = current?.paidWithCardId;
@@ -50,15 +49,13 @@ Future<void> showRecurringSheet(
               TextFormField(
                 key: const Key('base-name'),
                 controller: name,
-                decoration: const InputDecoration(labelText: 'Nome'),
+                decoration: const InputDecoration(
+                  labelText: 'Nome',
+                  helperText: dueDateHint,
+                ),
                 validator: _required,
               ),
               MoneyField(key: const Key('base-value'), controller: value),
-              DayField(
-                key: const Key('base-day'),
-                controller: day,
-                required: !isIncome,
-              ),
               if (!isIncome && !move && cardsAtMonth.isNotEmpty)
                 DropdownButtonFormField<int?>(
                   initialValue: validCardId,
@@ -109,7 +106,6 @@ Future<void> showRecurringSheet(
                       kind: kind,
                       name: name.text.trim(),
                       amountCents: parseCents(value.text)!,
-                      day: parseDay(day.text),
                       paidWithCardId: move ? null : validCardId,
                       isInvestmentMove: move,
                       validFrom: item?.validFrom,
@@ -138,7 +134,7 @@ Future<void> showRecurringSheet(
   );
 }
 
-/// Cartão: apelido, final, meta, dia de pagamento e "Aplicar a partir de" (D6).
+/// Cartão: apelido, final, meta e "Aplicar a partir de" (D6).
 Future<void> showCardEditSheet(
   BuildContext context,
   BaseStore store, {
@@ -151,7 +147,6 @@ Future<void> showCardEditSheet(
   final goal = TextEditingController(
     text: current == null ? '' : formatCents(current.goalCents),
   );
-  final day = TextEditingController(text: current?.paymentDay.toString() ?? '');
   final formKey = GlobalKey<FormState>();
   var applyFrom = _initialApplyFrom(current?.validFrom, applyFromChoices);
 
@@ -186,21 +181,13 @@ Future<void> showCardEditSheet(
               controller: goal,
               label: 'Meta mensal',
             ),
-            DayField(
-              key: const Key('card-day'),
-              controller: day,
-              label: 'Dia de pagamento',
-              required: true,
-            ),
             _ApplyFromField(
               value: applyFrom,
               choices: applyFromChoices,
               onChanged: (m) => setState(() => applyFrom = m),
             ),
             const SizedBox(height: 6),
-            const Text(
-              'Meses anteriores mantêm a meta e o dia antigos.',
-            ),
+            const Text('Meses anteriores mantêm a meta antiga.'),
             const SizedBox(height: 12),
             FilledButton(
               key: const Key('card-save'),
@@ -215,7 +202,6 @@ Future<void> showCardEditSheet(
                         ? null
                         : digits.text.trim(),
                     goalCents: parseCents(goal.text)!,
-                    paymentDay: parseDay(day.text)!,
                     validFrom: card?.validFrom,
                     validTo: card?.validTo,
                     sortOrder: card?.sortOrder ?? 0,
@@ -254,7 +240,6 @@ Future<void> showAnnualSheet(
   final value = TextEditingController(
     text: current == null ? '' : formatCents(current.amountCents),
   );
-  final day = TextEditingController(text: current?.day?.toString() ?? '');
   final formKey = GlobalKey<FormState>();
   var kind = current?.kind ?? newKind;
   var monthOfYear = current?.monthOfYear ?? store.today.month;
@@ -280,7 +265,10 @@ Future<void> showAnnualSheet(
             TextFormField(
               key: const Key('annual-name'),
               controller: name,
-              decoration: const InputDecoration(labelText: 'Nome (ex.: IPVA)'),
+              decoration: const InputDecoration(
+                labelText: 'Nome (ex.: IPVA)',
+                helperText: dueDateHint,
+              ),
               validator: _required,
             ),
             DropdownButtonFormField<int>(
@@ -300,7 +288,6 @@ Future<void> showAnnualSheet(
               controller: value,
               label: 'Valor inteiro',
             ),
-            DayField(controller: day),
             _ApplyFromField(
               value: applyFrom,
               choices: applyFromChoices,
@@ -318,7 +305,6 @@ Future<void> showAnnualSheet(
                     name: name.text.trim(),
                     monthOfYear: monthOfYear,
                     amountCents: parseCents(value.text)!,
-                    day: parseDay(day.text),
                     paidWithCardId: current?.paidWithCardId,
                     isInvestmentMove: current?.isInvestmentMove ?? false,
                     validFrom: item?.validFrom,

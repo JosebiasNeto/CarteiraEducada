@@ -28,7 +28,6 @@ Future<void> pumpApp(WidgetTester tester) async {
           kind: FlowKind.income,
           name: 'Salário',
           amountCents: 500000,
-          day: 5,
         ),
       ],
     );

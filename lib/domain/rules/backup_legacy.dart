@@ -198,7 +198,6 @@ RecurringItem _parseRecurring(Map<String, Object?> m) {
           itemId: _optInt(vm, 'itemId') ?? id,
           name: _reqString(vm, 'name'),
           amountCents: _reqInt(vm, 'amountCents'),
-          day: _optInt(vm, 'day'),
           paidWithCardId: _optInt(vm, 'paidWithCardId'),
           isInvestmentMove: _optBool(vm, 'isInvestmentMove'),
           validFrom: _optMonthKey(vm, 'validFrom'),
@@ -212,7 +211,6 @@ RecurringItem _parseRecurring(Map<String, Object?> m) {
     kind: _reqEnum(m, 'kind', FlowKind.values),
     name: _reqString(m, 'name'),
     amountCents: _reqInt(m, 'amountCents'),
-    day: _optInt(m, 'day'),
     paidWithCardId: _optInt(m, 'paidWithCardId'),
     isInvestmentMove: _optBool(m, 'isInvestmentMove'),
     validFrom: _optMonthKey(m, 'validFrom'),
@@ -248,7 +246,6 @@ AnnualItem _parseAnnual(Map<String, Object?> m) {
           name: _reqString(vm, 'name'),
           monthOfYear: vMonth,
           amountCents: _reqInt(vm, 'amountCents'),
-          day: _optInt(vm, 'day'),
           paidWithCardId: _optInt(vm, 'paidWithCardId'),
           isInvestmentMove: _optBool(vm, 'isInvestmentMove'),
           validFrom: _optMonthKey(vm, 'validFrom'),
@@ -263,7 +260,6 @@ AnnualItem _parseAnnual(Map<String, Object?> m) {
     name: _reqString(m, 'name'),
     monthOfYear: monthOfYear,
     amountCents: _reqInt(m, 'amountCents'),
-    day: _optInt(m, 'day'),
     paidWithCardId: _optInt(m, 'paidWithCardId'),
     isInvestmentMove: _optBool(m, 'isInvestmentMove'),
     validFrom: _optMonthKey(m, 'validFrom'),
@@ -274,10 +270,6 @@ AnnualItem _parseAnnual(Map<String, Object?> m) {
 
 CreditCard _parseCard(Map<String, Object?> m) {
   final id = _reqInt(m, 'id');
-  final paymentDay = _reqInt(m, 'paymentDay');
-  if (paymentDay < 1 || paymentDay > 31) {
-    throw const _ValidationError('Dia de pagamento do cartão inválido.');
-  }
   final rawVersions = m['versions'];
   final versions = <CardVersion>[];
   if (rawVersions != null) {
@@ -286,10 +278,6 @@ CreditCard _parseCard(Map<String, Object?> m) {
     }
     for (final raw in rawVersions) {
       final vm = _asMap(raw, 'cards.versions');
-      final vDay = _reqInt(vm, 'paymentDay');
-      if (vDay < 1 || vDay > 31) {
-        throw const _ValidationError('Dia de pagamento da versão do cartão inválido.');
-      }
       versions.add(
         CardVersion(
           id: _optInt(vm, 'id'),
@@ -297,7 +285,6 @@ CreditCard _parseCard(Map<String, Object?> m) {
           nickname: _reqString(vm, 'nickname'),
           lastDigits: _optString(vm, 'lastDigits'),
           goalCents: _reqInt(vm, 'goalCents'),
-          paymentDay: vDay,
           validFrom: _optMonthKey(vm, 'validFrom'),
           validTo: _optMonthKey(vm, 'validTo'),
         ),
@@ -309,7 +296,6 @@ CreditCard _parseCard(Map<String, Object?> m) {
     nickname: _reqString(m, 'nickname'),
     lastDigits: _optString(m, 'lastDigits'),
     goalCents: _reqInt(m, 'goalCents'),
-    paymentDay: paymentDay,
     validFrom: _optMonthKey(m, 'validFrom'),
     validTo: _optMonthKey(m, 'validTo'),
     sortOrder: _optInt(m, 'sortOrder') ?? 0,
@@ -348,20 +334,14 @@ MonthEntry _parseEntry(
     status: status == EntryStatus.pending && closedMonths.contains(monthKey)
         ? EntryStatus.done
         : status,
-    day: _optInt(m, 'day'),
     note: _optString(m, 'note'),
   );
 }
 
 InvestmentMove _parseMove(Map<String, Object?> m) {
-  final day = _reqInt(m, 'day');
-  if (day < 1 || day > 31) {
-    throw const _ValidationError('Dia do rendimento inválido.');
-  }
   return InvestmentMove(
     id: _reqInt(m, 'id'),
     monthKey: _reqMonthKey(m, 'monthKey'),
-    day: day,
     amountCents: _reqInt(m, 'amountCents'),
     note: _optString(m, 'note'),
   );

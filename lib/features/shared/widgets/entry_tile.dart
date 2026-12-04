@@ -6,7 +6,7 @@ import '../../../domain/rules/entry_state.dart';
 import '../../../domain/rules/month_summary.dart';
 import 'form_fields.dart';
 
-/// Linha de um lançamento com estado, dia e valor.
+/// Linha de um lançamento com estado e valor.
 class EntryTile extends StatelessWidget {
   const EntryTile({
     super.key,
@@ -14,7 +14,6 @@ class EntryTile extends StatelessWidget {
     required this.onTap,
     required this.onToggle,
     this.subtitle,
-    this.overdue = false,
   });
 
   final MonthEntry entry;
@@ -24,7 +23,6 @@ class EntryTile extends StatelessWidget {
   /// para a direita faz o mesmo.
   final Future<void> Function() onToggle;
   final String? subtitle;
-  final bool overdue;
 
   @override
   Widget build(BuildContext context) {
@@ -38,8 +36,6 @@ class EntryTile extends StatelessWidget {
         state == EntryDisplayState.changed ||
         state == EntryDisplayState.adjusted;
     final parts = [
-      if (entry.day != null) 'dia ${entry.day}',
-      if (overdue) 'data passada',
       displayStateLabel(state),
       if (entry.isMoved) 'de ${entry.referenceMonthKey!.label}',
       ?subtitle,
@@ -49,14 +45,8 @@ class EntryTile extends StatelessWidget {
           ? Icons.block
           : done
           ? Icons.check_circle
-          : overdue
-          ? Icons.schedule
           : Icons.radio_button_unchecked,
-      color: done
-          ? Colors.green.shade700
-          : overdue
-          ? cs.error
-          : cs.outline,
+      color: done ? Colors.green.shade700 : cs.outline,
     );
     final tile = ListTile(
       onTap: onTap,
@@ -73,10 +63,7 @@ class EntryTile extends StatelessWidget {
             ? const TextStyle(decoration: TextDecoration.lineThrough)
             : null,
       ),
-      subtitle: Text(
-        parts.join(' · '),
-        style: overdue ? TextStyle(color: cs.error) : null,
-      ),
+      subtitle: Text(parts.join(' · ')),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,

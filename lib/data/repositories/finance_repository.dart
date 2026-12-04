@@ -266,7 +266,7 @@ class FinanceRepository {
             ..where((t) => _inActive(t.reportId))
             ..orderBy([
               (t) => OrderingTerm(expression: t.monthKey),
-              (t) => OrderingTerm(expression: t.day),
+              (t) => OrderingTerm(expression: t.id),
             ]))
           .watch()
           .map((rows) => rows.map(moveFromRow).toList());
@@ -348,7 +348,6 @@ class FinanceRepository {
               nickname: Value(c.nickname),
               lastDigits: Value(c.lastDigits),
               goalCents: Value(c.goalCents),
-              paymentDay: Value(c.paymentDay),
               validFrom: const Value(null),
               validTo: const Value(null),
               sortOrder: Value(c.sortOrder),
@@ -362,7 +361,6 @@ class FinanceRepository {
               nickname: c.nickname,
               lastDigits: Value(c.lastDigits),
               goalCents: c.goalCents,
-              paymentDay: c.paymentDay,
               validFrom: const Value(null),
               validTo: const Value(null),
             ),
@@ -382,7 +380,6 @@ class FinanceRepository {
               kind: Value(item.kind),
               name: Value(item.name),
               amountCents: Value(item.amountCents),
-              day: Value(item.day),
               paidWithCardId: Value(item.isInvestmentMove ? null : mappedCardId),
               isInvestmentMove: Value(item.isInvestmentMove),
               validFrom: const Value(null),
@@ -397,7 +394,6 @@ class FinanceRepository {
               itemId: newId,
               name: item.name,
               amountCents: item.amountCents,
-              day: Value(item.day),
               paidWithCardId: Value(item.isInvestmentMove ? null : mappedCardId),
               isInvestmentMove: Value(item.isInvestmentMove),
               validFrom: const Value(null),
@@ -459,11 +455,8 @@ class FinanceRepository {
 
   /// Move um lançamento para `targetMonth` (ex.: mês seguinte), preservando
   /// o mês de origem (`referenceMonthKey`) para não ser gerado de novo.
-  Future<void> moveEntry(
-    MonthEntry entry,
-    MonthKey targetMonth, {
-    int? day,
-  }) => _db.transaction(() async {
+  Future<void> moveEntry(MonthEntry entry, MonthKey targetMonth) =>
+      _db.transaction(() async {
     if (entry.monthKey == targetMonth) return;
     await ensureMonth(entry.monthKey);
     var id = entry.id;
@@ -473,11 +466,7 @@ class FinanceRepository {
       id = row.id;
     }
     await ensureMonth(targetMonth);
-    final moved = moveEntryToMonth(
-      entry.copyWith(id: id),
-      targetMonth,
-      day: day,
-    );
+    final moved = moveEntryToMonth(entry.copyWith(id: id), targetMonth);
     await (_db.update(
       _db.monthEntries,
     )..where((t) => t.id.equals(id!))).write(entryToCompanion(moved, now));
@@ -520,7 +509,6 @@ class FinanceRepository {
   /// Rendimento (positivo) ou prejuízo (negativo).
   Future<void> addMove(
     MonthKey month,
-    int day,
     int amountCents, {
     String? note,
   }) async => _db
@@ -529,7 +517,6 @@ class FinanceRepository {
         InvestmentMovesCompanion.insert(
           reportId: (await _activeId()).value,
           monthKey: month.value,
-          day: month.clampDay(day),
           amountCents: amountCents,
           note: Value(note),
         ),
@@ -590,7 +577,6 @@ class FinanceRepository {
                   kind: Value(item.kind),
                   name: Value(item.name),
                   amountCents: Value(item.amountCents),
-                  day: Value(item.day),
                   paidWithCardId: Value(item.paidWithCardId),
                   isInvestmentMove: Value(item.isInvestmentMove),
                   validFrom: Value(validFrom?.value),
@@ -605,7 +591,6 @@ class FinanceRepository {
                   itemId: id,
                   name: item.name,
                   amountCents: item.amountCents,
-                  day: Value(item.day),
                   paidWithCardId: Value(item.paidWithCardId),
                   isInvestmentMove: Value(item.isInvestmentMove),
                   validFrom: Value(validFrom?.value),
@@ -624,7 +609,6 @@ class FinanceRepository {
           itemId: item.id,
           name: item.name,
           amountCents: item.amountCents,
-          day: item.day,
           paidWithCardId: item.paidWithCardId,
           isInvestmentMove: item.isInvestmentMove,
         );
@@ -650,7 +634,6 @@ class FinanceRepository {
                   kind: Value(item.kind),
                   name: Value(item.name),
                   monthOfYear: Value(item.monthOfYear),
-                  day: Value(item.day),
                   amountCents: Value(item.amountCents),
                   paidWithCardId: Value(item.paidWithCardId),
                   isInvestmentMove: Value(item.isInvestmentMove),
@@ -666,7 +649,6 @@ class FinanceRepository {
                   kind: item.kind,
                   name: item.name,
                   monthOfYear: item.monthOfYear,
-                  day: Value(item.day),
                   amountCents: item.amountCents,
                   paidWithCardId: Value(item.paidWithCardId),
                   isInvestmentMove: Value(item.isInvestmentMove),
@@ -688,7 +670,6 @@ class FinanceRepository {
           name: item.name,
           monthOfYear: item.monthOfYear,
           amountCents: item.amountCents,
-          day: item.day,
           paidWithCardId: item.paidWithCardId,
           isInvestmentMove: item.isInvestmentMove,
         );
@@ -714,7 +695,6 @@ class FinanceRepository {
                   nickname: Value(card.nickname),
                   lastDigits: Value(card.lastDigits),
                   goalCents: Value(card.goalCents),
-                  paymentDay: Value(card.paymentDay),
                   validFrom: Value(validFrom?.value),
                   validTo: Value(card.validTo?.value),
                   sortOrder: Value(card.sortOrder),
@@ -728,7 +708,6 @@ class FinanceRepository {
                   nickname: card.nickname,
                   lastDigits: Value(card.lastDigits),
                   goalCents: card.goalCents,
-                  paymentDay: card.paymentDay,
                   validFrom: Value(validFrom?.value),
                   validTo: Value(card.validTo?.value),
                 ),
@@ -746,7 +725,6 @@ class FinanceRepository {
           nickname: card.nickname,
           lastDigits: card.lastDigits,
           goalCents: card.goalCents,
-          paymentDay: card.paymentDay,
         );
         final updated = applyCardVersion(
           existing.effectiveVersions,
@@ -853,7 +831,6 @@ class FinanceRepository {
         kind: Value(kind),
         name: Value(last.name),
         amountCents: Value(last.amountCents),
-        day: Value(last.day),
         paidWithCardId: Value(last.paidWithCardId),
         isInvestmentMove: Value(last.isInvestmentMove),
         validFrom: Value(versions.first.validFrom?.value),
@@ -872,7 +849,6 @@ class FinanceRepository {
               itemId: id,
               name: v.name,
               amountCents: v.amountCents,
-              day: Value(v.day),
               paidWithCardId: Value(v.paidWithCardId),
               isInvestmentMove: Value(v.isInvestmentMove),
               validFrom: Value(v.validFrom?.value),
@@ -894,7 +870,6 @@ class FinanceRepository {
         kind: Value(last.kind),
         name: Value(last.name),
         monthOfYear: Value(last.monthOfYear),
-        day: Value(last.day),
         amountCents: Value(last.amountCents),
         paidWithCardId: Value(last.paidWithCardId),
         isInvestmentMove: Value(last.isInvestmentMove),
@@ -914,7 +889,6 @@ class FinanceRepository {
               kind: v.kind,
               name: v.name,
               monthOfYear: v.monthOfYear,
-              day: Value(v.day),
               amountCents: v.amountCents,
               paidWithCardId: Value(v.paidWithCardId),
               isInvestmentMove: Value(v.isInvestmentMove),
@@ -938,7 +912,6 @@ class FinanceRepository {
         nickname: Value(last.nickname),
         lastDigits: Value(last.lastDigits),
         goalCents: Value(last.goalCents),
-        paymentDay: Value(last.paymentDay),
         validFrom: Value(versions.first.validFrom?.value),
         validTo: Value(last.validTo?.value),
         sortOrder: Value(sortOrder),
@@ -956,7 +929,6 @@ class FinanceRepository {
               nickname: v.nickname,
               lastDigits: Value(v.lastDigits),
               goalCents: v.goalCents,
-              paymentDay: v.paymentDay,
               validFrom: Value(v.validFrom?.value),
               validTo: Value(v.validTo?.value),
             ),
@@ -1107,7 +1079,6 @@ class FinanceRepository {
                 InvestmentMovesCompanion.insert(
                   reportId: reportId,
                   monthKey: mv.monthKey.value,
-                  day: mv.day,
                   amountCents: mv.amountCents,
                   note: Value(mv.note),
                 ),
@@ -1131,7 +1102,6 @@ class FinanceRepository {
               reportId: reportId,
               nickname: c.nickname,
               goalCents: c.goalCents,
-              paymentDay: c.paymentDay,
               sortOrder: Value(c.sortOrder),
             ),
           );
@@ -1150,7 +1120,6 @@ class FinanceRepository {
               reportId: reportId,
               nickname: e.name,
               goalCents: 0,
-              paymentDay: 1,
             ),
           );
       await (_db.delete(_db.cards)..where((t) => t.id.equals(ids[key]!))).go();

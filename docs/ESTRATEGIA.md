@@ -50,7 +50,7 @@ A planilha (Google Sheets) tem 14 abas: Meta, Patrimônio e Janeiro a Dezembro.
 | Termo | Significado |
 |---|---|
 | **Relatório** | Uma estrutura completa e isolada do app: configurações, investimento, mês base, meses e lançamentos. As abas mostram o relatório **ativo**. Relatórios nunca se mesclam (D21). |
-| **Mês base** | Modelo com as receitas recorrentes, despesas recorrentes e cartões (com meta e dia de pagamento). Vale para todos os meses. |
+| **Mês base** | Modelo com as receitas recorrentes, despesas recorrentes e cartões (com meta). Vale para todos os meses. |
 | **Item anual** | Receita ou despesa que acontece uma vez por ano em um mês fixo (13º salário, IPVA, IPTU, seguro, matrícula). Entra **inteiro** no mês dele. |
 | **Mês** | Um mês-calendário (ex.: dezembro de 2026), identificado por `ano*100 + mês` (ex.: `202612`). Sempre editável. |
 | **Lançamento do mês** | Uma linha do mês (receita, despesa ou fatura de cartão), gerada a partir do mês base, de um item anual ou criada à mão (avulsa ou de ajuste). |
@@ -67,9 +67,9 @@ A planilha (Google Sheets) tem 14 abas: Meta, Patrimônio e Janeiro a Dezembro.
 
 `gerarMes(mês, mês base, anuais, cartões)` é uma **função pura**, sem banco nem widgets, e coberta por testes:
 
-1. Para cada **receita/despesa recorrente** vigente naquele mês, cria um lançamento com o valor, o dia e a forma de pagamento (caixa ou cartão X) da versão vigente.
+1. Para cada **receita/despesa recorrente** vigente naquele mês, cria um lançamento com o valor e a forma de pagamento (caixa ou cartão X) da versão vigente.
 2. Para cada **item anual** cujo mês do ano bate, cria um lançamento com o **valor inteiro**.
-3. Para cada **cartão** vigente, cria **um** lançamento de fatura, com a meta, o dia de pagamento do cartão e o valor real vazio.
+3. Para cada **cartão** vigente, cria **um** lançamento de fatura, com a meta e o valor real vazio.
 
 Cada lançamento guarda o **valor do mês base** (`baseCents`), o **valor previsto daquele mês** (`plannedCents`, começa igual ao base) e o **valor real** (`actualCents`, vazio até ser informado), além da origem (`sourceType` + `sourceId`).
 
@@ -97,7 +97,7 @@ O **valor de um lançamento** é `actualCents ?? plannedCents`. No banco ficam s
 
 **Interação (aba Mês atual):** tocar no ícone ou deslizar marca como executado. Tocar no item abre o painel para ajustar, mover para o mês seguinte ou remover só daquele mês. Avulsos podem ser excluídos.
 
-**Dia e data (✅):** cada cartão e cada despesa tem o **seu próprio dia**, definido no mês base e alterável em cada mês (o da fatura, só no mês base). Em meses mais curtos, os dias 29, 30 e 31 viram o último dia do mês. Receitas também podem ter um dia (opcional). Itens avulsos têm a data informada na hora.
+**Dia e data (removidos na 0.7.4):** não há dia nem data de pagamento em nenhum item. Cada conta pertence ao mês, e o dia em que a pessoa paga não entra nos cálculos nem aparece como alerta. Quem quiser anota o vencimento no nome ou na descrição.
 
 **Mês em que conta (✅ para a fatura; vale igual para as outras despesas):** o pagamento conta no **mês em que é pago**. Se a data confirmada cair em outro mês, o lançamento passa para esse mês. Ele guarda o mês de origem (`referenceMonthKey`) para não ser gerado de novo, e o mês de destino pode então mostrar dois pagamentos do mesmo item (o atrasado e o dele).
 
@@ -147,7 +147,7 @@ Receitas previstas, receitas avulsas, despesas previstas e despesas avulsas, sem
 
 ### 4.3 Mês base
 
-Cartões (apelido, final, meta e dia de pagamento), despesas fixas e receitas fixas, com o total de cada seção e o total geral no topo. Toda edição tem "Aplicar a partir de" (seção 3.3).
+Cartões (apelido, final e meta), despesas fixas e receitas fixas, com o total de cada seção e o total geral no topo. Toda edição tem "Aplicar a partir de" (seção 3.3).
 
 ### 4.4 Investimentos
 

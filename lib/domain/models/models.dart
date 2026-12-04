@@ -22,7 +22,6 @@ class RecurringVersion {
     required this.itemId,
     required this.name,
     required this.amountCents,
-    this.day,
     this.paidWithCardId,
     this.isInvestmentMove = false,
     this.validFrom,
@@ -33,7 +32,6 @@ class RecurringVersion {
   final int itemId;
   final String name;
   final int amountCents;
-  final int? day;
   final int? paidWithCardId;
   final bool isInvestmentMove;
   final MonthKey? validFrom;
@@ -46,7 +44,6 @@ class RecurringVersion {
     int? itemId,
     String? name,
     int? amountCents,
-    int? Function()? day,
     int? Function()? paidWithCardId,
     bool? isInvestmentMove,
     MonthKey? Function()? validFrom,
@@ -57,7 +54,6 @@ class RecurringVersion {
       itemId: itemId ?? this.itemId,
       name: name ?? this.name,
       amountCents: amountCents ?? this.amountCents,
-      day: day != null ? day() : this.day,
       paidWithCardId: paidWithCardId != null
           ? paidWithCardId()
           : this.paidWithCardId,
@@ -75,7 +71,6 @@ class RecurringItem {
     required this.kind,
     required this.name,
     required this.amountCents,
-    this.day,
     this.paidWithCardId,
     this.isInvestmentMove = false,
     this.validFrom,
@@ -88,7 +83,6 @@ class RecurringItem {
   final FlowKind kind;
   final String name;
   final int amountCents;
-  final int? day;
   final int? paidWithCardId;
 
   /// Despesa: depósito no investimento. Receita: saque do investimento.
@@ -111,7 +105,6 @@ class RecurringItem {
             itemId: id,
             name: name,
             amountCents: amountCents,
-            day: day,
             paidWithCardId: paidWithCardId,
             isInvestmentMove: isInvestmentMove,
             validFrom: validFrom,
@@ -129,7 +122,6 @@ class RecurringItem {
           kind: kind,
           name: v.name,
           amountCents: v.amountCents,
-          day: v.day,
           paidWithCardId: v.paidWithCardId,
           isInvestmentMove: v.isInvestmentMove,
           validFrom: v.validFrom,
@@ -170,7 +162,6 @@ class RecurringItem {
       kind: kind,
       name: v.name,
       amountCents: v.amountCents,
-      day: v.day,
       paidWithCardId: v.paidWithCardId,
       isInvestmentMove: v.isInvestmentMove,
       validFrom: v.validFrom,
@@ -200,7 +191,6 @@ class AnnualVersion {
     required this.name,
     required this.monthOfYear,
     required this.amountCents,
-    this.day,
     this.paidWithCardId,
     this.isInvestmentMove = false,
     this.validFrom,
@@ -213,7 +203,6 @@ class AnnualVersion {
   final String name;
   final int monthOfYear;
   final int amountCents;
-  final int? day;
   final int? paidWithCardId;
   final bool isInvestmentMove;
   final MonthKey? validFrom;
@@ -228,7 +217,6 @@ class AnnualVersion {
     String? name,
     int? monthOfYear,
     int? amountCents,
-    int? Function()? day,
     int? Function()? paidWithCardId,
     bool? isInvestmentMove,
     MonthKey? Function()? validFrom,
@@ -241,7 +229,6 @@ class AnnualVersion {
       name: name ?? this.name,
       monthOfYear: monthOfYear ?? this.monthOfYear,
       amountCents: amountCents ?? this.amountCents,
-      day: day != null ? day() : this.day,
       paidWithCardId: paidWithCardId != null
           ? paidWithCardId()
           : this.paidWithCardId,
@@ -260,7 +247,6 @@ class AnnualItem {
     required this.name,
     required this.monthOfYear,
     required this.amountCents,
-    this.day,
     this.paidWithCardId,
     this.isInvestmentMove = false,
     this.validFrom,
@@ -273,7 +259,6 @@ class AnnualItem {
   final String name;
   final int monthOfYear;
   final int amountCents;
-  final int? day;
   final int? paidWithCardId;
   final bool isInvestmentMove;
   final MonthKey? validFrom;
@@ -289,7 +274,6 @@ class AnnualItem {
             name: name,
             monthOfYear: monthOfYear,
             amountCents: amountCents,
-            day: day,
             paidWithCardId: paidWithCardId,
             isInvestmentMove: isInvestmentMove,
             validFrom: validFrom,
@@ -307,7 +291,6 @@ class AnnualItem {
           name: v.name,
           monthOfYear: v.monthOfYear,
           amountCents: v.amountCents,
-          day: v.day,
           paidWithCardId: v.paidWithCardId,
           isInvestmentMove: v.isInvestmentMove,
           validFrom: v.validFrom,
@@ -349,7 +332,6 @@ class AnnualItem {
       name: v.name,
       monthOfYear: v.monthOfYear,
       amountCents: v.amountCents,
-      day: v.day,
       paidWithCardId: v.paidWithCardId,
       isInvestmentMove: v.isInvestmentMove,
       validFrom: v.validFrom,
@@ -376,7 +358,6 @@ class CardVersion {
     required this.nickname,
     this.lastDigits,
     required this.goalCents,
-    required this.paymentDay,
     this.validFrom,
     this.validTo,
   });
@@ -386,7 +367,6 @@ class CardVersion {
   final String nickname;
   final String? lastDigits;
   final int goalCents;
-  final int paymentDay;
   final MonthKey? validFrom;
   final MonthKey? validTo;
 
@@ -398,7 +378,6 @@ class CardVersion {
     String? nickname,
     String? Function()? lastDigits,
     int? goalCents,
-    int? paymentDay,
     MonthKey? Function()? validFrom,
     MonthKey? Function()? validTo,
   }) {
@@ -408,20 +387,18 @@ class CardVersion {
       nickname: nickname ?? this.nickname,
       lastDigits: lastDigits != null ? lastDigits() : this.lastDigits,
       goalCents: goalCents ?? this.goalCents,
-      paymentDay: paymentDay ?? this.paymentDay,
       validFrom: validFrom != null ? validFrom() : this.validFrom,
       validTo: validTo != null ? validTo() : this.validTo,
     );
   }
 }
 
-/// Cartão de crédito com meta mensal e dia de pagamento da fatura.
+/// Cartão de crédito com meta mensal.
 class CreditCard {
   const CreditCard({
     required this.id,
     required this.nickname,
     required this.goalCents,
-    required this.paymentDay,
     this.lastDigits,
     this.validFrom,
     this.validTo,
@@ -435,7 +412,6 @@ class CreditCard {
   /// Só os 4 últimos dígitos, nunca o número completo.
   final String? lastDigits;
   final int goalCents;
-  final int paymentDay;
   final MonthKey? validFrom;
   final MonthKey? validTo;
   final int sortOrder;
@@ -453,7 +429,6 @@ class CreditCard {
             nickname: nickname,
             lastDigits: lastDigits,
             goalCents: goalCents,
-            paymentDay: paymentDay,
             validFrom: validFrom,
             validTo: validTo,
           ),
@@ -468,7 +443,6 @@ class CreditCard {
           nickname: v.nickname,
           lastDigits: v.lastDigits,
           goalCents: v.goalCents,
-          paymentDay: v.paymentDay,
           validFrom: v.validFrom,
           validTo: v.validTo,
           sortOrder: sortOrder,
@@ -505,7 +479,6 @@ class CreditCard {
       nickname: v.nickname,
       lastDigits: v.lastDigits,
       goalCents: v.goalCents,
-      paymentDay: v.paymentDay,
       validFrom: v.validFrom,
       validTo: v.validTo,
       sortOrder: sortOrder,
@@ -540,7 +513,6 @@ class MonthEntry {
     this.paidWithCardId,
     this.isInvestmentMove = false,
     this.status = EntryStatus.pending,
-    this.day,
     this.note,
   });
 
@@ -572,7 +544,6 @@ class MonthEntry {
   final int? paidWithCardId;
   final bool isInvestmentMove;
   final EntryStatus status;
-  final int? day;
   final String? note;
 
   /// Mês de referência efetivo (o próprio `monthKey` se não foi movido).
@@ -624,7 +595,6 @@ class MonthEntry {
     int? Function()? paidWithCardId,
     bool? isInvestmentMove,
     EntryStatus? status,
-    int? Function()? day,
     String? Function()? note,
   }) {
     return MonthEntry(
@@ -646,7 +616,6 @@ class MonthEntry {
           : this.paidWithCardId,
       isInvestmentMove: isInvestmentMove ?? this.isInvestmentMove,
       status: status ?? this.status,
-      day: day != null ? day() : this.day,
       note: note != null ? note() : this.note,
     );
   }
@@ -660,14 +629,12 @@ class InvestmentMove {
   const InvestmentMove({
     required this.id,
     required this.monthKey,
-    required this.day,
     required this.amountCents,
     this.note,
   });
 
   final int id;
   final MonthKey monthKey;
-  final int day;
   final int amountCents;
   final String? note;
 }

@@ -1,43 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../core/money/money.dart';
 
 export 'money_field.dart';
 
-/// Campo de dia do mês (1 a 31). Vazio é permitido quando `required` é falso.
-class DayField extends StatelessWidget {
-  const DayField({
-    super.key,
-    required this.controller,
-    this.label = 'Dia',
-    this.required = false,
-  });
-
-  final TextEditingController controller;
-  final String label;
-  final bool required;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextFormField(
-      controller: controller,
-      decoration: InputDecoration(labelText: label),
-      keyboardType: TextInputType.number,
-      inputFormatters: [
-        FilteringTextInputFormatter.digitsOnly,
-        LengthLimitingTextInputFormatter(2),
-      ],
-      validator: (v) {
-        if (v == null || v.isEmpty) return required ? 'Informe o dia' : null;
-        final d = int.tryParse(v);
-        return d == null || d < 1 || d > 31 ? 'Dia entre 1 e 31' : null;
-      },
-    );
-  }
-}
-
-int? parseDay(String text) => int.tryParse(text.trim());
+/// O dia do pagamento não entra nas contas: quem quiser, anota no nome.
+const dueDateHint =
+    'Se quiser, anote o dia do vencimento aqui. Ele não entra nas contas.';
 
 /// Abre um formulário em bottom sheet que acompanha o teclado.
 Future<T?> showFormSheet<T>(

@@ -6,7 +6,6 @@ import '../../../core/month/month_key.dart';
 import '../../../data/repositories/finance_repository.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/rules/month_generator.dart';
-import '../../../domain/rules/month_pendencies.dart';
 import '../../../domain/rules/month_summary.dart';
 import '../../settings/store/base_store.dart';
 
@@ -61,19 +60,6 @@ class MonthStore {
 
   late final summary = computed(() => MonthSummary.of(entries.value));
 
-  /// Previstos com a data já passada.
-  late final overdue = computed(
-    () => {
-      for (final p in pendingItemsOf(
-        month: selectedMonth.value,
-        entries: entries.value,
-        today: today,
-        todayDay: now.day,
-      ).overdue)
-        p.entry,
-    },
-  );
-
   void startListening() {
     _monthsSub ??= _repository.watchMonths().listen((v) => _months.value = v);
     _cleanup ??= effect(() {
@@ -99,22 +85,20 @@ class MonthStore {
   // ------------------------------------------------------------ lançamentos
 
   /// Marca como executado, com o valor informado (ou o atual, se `null`).
-  Future<void> confirm(MonthEntry e, {int? valueCents, int? day}) =>
+  Future<void> confirm(MonthEntry e, {int? valueCents}) =>
       _repository.saveEntry(
         e.copyWith(
           status: EntryStatus.done,
           actualCents: () => valueCents ?? e.actualCents,
-          day: _dayOrKeep(day),
         ),
       );
 
   /// Ajusta o valor só neste mês, sem mudar a situação.
-  Future<void> adjust(MonthEntry e, {required int valueCents, int? day}) =>
+  Future<void> adjust(MonthEntry e, {required int valueCents}) =>
       _repository.saveEntry(
         e.copyWith(
           plannedCents: e.isDone ? null : valueCents,
           actualCents: () => e.isDone ? valueCents : null,
-          day: _dayOrKeep(day),
         ),
       );
 
@@ -134,16 +118,13 @@ class MonthStore {
   Future<void> setCardActual(MonthEntry card, int? actualCents) =>
       _repository.saveEntry(card.copyWith(actualCents: () => actualCents));
 
-  int? Function()? _dayOrKeep(int? day) =>
-      day == null ? null : () => selectedMonth.value.clampDay(day);
-
   /// Passa um pagamento para o mês seguinte.
-  Future<void> moveToNextMonth(MonthEntry e, {int? day}) =>
-      moveToMonth(e, e.monthKey.next, day: day);
+  Future<void> moveToNextMonth(MonthEntry e) =>
+      moveToMonth(e, e.monthKey.next);
 
   /// Passa um pagamento para `target` (mantendo o mês de origem).
-  Future<void> moveToMonth(MonthEntry e, MonthKey target, {int? day}) async {
-    await _repository.moveEntry(e, target, day: day);
+  Future<void> moveToMonth(MonthEntry e, MonthKey target) async {
+    await _repository.moveEntry(e, target);
     _base.notice.value = '${e.name} movido para ${target.label}.';
   }
 
@@ -152,7 +133,6 @@ class MonthStore {
     required EntryKind kind,
     required String name,
     required int amountCents,
-    int? day,
     bool isDone = false,
   }) {
     final month = selectedMonth.value;
@@ -166,7 +146,6 @@ class MonthStore {
         plannedCents: amountCents,
         actualCents: isDone ? amountCents : null,
         status: isDone ? EntryStatus.done : EntryStatus.pending,
-        day: day == null ? null : month.clampDay(day),
       ),
     );
   }

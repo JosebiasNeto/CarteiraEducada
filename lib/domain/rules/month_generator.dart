@@ -20,7 +20,6 @@ List<MonthEntry> generateMonth({
 
   int? cardOrNull(int? id) =>
       id != null && activeCardIds.contains(id) ? id : null;
-  int? dayOrNull(int? day) => day == null ? null : month.clampDay(day);
 
   final sortedRecurring = [...recurring]
     ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
@@ -46,7 +45,6 @@ List<MonthEntry> generateMonth({
             ? cardOrNull(active.paidWithCardId)
             : null,
         isInvestmentMove: active.isInvestmentMove,
-        day: dayOrNull(active.day),
       ),
     );
   }
@@ -70,7 +68,6 @@ List<MonthEntry> generateMonth({
             ? cardOrNull(active.paidWithCardId)
             : null,
         isInvestmentMove: active.isInvestmentMove,
-        day: dayOrNull(active.day),
       ),
     );
   }
@@ -86,7 +83,6 @@ List<MonthEntry> generateMonth({
         baseCents: card.goalCents,
         plannedCents: card.goalCents,
         goalCents: card.goalCents,
-        day: month.clampDay(card.paymentDay),
       ),
     );
   }
@@ -144,7 +140,6 @@ ReconcilePlan reconcileMonth({
     final changed =
         current.name != g.name ||
         current.baseCents != g.baseCents ||
-        current.day != g.day ||
         current.goalCents != g.goalCents ||
         current.paidWithCardId != g.paidWithCardId ||
         current.isInvestmentMove != g.isInvestmentMove;
@@ -154,7 +149,6 @@ ReconcilePlan reconcileMonth({
           name: g.name,
           baseCents: g.baseCents,
           plannedCents: g.plannedCents,
-          day: () => g.day,
           goalCents: () => g.goalCents,
           paidWithCardId: () => g.paidWithCardId,
           isInvestmentMove: g.isInvestmentMove,

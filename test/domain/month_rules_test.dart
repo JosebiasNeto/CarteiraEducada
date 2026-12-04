@@ -14,21 +14,18 @@ const salary = RecurringItem(
   kind: FlowKind.income,
   name: 'Salário',
   amountCents: 500000,
-  day: 5,
 );
 const rent = RecurringItem(
   id: 2,
   kind: FlowKind.expense,
   name: 'Aluguel',
   amountCents: 200000,
-  day: 31,
 );
 const streaming = RecurringItem(
   id: 3,
   kind: FlowKind.expense,
   name: 'Streaming',
   amountCents: 5000,
-  day: 10,
   paidWithCardId: 10,
 );
 const deposit = RecurringItem(
@@ -43,7 +40,6 @@ const nubank = CreditCard(
   nickname: 'Roxinho',
   lastDigits: '1234',
   goalCents: 100000,
-  paymentDay: 15,
 );
 const ipva = AnnualItem(
   id: 20,
@@ -51,7 +47,6 @@ const ipva = AnnualItem(
   name: 'IPVA',
   monthOfYear: 2,
   amountCents: 240000,
-  day: 30,
 );
 
 List<MonthEntry> gen(MonthKey m, {List<CreditCard> cards = const [nubank]}) =>
@@ -76,16 +71,13 @@ void main() {
       final febEntries = gen(feb);
       final ipvaEntry = febEntries.singleWhere((e) => e.name == 'IPVA');
       expect(ipvaEntry.plannedCents, 240000, reason: 'anual entra inteiro');
-      expect(ipvaEntry.day, 28, reason: 'dia 30 vira 28 em fevereiro');
-      expect(febEntries.singleWhere((e) => e.name == 'Aluguel').day, 28);
     });
 
-    test('fatura começa valendo a meta, com o dia do cartão', () {
+    test('fatura começa valendo a meta', () {
       final card = gen(dec).singleWhere((e) => e.kind == EntryKind.card);
       expect(card.goalCents, 100000);
       expect(card.plannedCents, 100000);
       expect(card.actualCents, isNull);
-      expect(card.day, 15);
     });
 
     test('respeita vigência e solta o cartão encerrado', () {
@@ -93,7 +85,6 @@ void main() {
         id: 10,
         nickname: 'Roxinho',
         goalCents: 100000,
-        paymentDay: 15,
         validTo: MonthKey(2026, 11),
       );
       final entries = gen(dec, cards: const [ended]);
@@ -213,14 +204,12 @@ void main() {
         kind: FlowKind.income,
         name: 'Salário',
         amountCents: 550000,
-        day: 5,
       );
       const raisedRent = RecurringItem(
         id: 2,
         kind: FlowKind.expense,
         name: 'Aluguel',
         amountCents: 210000,
-        day: 31,
       );
       const gym = RecurringItem(
         id: 5,
@@ -286,7 +275,7 @@ void main() {
         annual: const [],
         cards: [
           for (var i = 1; i <= 8; i++)
-            CreditCard(id: i, nickname: 'C$i', goalCents: 10000, paymentDay: 1),
+            CreditCard(id: i, nickname: 'C$i', goalCents: 10000),
         ],
       );
       final total = MonthSummary.of([

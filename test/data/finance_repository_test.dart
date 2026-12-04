@@ -31,7 +31,6 @@ void main() {
         kind: FlowKind.income,
         name: 'Salário',
         amountCents: 500000,
-        day: 5,
       ),
     );
     await repo.saveCard(
@@ -39,7 +38,6 @@ void main() {
         id: 0,
         nickname: 'Azul',
         goalCents: 80000,
-        paymentDay: 10,
       ),
     );
   }
@@ -90,7 +88,6 @@ void main() {
         kind: FlowKind.income,
         name: 'Salário',
         amountCents: 600000,
-        day: 5,
       ),
     );
     final after = (await repo.readEntries(
@@ -111,7 +108,6 @@ void main() {
         kind: FlowKind.income,
         name: 'Salário',
         amountCents: 600000,
-        day: 5,
       ),
       applyFrom: jan,
     );
@@ -177,7 +173,6 @@ void main() {
         kind: FlowKind.income,
         name: 'Salário',
         amountCents: 550000,
-        day: 5,
       ),
       applyFrom: dec,
     );
@@ -197,7 +192,6 @@ void main() {
         name: 'Viagem',
         baseCents: 300000,
         plannedCents: 300000,
-        day: 20,
       ),
     );
     final trip = (await repo.readEntries(jan)).single;
@@ -205,8 +199,8 @@ void main() {
     await repo.deleteEntry(trip);
     expect(await repo.readEntries(jan), isEmpty);
 
-    await repo.addMove(dec, 31, 1500, note: 'CDB');
-    await repo.addMove(dec, 31, -700);
+    await repo.addMove(dec, 1500, note: 'CDB');
+    await repo.addMove(dec, -700);
     final moves = await repo.watchMoves().first;
     expect(moves.map((m) => m.amountCents), [1500, -700]);
     await repo.deleteMove(moves.first);
@@ -241,7 +235,6 @@ void main() {
           nickname: 'Roxinho',
           lastDigits: '9999',
           goalCents: 150000,
-          paymentDay: 12,
         ),
       ],
       recurring: const [
@@ -250,14 +243,12 @@ void main() {
           kind: FlowKind.income,
           name: 'Salário',
           amountCents: 600000,
-          day: 5,
         ),
         RecurringItem(
           id: 0,
           kind: FlowKind.expense,
           name: 'Streaming',
           amountCents: 5000,
-          day: 8,
           paidWithCardId: -1,
         ),
       ],
@@ -281,7 +272,6 @@ void main() {
           id: -1,
           nickname: 'Azul',
           goalCents: 80000,
-          paymentDay: 10,
         ),
       ],
       recurring: const [
@@ -290,7 +280,6 @@ void main() {
           kind: FlowKind.income,
           name: 'Salário',
           amountCents: 500000,
-          day: 5,
         ),
       ],
     );
@@ -301,11 +290,10 @@ void main() {
         kind: FlowKind.income,
         name: 'Salário',
         amountCents: 550000,
-        day: 5,
       ),
       applyFrom: jan,
     );
-    await repo.addMove(dec, 20, 7500, note: 'CDI');
+    await repo.addMove(dec, 7500, note: 'CDI');
     final decCard = (await repo.readEntries(
       dec,
     )).singleWhere((e) => e.kind == EntryKind.card);

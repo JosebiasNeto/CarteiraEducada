@@ -75,8 +75,8 @@ void main() {
       final l = ledger(
         const [],
         moves: const [
-          InvestmentMove(id: 1, monthKey: nov, day: 1, amountCents: 5000),
-          InvestmentMove(id: 2, monthKey: dec, day: 1, amountCents: -20000),
+          InvestmentMove(id: 1, monthKey: nov, amountCents: 5000),
+          InvestmentMove(id: 2, monthKey: dec, amountCents: -20000),
         ],
       );
       expect(l.balanceAtEndOf(nov), 1005000);
@@ -91,7 +91,7 @@ void main() {
         [entry(100, month: nov)],
         first: dec,
         moves: const [
-          InvestmentMove(id: 1, monthKey: nov, day: 1, amountCents: 999),
+          InvestmentMove(id: 1, monthKey: nov, amountCents: 999),
         ],
       );
       expect(l.counts(nov), isFalse);

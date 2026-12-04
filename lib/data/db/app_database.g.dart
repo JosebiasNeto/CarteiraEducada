@@ -2914,7 +2914,8 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, CardRow> {
     aliasedName,
     false,
     type: DriftSqlType.int,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
+    clientDefault: () => 1,
   );
   static const VerificationMeta _validFromMeta = const VerificationMeta(
     'validFrom',
@@ -3012,8 +3013,6 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, CardRow> {
         _paymentDayMeta,
         paymentDay.isAcceptableOrUnknown(data['payment_day']!, _paymentDayMeta),
       );
-    } else if (isInserting) {
-      context.missing(_paymentDayMeta);
     }
     if (data.containsKey('valid_from')) {
       context.handle(
@@ -3093,6 +3092,8 @@ class CardRow extends DataClass implements Insertable<CardRow> {
   final String nickname;
   final String? lastDigits;
   final int goalCents;
+
+  /// Sem uso desde a 0.7.4: o dia do pagamento não entra em nada.
   final int paymentDay;
   final int? validFrom;
   final int? validTo;
@@ -3291,14 +3292,13 @@ class CardsCompanion extends UpdateCompanion<CardRow> {
     required String nickname,
     this.lastDigits = const Value.absent(),
     required int goalCents,
-    required int paymentDay,
+    this.paymentDay = const Value.absent(),
     this.validFrom = const Value.absent(),
     this.validTo = const Value.absent(),
     this.sortOrder = const Value.absent(),
   }) : reportId = Value(reportId),
        nickname = Value(nickname),
-       goalCents = Value(goalCents),
-       paymentDay = Value(paymentDay);
+       goalCents = Value(goalCents);
   static Insertable<CardRow> custom({
     Expression<int>? id,
     Expression<int>? reportId,
@@ -3471,7 +3471,8 @@ class $CardVersionsTable extends CardVersions
     aliasedName,
     false,
     type: DriftSqlType.int,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
+    clientDefault: () => 1,
   );
   static const VerificationMeta _validFromMeta = const VerificationMeta(
     'validFrom',
@@ -3556,8 +3557,6 @@ class $CardVersionsTable extends CardVersions
         _paymentDayMeta,
         paymentDay.isAcceptableOrUnknown(data['payment_day']!, _paymentDayMeta),
       );
-    } else if (isInserting) {
-      context.missing(_paymentDayMeta);
     }
     if (data.containsKey('valid_from')) {
       context.handle(
@@ -3627,6 +3626,8 @@ class CardVersionRow extends DataClass implements Insertable<CardVersionRow> {
   final String nickname;
   final String? lastDigits;
   final int goalCents;
+
+  /// Sem uso desde a 0.7.4: o dia do pagamento não entra em nada.
   final int paymentDay;
   final int? validFrom;
   final int? validTo;
@@ -3811,13 +3812,12 @@ class CardVersionsCompanion extends UpdateCompanion<CardVersionRow> {
     required String nickname,
     this.lastDigits = const Value.absent(),
     required int goalCents,
-    required int paymentDay,
+    this.paymentDay = const Value.absent(),
     this.validFrom = const Value.absent(),
     this.validTo = const Value.absent(),
   }) : cardId = Value(cardId),
        nickname = Value(nickname),
-       goalCents = Value(goalCents),
-       paymentDay = Value(paymentDay);
+       goalCents = Value(goalCents);
   static Insertable<CardVersionRow> custom({
     Expression<int>? id,
     Expression<int>? cardId,
@@ -5434,7 +5434,8 @@ class $InvestmentMovesTable extends InvestmentMoves
     aliasedName,
     false,
     type: DriftSqlType.int,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
+    clientDefault: () => 1,
   );
   static const VerificationMeta _amountCentsMeta = const VerificationMeta(
     'amountCents',
@@ -5501,8 +5502,6 @@ class $InvestmentMovesTable extends InvestmentMoves
         _dayMeta,
         day.isAcceptableOrUnknown(data['day']!, _dayMeta),
       );
-    } else if (isInserting) {
-      context.missing(_dayMeta);
     }
     if (data.containsKey('amount_cents')) {
       context.handle(
@@ -5568,6 +5567,8 @@ class InvestmentMoveRow extends DataClass
   final int id;
   final int reportId;
   final int monthKey;
+
+  /// Sem uso desde a 0.7.4.
   final int day;
   final int amountCents;
   final String? note;
@@ -5706,12 +5707,11 @@ class InvestmentMovesCompanion extends UpdateCompanion<InvestmentMoveRow> {
     this.id = const Value.absent(),
     required int reportId,
     required int monthKey,
-    required int day,
+    this.day = const Value.absent(),
     required int amountCents,
     this.note = const Value.absent(),
   }) : reportId = Value(reportId),
        monthKey = Value(monthKey),
-       day = Value(day),
        amountCents = Value(amountCents);
   static Insertable<InvestmentMoveRow> custom({
     Expression<int>? id,
@@ -8924,7 +8924,7 @@ typedef $$CardsTableCreateCompanionBuilder =
       required String nickname,
       Value<String?> lastDigits,
       required int goalCents,
-      required int paymentDay,
+      Value<int> paymentDay,
       Value<int?> validFrom,
       Value<int?> validTo,
       Value<int> sortOrder,
@@ -9293,7 +9293,7 @@ class $$CardsTableTableManager
                 required String nickname,
                 Value<String?> lastDigits = const Value.absent(),
                 required int goalCents,
-                required int paymentDay,
+                Value<int> paymentDay = const Value.absent(),
                 Value<int?> validFrom = const Value.absent(),
                 Value<int?> validTo = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
@@ -9405,7 +9405,7 @@ typedef $$CardVersionsTableCreateCompanionBuilder =
       required String nickname,
       Value<String?> lastDigits,
       required int goalCents,
-      required int paymentDay,
+      Value<int> paymentDay,
       Value<int?> validFrom,
       Value<int?> validTo,
     });
@@ -9690,7 +9690,7 @@ class $$CardVersionsTableTableManager
                 required String nickname,
                 Value<String?> lastDigits = const Value.absent(),
                 required int goalCents,
-                required int paymentDay,
+                Value<int> paymentDay = const Value.absent(),
                 Value<int?> validFrom = const Value.absent(),
                 Value<int?> validTo = const Value.absent(),
               }) => CardVersionsCompanion.insert(
@@ -10686,7 +10686,7 @@ typedef $$InvestmentMovesTableCreateCompanionBuilder =
       Value<int> id,
       required int reportId,
       required int monthKey,
-      required int day,
+      Value<int> day,
       required int amountCents,
       Value<String?> note,
     });
@@ -10946,7 +10946,7 @@ class $$InvestmentMovesTableTableManager
                 Value<int> id = const Value.absent(),
                 required int reportId,
                 required int monthKey,
-                required int day,
+                Value<int> day = const Value.absent(),
                 required int amountCents,
                 Value<String?> note = const Value.absent(),
               }) => InvestmentMovesCompanion.insert(

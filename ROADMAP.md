@@ -79,6 +79,12 @@ Plano: [`docs/REORGANIZACAO_0_7.md`](docs/REORGANIZACAO_0_7.md). Substitui as te
 - [x] Mês atual sem nenhuma referência a cartões
 - [x] Excluir o arquivo sem uso `lib/features/cards/screens/cards_screen.dart` (OK do Neto)
 
+### Ajustes · 0.7.4
+
+- [x] Sem dia nem data em nenhum item, sem o alerta de "data passada" e sem `month_pendencies.dart`
+- [x] Arquivo v3 sem `dia` e `diaPagamento` (arquivos antigos ainda entram, ignorando esses campos)
+- [ ] Migração de limpeza do banco: apagar as colunas `day` e `paymentDay`, hoje sem uso (exige teste com dados reais antes)
+
 ### Ajustes · 0.7.3
 
 - [x] Mês atual com os totais "Receitas totais" e "Despesas gerais"
@@ -115,7 +121,7 @@ Todo envio depende de aprovação do Neto.
 |----|---------|
 | D1 ✅ | Gerenciamento de estado com **signals** (`package:signals`, stores com `Signal`/`computed`/`effect`, widgets com `Watch`) e **GetIt** para injeção de dependência, **igual ao dpa**. Substitui a proposta de Riverpod |
 | D2 ✅ | Banco local **Drift (SQLite)** |
-| D3 ✅ | A fatura é um pagamento como qualquer outro: paga 1 vez no mês, na data que o usuário escolhe, e **conta no mês em que é paga**. **Cada cartão e cada despesa tem seu próprio dia** |
+| D3 ✅ | A fatura é um pagamento como qualquer outro: paga 1 vez no mês e **conta no mês em que é paga**. ~~Cada cartão e cada despesa tem seu próprio dia~~ (removido na 0.7.4, D28) |
 | D4 ✅ | **Compras parceladas fora do MVP:** o usuário informa o total da fatura (que já inclui as parcelas do mês). Na v1.1, "compromissos parcelados" por cartão apenas para mostrar quanto da meta já está comprometido |
 | D5 ✅ | **Virada de mês:** o app abre sempre no mês atual, gera os meses sem uso desde o primeiro mês e avisa no Início sobre meses anteriores não fechados. Fechamento é sempre manual e em ordem |
 | D5a ✅ | Existe **fechamento do mês**. Se algo não bate, o app não deixa fechar e **sugere uma receita ou despesa extra de ajuste** |
@@ -155,6 +161,7 @@ Todo envio depende de aprovação do Neto.
 |----|---------|
 | D26 ✅ | **Cartão não é despesa fixa.** As faturas entram no resumo do mês como faturas, não como despesas |
 | D27 ✅ | **Os cartões do mês só aparecem no Início** (0.7.2). O Mês atual tem só receitas e despesas, previstas e avulsas |
+| D28 ✅ | **Sem dia nem data de pagamento** (0.7.4). Cada conta está amarrada ao mês; o dia em que a pessoa paga não entra em cálculo, ordem ou alerta. Saíram os campos de dia, o alerta "data passada" e o `month_pendencies.dart`. A descrição (nome) do item serve para anotar o vencimento, se a pessoa quiser. O arquivo v3 deixou de ter `dia` e `diaPagamento`, e os arquivos antigos continuam entrando. O banco manteve as colunas, sem uso |
 
 ### Pendentes
 

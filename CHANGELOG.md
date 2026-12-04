@@ -4,6 +4,20 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ## [Não lançado]
 
+## [0.7.4] - 2026-12-04
+
+### Removido
+
+- **Dia e data de pagamento:** nenhum item pede mais dia (despesas e receitas fixas, anuais, cartões, avulsos, rendimentos e prejuízos, e o painel de mover para outro mês). O dia em que a pessoa paga não entra em cálculo, ordem ou alerta. Cada conta fica no mês dela.
+- **Alerta de "data passada"** (texto, cor e ícone vermelhos) e `lib/domain/rules/month_pendencies.dart`.
+
+### Alterado
+
+- Nos campos de nome/descrição há uma dica: quem quiser pode anotar o vencimento ali, e isso não entra nas contas.
+- **Arquivo v3:** sem `dia` e `diaPagamento`. As instruções para a IA deixam de pedir o dia. Arquivos antigos com esses campos ainda entram, sem aviso, e os campos são ignorados.
+- Banco sem migração: as colunas `day` e `paymentDay` ficam sem uso (a limpeza está no `ROADMAP.md`).
+- `pubspec.yaml`: versão `0.7.4+12`.
+
 ## [0.7.3] - 2026-12-04
 
 ### Adicionado

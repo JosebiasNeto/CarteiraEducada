@@ -41,7 +41,6 @@ final _sample = BackupData(
       nickname: 'Roxinho',
       lastDigits: '1234',
       goalCents: 100000,
-      paymentDay: 10,
     ),
   ],
   recurringItems: const [
@@ -50,22 +49,20 @@ final _sample = BackupData(
       kind: FlowKind.income,
       name: 'Salário',
       amountCents: 500000,
-      day: 5,
     ),
     RecurringItem(
       id: 2,
       kind: FlowKind.expense,
       name: 'Aluguel',
       amountCents: 200000,
-      day: 10,
     ),
   ],
   annualItems: const [],
   months: const [nov, dec],
   entries: [..._monthEntries(nov, 1), ..._monthEntries(dec, 4)],
   investmentMoves: const [
-    InvestmentMove(id: 1, monthKey: nov, day: 30, amountCents: 7500),
-    InvestmentMove(id: 2, monthKey: dec, day: 5, amountCents: -900, note: 'FII'),
+    InvestmentMove(id: 1, monthKey: nov, amountCents: 7500),
+    InvestmentMove(id: 2, monthKey: dec, amountCents: -900, note: 'FII'),
   ],
 );
 
@@ -79,7 +76,6 @@ List<MonthEntry> _monthEntries(MonthKey month, int firstId) => [
     name: 'Salário',
     baseCents: 500000,
     plannedCents: 500000,
-    day: 5,
   ),
   MonthEntry(
     id: firstId + 1,
@@ -90,7 +86,6 @@ List<MonthEntry> _monthEntries(MonthKey month, int firstId) => [
     name: 'Aluguel',
     baseCents: 200000,
     plannedCents: 200000,
-    day: 10,
   ),
   MonthEntry(
     id: firstId + 2,
@@ -102,7 +97,6 @@ List<MonthEntry> _monthEntries(MonthKey month, int firstId) => [
     baseCents: 100000,
     plannedCents: 100000,
     goalCents: 100000,
-    day: 10,
   ),
 ];
 
@@ -159,9 +153,11 @@ void main() {
           contains('apelido'),
           contains('ultimosDigitos'),
           contains('metaCentavos'),
-          contains('diaPagamento'),
         ),
       );
+      // O dia do pagamento saiu do formato na 0.7.4.
+      expect(cards['campos'], isNot(contains('diaPagamento')));
+      expect(jsonEncode(json), isNot(contains('"dia"')));
     });
 
     test('todo registro exportado só usa campos descritos no catálogo', () {
@@ -224,21 +220,33 @@ void main() {
       expect(rows['faturasDosMeses'], hasLength(4));
     });
 
+    test('arquivo antigo com o dia do pagamento ainda é lido, sem aviso', () {
+      final json = _exported(_sample);
+      final rent = (json['despesasFixas'] as Map)['itens'][0] as Map;
+      rent['dia'] = 10;
+      ((json['cartoes'] as Map)['itens'][0] as Map)['diaPagamento'] = 15;
+      for (final m in (json['rendimentosEPrejuizos'] as Map)['itens'] as List) {
+        (m as Map)['dia'] = 20;
+      }
+      final plan = _import(json);
+      expect(plan.warnings, isEmpty);
+      expect(backupRows(plan.data), backupRows(_sample));
+    });
+
     test('leva o nome do relatório no arquivo', () {
       final json = _exported(_import(encodeBackupJson(_sample)).data);
       expect(json['nomeRelatorio'], 'Teste');
       expect(_import(json).warnings, isEmpty);
     });
 
-    test('dia alterado só no mês sobrevive a um item ajustado', () {
+    test('item ajustado só no mês sobrevive à importação', () {
       final json = _exported(_sample);
       final rent = json['despesasDosMeses']['itens'][1] as Map;
-      rent['dia'] = 22;
       rent['valorRealCentavos'] = 190000;
       final entry = _import(json).data.entries.singleWhere(
         (e) => e.actualCents == 190000,
       );
-      expect((entry.monthKey, entry.day), (dec, 22));
+      expect(entry.monthKey, dec);
     });
 
     test('cartão novo da IA entra no mês atual, sem tocar nos anteriores', () {
@@ -246,7 +254,6 @@ void main() {
       (json['cartoes']['itens'] as List).add({
         'apelido': 'Azul',
         'metaCentavos': 50000,
-        'diaPagamento': 20,
       });
       final plan = _import(json);
       final card = plan.data.cards.last;
@@ -336,7 +343,6 @@ void main() {
         {
           'apelido': 'Azul',
           'metaCentavos': 50000,
-          'diaPagamento': 20,
           ...changes,
         },
       ],
@@ -349,7 +355,6 @@ void main() {
         ({'metaCentavos': 'R\$ 500,00'}, 'metaCentavos'),
         ({'metaCentavos': -1}, 'metaCentavos'),
         ({'metaCentavos': null}, 'metaCentavos'),
-        ({'diaPagamento': 32}, 'diaPagamento'),
         ({'apelido': ' '}, 'apelido'),
         ({'ultimosDigitos': '1234567812345678'}, 'ultimosDigitos'),
         ({'validoDesde': '2026-13'}, 'validoDesde'),
@@ -361,7 +366,7 @@ void main() {
     });
 
     test('lista todos os erros de uma vez', () {
-      final message = _error(card({'metaCentavos': 1.5, 'diaPagamento': 0}));
+      final message = _error(card({'metaCentavos': 1.5, 'apelido': ' '}));
       expect(message.split('\n'), hasLength(2));
     });
 
@@ -400,7 +405,7 @@ void main() {
       );
       final versions = _exported(_sample);
       versions['cartoes']['itens'][0]['versoesAnteriores'] = [
-        {'apelido': 'Roxinho', 'metaCentavos': 1, 'diaPagamento': 1},
+        {'apelido': 'Roxinho', 'metaCentavos': 1},
       ];
       expect(_error(versions), contains('versoesAnteriores'));
     });

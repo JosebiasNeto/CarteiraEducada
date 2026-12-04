@@ -55,7 +55,7 @@ class InvestmentsScreen extends StatelessWidget {
                     key: const Key('add-move'),
                     label: 'Lançar rendimento ou prejuízo',
                     onTap: () =>
-                        _addMove(context, store, month, monthStore.now.day),
+                        _addMove(context, store, month),
                   ),
                   ProjectionCard(
                     store: store,
@@ -77,7 +77,7 @@ class InvestmentsScreen extends StatelessWidget {
     InvestmentMove move,
   ) => ListTile(
     title: Text(move.amountCents < 0 ? 'Prejuízo' : 'Rendimento'),
-    subtitle: Text(['dia ${move.day}', ?move.note].join(' · ')),
+    subtitle: move.note == null ? null : Text(move.note!),
     trailing: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -123,10 +123,8 @@ class InvestmentsScreen extends StatelessWidget {
     BuildContext context,
     InvestmentStore store,
     MonthKey month,
-    int today,
   ) {
     final value = TextEditingController();
-    final day = TextEditingController(text: '${month.clampDay(today)}');
     final note = TextEditingController();
     final formKey = GlobalKey<FormState>();
     var isLoss = false;
@@ -152,7 +150,6 @@ class InvestmentsScreen extends StatelessWidget {
                 controller: value,
                 autofocus: true,
               ),
-              DayField(controller: day, required: true),
               TextFormField(
                 key: const Key('move-note'),
                 controller: note,
@@ -170,7 +167,6 @@ class InvestmentsScreen extends StatelessWidget {
                   final noteText = note.text.trim();
                   await store.addMove(
                     month,
-                    parseDay(day.text)!,
                     isLoss ? -cents : cents,
                     note: noteText.isEmpty ? null : noteText,
                   );

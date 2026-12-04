@@ -27,8 +27,8 @@ Mês atual mostra "Receitas totais" e "Despesas gerais" acima das seções de ca
 ### Regras de negócio definidas pelo Neto
 
 - **Cartão não é despesa fixa.** Cartão tem meta (Mês base) e fatura (Início). A fatura soma no gasto do mês **como fatura**, nunca dentro de um total ou de uma lista de despesas (`MonthSummary`: `expensesCents` e `invoicesCents`). Cartão que chega como despesa fixa num arquivo vai para os cartões (`card_expenses.dart`).
-- A fatura do cartão é **um pagamento como qualquer outro**: paga 1 vez no mês, no dia definido no Mês base, e **conta no mês em que é paga**. Não há lógica de fechamento da fatura.
-- **Cada cartão e cada despesa tem o seu próprio dia.**
+- A fatura do cartão é **um pagamento como qualquer outro**: paga 1 vez no mês e **conta no mês em que é paga**. Não há lógica de fechamento da fatura.
+- **Não existe dia nem data de pagamento.** Cada conta está amarrada ao mês, e o dia em que a pessoa paga não entra em nada (nem em cálculo, nem em ordem, nem em alerta de "data passada"). Quem quiser anota o vencimento no nome/descrição do item. As colunas `day` e `paymentDay` do banco ficam sem uso, e os arquivos antigos que trazem `dia` e `diaPagamento` são lidos e esses campos, ignorados.
 - **O valor investido nunca é editado direto.** Ele é o valor inicial + receitas **executadas** − despesas **executadas** − faturas **pagas** + rendimentos − prejuízos. Não existe fechamento do mês.
 - Itens anuais entram **inteiros** no mês deles.
 - Existe **um saldo único chamado "Investimento"**. **Não existe "reserva de emergência"** no app.

@@ -15,7 +15,6 @@ RecurringVersion recurringVersionFromRow(RecurringVersionRow r) =>
       itemId: r.itemId,
       name: r.name,
       amountCents: r.amountCents,
-      day: r.day,
       paidWithCardId: r.paidWithCardId,
       isInvestmentMove: r.isInvestmentMove,
       validFrom: _mk(r.validFrom),
@@ -30,7 +29,6 @@ RecurringItem recurringFromRow(
   kind: r.kind,
   name: r.name,
   amountCents: r.amountCents,
-  day: r.day,
   paidWithCardId: r.paidWithCardId,
   isInvestmentMove: r.isInvestmentMove,
   validFrom: _mk(r.validFrom),
@@ -46,7 +44,6 @@ AnnualVersion annualVersionFromRow(AnnualVersionRow r) => AnnualVersion(
   name: r.name,
   monthOfYear: r.monthOfYear,
   amountCents: r.amountCents,
-  day: r.day,
   paidWithCardId: r.paidWithCardId,
   isInvestmentMove: r.isInvestmentMove,
   validFrom: _mk(r.validFrom),
@@ -61,7 +58,6 @@ AnnualItem annualFromRow(
   kind: r.kind,
   name: r.name,
   monthOfYear: r.monthOfYear,
-  day: r.day,
   amountCents: r.amountCents,
   paidWithCardId: r.paidWithCardId,
   isInvestmentMove: r.isInvestmentMove,
@@ -76,7 +72,6 @@ CardVersion cardVersionFromRow(CardVersionRow r) => CardVersion(
   nickname: r.nickname,
   lastDigits: r.lastDigits,
   goalCents: r.goalCents,
-  paymentDay: r.paymentDay,
   validFrom: _mk(r.validFrom),
   validTo: _mk(r.validTo),
 );
@@ -87,7 +82,6 @@ CreditCard cardFromRow(CardRow r, [List<CardVersion> versions = const []]) =>
       nickname: r.nickname,
       lastDigits: r.lastDigits,
       goalCents: r.goalCents,
-      paymentDay: r.paymentDay,
       validFrom: _mk(r.validFrom),
       validTo: _mk(r.validTo),
       sortOrder: r.sortOrder,
@@ -111,14 +105,12 @@ MonthEntry entryFromRow(MonthEntryRow r) => MonthEntry(
   paidWithCardId: r.paidWithCardId,
   isInvestmentMove: r.isInvestmentMove,
   status: r.status,
-  day: r.day,
   note: r.note,
 );
 
 InvestmentMove moveFromRow(InvestmentMoveRow r) => InvestmentMove(
   id: r.id,
   monthKey: MonthKey.fromInt(r.monthKey),
-  day: r.day,
   amountCents: r.amountCents,
   note: r.note,
 );
@@ -138,7 +130,6 @@ MonthEntriesCompanion entryToCompanion(MonthEntry e, DateTime now) =>
       paidWithCardId: Value(e.paidWithCardId),
       isInvestmentMove: Value(e.isInvestmentMove),
       status: Value(e.status),
-      day: Value(e.day),
       note: Value(e.note),
       updatedAt: Value(now),
     );

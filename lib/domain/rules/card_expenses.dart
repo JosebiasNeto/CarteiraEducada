@@ -105,7 +105,6 @@ CreditCard _cardFrom(RecurringItem r, int id) => CreditCard(
   id: id,
   nickname: r.name,
   goalCents: r.amountCents,
-  paymentDay: r.day ?? 1,
   validFrom: r.validFrom,
   validTo: r.validTo,
   sortOrder: r.sortOrder,
@@ -115,7 +114,6 @@ CreditCard _cardFrom(RecurringItem r, int id) => CreditCard(
         cardId: id,
         nickname: v.name,
         goalCents: v.amountCents,
-        paymentDay: v.day ?? 1,
         validFrom: v.validFrom,
         validTo: v.validTo,
       ),
@@ -135,6 +133,5 @@ MonthEntry _invoiceFrom(MonthEntry e, int cardId) => MonthEntry(
   actualCents: e.actualCents,
   goalCents: e.baseCents,
   status: e.status,
-  day: e.day,
   note: e.note,
 );

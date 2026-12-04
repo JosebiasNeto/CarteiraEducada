@@ -13,7 +13,6 @@ enum BackupFieldType {
   digits,
   cents,
   rate,
-  day,
   monthOfYear,
   month,
   dateTime,
@@ -58,7 +57,6 @@ class BackupField {
         'Centavos, inteiro, zero ou mais (R\$ 1.500,00 = 150000).',
       BackupFieldType.rate =>
         'Centésimos de ponto percentual, inteiro de 0 a 10000 (13,75% = 1375).',
-      BackupFieldType.day => 'Inteiro de 1 a 31.',
       BackupFieldType.monthOfYear => 'Inteiro de 1 a 12.',
       BackupFieldType.month => 'Mês no formato "AAAA-MM".',
       BackupFieldType.dateTime => 'Data e hora ISO 8601.',
@@ -129,12 +127,6 @@ const _amount = BackupField(
   BackupFieldType.cents,
   'Valor do item.',
   required: true,
-  versioned: true,
-);
-const _day = BackupField(
-  'dia',
-  BackupFieldType.day,
-  'Dia em que acontece.',
   versioned: true,
 );
 const _paidWith = BackupField(
@@ -239,7 +231,6 @@ const _status = BackupField(
   fallback: 'previsto',
   choices: backupStatusChoices,
 );
-const _entryDay = BackupField('dia', BackupFieldType.day, 'Dia no mês.');
 
 /// Todas as seções do arquivo, sempre exportadas, mesmo vazias.
 const backupSections = [
@@ -305,8 +296,8 @@ const backupSections = [
     description: 'Cartões de crédito, sem limite de quantidade, cada um com '
         'a sua meta de gasto mensal. Cartão não é despesa fixa.',
     howTo:
-        'Para cadastrar um cartão, pergunte o apelido, a meta mensal e o dia '
-        'em que a fatura é paga. Os últimos dígitos são opcionais. Nunca peça '
+        'Para cadastrar um cartão, pergunte o apelido e a meta mensal. Os '
+        'últimos dígitos são opcionais. Nunca peça '
         'o número completo. A fatura de cada mês é criada pelo app.',
     fields: [
       BackupField(
@@ -336,13 +327,6 @@ const backupSections = [
         required: true,
         versioned: true,
       ),
-      BackupField(
-        'diaPagamento',
-        BackupFieldType.day,
-        'Dia em que a fatura é paga.',
-        required: true,
-        versioned: true,
-      ),
       _validFrom,
       _validTo,
       _order,
@@ -353,7 +337,6 @@ const backupSections = [
       'apelido': 'Roxinho',
       'ultimosDigitos': '1234',
       'metaCentavos': 150000,
-      'diaPagamento': 10,
       'validoDesde': '2026-12',
     },
   ),
@@ -361,12 +344,13 @@ const backupSections = [
     key: 'receitasFixas',
     title: 'Receitas fixas (mês base)',
     description: 'Receitas que se repetem todo mês.',
-    howTo: 'Para cadastrar, pergunte o nome, o valor e o dia.',
+    howTo:
+        'Para cadastrar, pergunte o nome e o valor. O dia do pagamento não '
+        'existe no app: se a pessoa quiser, ela escreve no nome.',
     fields: [
       _id,
       _name,
       _amount,
-      _day,
       _investmentMove,
       _validFrom,
       _validTo,
@@ -377,7 +361,6 @@ const backupSections = [
       'id': null,
       'nome': 'Salário',
       'valorCentavos': 500000,
-      'dia': 5,
       'validoDesde': '2026-12',
     },
   ),
@@ -388,12 +371,11 @@ const backupSections = [
         'e fatura não são despesas fixas e nunca entram aqui: cadastre o cartão '
         'em "cartoes".',
     howTo:
-        'Para cadastrar, pergunte o nome, o valor, o dia e se é paga no cartão.',
+        'Para cadastrar, pergunte o nome, o valor e se é paga no cartão. O dia do pagamento não existe no app: se a pessoa quiser, ela escreve no nome.',
     fields: [
       _id,
       _name,
       _amount,
-      _day,
       _paidWith,
       _investmentMove,
       _validFrom,
@@ -405,7 +387,6 @@ const backupSections = [
       'id': null,
       'nome': 'Aluguel',
       'valorCentavos': 200000,
-      'dia': 10,
       'pagoNoCartaoId': null,
       'validoDesde': '2026-12',
     },
@@ -435,7 +416,6 @@ const backupSections = [
         versioned: true,
       ),
       _amount,
-      _day,
       _paidWith,
       _investmentMove,
       _validFrom,
@@ -448,7 +428,6 @@ const backupSections = [
       'nome': 'IPVA',
       'mesDoAno': 1,
       'valorCentavos': 180000,
-      'dia': 20,
       'validoDesde': '2026-12',
     },
   ),
@@ -461,7 +440,7 @@ const backupSections = [
         'próximos 12.',
     howTo:
         'Para cadastrar uma receita que só acontece num mês, crie um item com '
-        'mes, nome e valorPrevistoCentavos (e o dia, se souber). Para tirar uma '
+        'mes, nome e valorPrevistoCentavos. Para tirar uma '
         'prevista de um mês, use situacao = "removido".',
     fields: [
       _month,
@@ -474,14 +453,12 @@ const backupSections = [
       _actualValue,
       _investmentMove,
       _status,
-      _entryDay,
       _note,
     ],
     example: {
       'mes': '2026-12',
       'nome': 'Freela',
       'valorPrevistoCentavos': 80000,
-      'dia': 15,
     },
   ),
   BackupSection(
@@ -493,7 +470,7 @@ const backupSections = [
         'próximos 12. Faturas não são despesas: ficam em "faturasDosMeses".',
     howTo:
         'Para cadastrar uma despesa que só acontece num mês, crie um item com '
-        'mes, nome e valorPrevistoCentavos (e o dia, se souber). Para tirar uma '
+        'mes, nome e valorPrevistoCentavos. Para tirar uma '
         'prevista de um mês, use situacao = "removido".',
     fields: [
       _month,
@@ -507,14 +484,12 @@ const backupSections = [
       _paidWith,
       _investmentMove,
       _status,
-      _entryDay,
       _note,
     ],
     example: {
       'mes': '2026-12',
       'nome': 'Presente de Natal',
       'valorPrevistoCentavos': 20000,
-      'dia': 20,
     },
   ),
   BackupSection(
@@ -552,7 +527,6 @@ const backupSections = [
         'Gasto informado até agora. null enquanto não se sabe.',
       ),
       _status,
-      _entryDay,
       _note,
     ],
   ),
@@ -561,7 +535,7 @@ const backupSections = [
     title: 'Rendimentos e prejuízos',
     idKey: null,
     description: 'Quanto o investimento rendeu ou perdeu em cada mês.',
-    howTo: 'Para cadastrar, pergunte o tipo, o valor, o mês e o dia.',
+    howTo: 'Para cadastrar, pergunte o tipo, o valor e o mês.',
     fields: [
       _month,
       BackupField(
@@ -577,14 +551,12 @@ const backupSections = [
         'Quanto rendeu ou perdeu, sempre positivo.',
         required: true,
       ),
-      BackupField('dia', BackupFieldType.day, 'Dia no mês.', required: true),
       _note,
     ],
     example: {
       'mes': '2026-12',
       'tipo': 'rendimento',
       'valorCentavos': 7500,
-      'dia': 20,
       'observacao': 'CDB',
     },
   ),

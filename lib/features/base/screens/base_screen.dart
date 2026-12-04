@@ -91,7 +91,6 @@ class BaseScreen extends StatelessWidget {
     final activeNow = item.at(store.today) != null;
     final nextChange = activeNow ? item.nextChangeAfter(store.today) : null;
     final parts = [
-      if (shown.day != null) 'dia ${shown.day}',
       if (shown.paidWithCardId != null)
         'já está na fatura: ${store.cardName(shown.paidWithCardId) ?? ''}',
       if (shown.isInvestmentMove)
@@ -118,7 +117,6 @@ class BaseScreen extends StatelessWidget {
     final activeNow = card.at(store.today) != null;
     final nextChange = activeNow ? card.nextChangeAfter(store.today) : null;
     final parts = [
-      'paga dia ${shown.paymentDay}',
       if (!activeNow && shown.validFrom != null)
         'só soma a partir de ${shown.validFrom!.label}',
       if (nextChange != null)

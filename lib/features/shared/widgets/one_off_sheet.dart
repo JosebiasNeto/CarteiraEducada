@@ -13,7 +13,6 @@ Future<void> showOneOffSheet(
 }) {
   final name = TextEditingController();
   final value = TextEditingController();
-  final day = TextEditingController(text: '${store.now.day}');
   final formKey = GlobalKey<FormState>();
   final isIncome = kind == EntryKind.income;
   // Num mês que já começou, o normal é lançar o que acabou de acontecer.
@@ -31,12 +30,14 @@ Future<void> showOneOffSheet(
             TextFormField(
               key: const Key('oneoff-name'),
               controller: name,
-              decoration: const InputDecoration(labelText: 'Descrição'),
+              decoration: const InputDecoration(
+                labelText: 'Descrição',
+                helperText: dueDateHint,
+              ),
               validator: (v) =>
                   v == null || v.trim().isEmpty ? 'Informe a descrição' : null,
             ),
             MoneyField(controller: value),
-            DayField(controller: day),
             SwitchListTile(
               key: const Key('oneoff-done'),
               contentPadding: EdgeInsets.zero,
@@ -54,7 +55,6 @@ Future<void> showOneOffSheet(
                   kind: kind,
                   name: name.text.trim(),
                   amountCents: parseCents(value.text)!,
-                  day: parseDay(day.text),
                   isDone: isDone,
                 );
                 if (context.mounted) Navigator.pop(context);

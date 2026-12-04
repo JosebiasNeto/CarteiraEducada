@@ -40,7 +40,6 @@ void main() {
         kind: FlowKind.income,
         name: 'Salário',
         amountCents: 500000,
-        day: 5,
       ),
     );
     await base.saveRecurring(
@@ -49,7 +48,6 @@ void main() {
         kind: FlowKind.expense,
         name: 'Aluguel',
         amountCents: 200000,
-        day: 10,
       ),
     );
     await base.setInitialInvestment(1000000, dec);

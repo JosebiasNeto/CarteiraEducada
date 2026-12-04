@@ -21,10 +21,6 @@ String? entryTags(MonthEntry e) {
   return tags.isEmpty ? null : tags.join(' · ');
 }
 
-/// Do primeiro ao último dia; sem dia, no fim.
-List<MonthEntry> sortedByDay(Iterable<MonthEntry> entries) =>
-    entries.toList()..sort((a, b) => (a.day ?? 99).compareTo(b.day ?? 99));
-
 /// Seção editável da aba Mês atual.
 class EntrySection extends StatelessWidget {
   const EntrySection({
@@ -50,11 +46,10 @@ class EntrySection extends StatelessWidget {
         title: title,
         totalCents: totalOf(entries),
         children: [
-          for (final e in sortedByDay(entries))
+          for (final e in entries)
             EntryTile(
               entry: e,
               subtitle: entryTags(e),
-              overdue: store.overdue.value.contains(e),
               onTap: () => showEntrySheet(context, store, e),
               onToggle: () => e.isDone ? store.undo(e) : store.confirm(e),
             ),

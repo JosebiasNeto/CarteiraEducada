@@ -63,10 +63,9 @@ class InvestmentStore {
   /// Rendimento (positivo) ou prejuízo (negativo).
   Future<void> addMove(
     MonthKey month,
-    int day,
     int amountCents, {
     String? note,
-  }) => _repository.addMove(month, day, amountCents, note: note);
+  }) => _repository.addMove(month, amountCents, note: note);
 
   Future<void> deleteMove(InvestmentMove move) => _repository.deleteMove(move);
 
