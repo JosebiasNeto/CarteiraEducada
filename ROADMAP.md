@@ -77,7 +77,7 @@ Plano: [`docs/REORGANIZACAO_0_7.md`](docs/REORGANIZACAO_0_7.md). Substitui as te
 
 - [x] Início com despesas e receitas só com o valor, e as faturas editáveis só ali
 - [x] Mês atual sem nenhuma referência a cartões
-- [ ] Excluir o arquivo sem uso, com o OK do Neto: `lib/features/cards/screens/cards_screen.dart`
+- [x] Excluir o arquivo sem uso `lib/features/cards/screens/cards_screen.dart` (OK do Neto)
 
 ## Fase 5 — Publicação nas lojas
 
