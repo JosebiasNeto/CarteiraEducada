@@ -147,13 +147,13 @@ Receitas previstas, receitas avulsas, despesas previstas e despesas avulsas, sem
 
 ### 4.3 Mês base
 
-Cartões (apelido, final, meta e dia de pagamento), despesas fixas, receitas fixas e meta de investimento mensal, com o total de cada seção e o total geral no topo. Toda edição tem "Aplicar a partir de" (seção 3.3).
+Cartões (apelido, final, meta e dia de pagamento), despesas fixas e receitas fixas, com o total de cada seção e o total geral no topo. Toda edição tem "Aplicar a partir de" (seção 3.3).
 
 ### 4.4 Investimentos
 
 - **Valor no mês** e de onde ele vem. Não é editável.
 - **Rendimentos e prejuízos** do mês.
-- **Projeção** de patrimônio e renda passiva em 1, 5, 10, 20 e 30 anos, com juros compostos mensais, a meta de investimento e a taxa anual editável.
+- **Projeção** de patrimônio e renda passiva em 1, 5, 10, 20 e 30 anos, com juros compostos mensais, a sobra do Mês base como aporte mensal e a taxa anual editável.
 - **"Atualizar Selic":** busca a taxa no Banco Central só quando tocado. Sem internet, mantém a última.
 
 ✅ **D12:** um **saldo único chamado "Investimento"**, sem reserva de emergência.

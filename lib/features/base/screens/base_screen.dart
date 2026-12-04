@@ -7,7 +7,6 @@ import '../../../domain/models/models.dart';
 import '../../settings/store/base_store.dart';
 import '../../settings/widgets/base_item_sheets.dart';
 import '../../shared/widgets/entry_tile.dart';
-import '../../shared/widgets/form_fields.dart';
 
 /// Mês base: o modelo que gera cada mês.
 class BaseScreen extends StatelessWidget {
@@ -22,7 +21,6 @@ class BaseScreen extends StatelessWidget {
         final recurring = store.activeRecurring.value;
         final incomes = recurring.where((i) => i.kind == FlowKind.income);
         final expenses = recurring.where((i) => i.kind == FlowKind.expense);
-        final goal = store.settings.value.monthlyInvestmentGoalCents;
         final totals = store.totals.value;
         // Sem lista preguiçosa: ela esqueceria as seções recolhidas.
         return SingleChildScrollView(
@@ -74,19 +72,6 @@ class BaseScreen extends StatelessWidget {
                       store,
                       kind: FlowKind.income,
                     ),
-                  ),
-                ],
-              ),
-              CollapsibleSection(
-                title: 'Meta de investimento',
-                totalCents: goal,
-                children: [
-                  ListTile(
-                    key: const Key('monthly-goal'),
-                    leading: const Icon(Icons.flag_outlined),
-                    title: const Text('Meta de investimento mensal'),
-                    trailing: Text(formatCents(goal)),
-                    onTap: () => _editGoal(context, store, goal),
                   ),
                 ],
               ),
@@ -146,37 +131,6 @@ class BaseScreen extends StatelessWidget {
       subtitle: Text(parts.join(' · ')),
       trailing: Text(formatCents(shown.goalCents)),
       onTap: () => showCardEditSheet(context, store, card: card),
-    );
-  }
-
-  Future<void> _editGoal(BuildContext context, BaseStore store, int goal) {
-    final value = TextEditingController(
-      text: goal == 0 ? '' : formatCents(goal),
-    );
-    return showFormSheet<void>(
-      context,
-      title: 'Meta de investimento mensal',
-      builder: (context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text('Quanto você quer investir por mês. Entra na projeção.'),
-          MoneyField(
-            key: const Key('monthly-goal-field'),
-            controller: value,
-            allowEmpty: true,
-            autofocus: true,
-          ),
-          const SizedBox(height: 12),
-          FilledButton(
-            key: const Key('monthly-goal-save'),
-            child: const Text('Salvar'),
-            onPressed: () async {
-              await store.setMonthlyInvestmentGoal(parseCents(value.text) ?? 0);
-              if (context.mounted) Navigator.pop(context);
-            },
-          ),
-        ],
-      ),
     );
   }
 }

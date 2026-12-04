@@ -4,6 +4,22 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ## [Não lançado]
 
+## [0.7.3] - 2026-12-04
+
+### Adicionado
+
+- **Mês atual:** "Receitas totais" acima das receitas e "Despesas gerais" acima das despesas, só com o valor (as faturas ficam de fora, como no Início).
+
+### Alterado
+
+- **A meta de investimento mensal não é mais digitada.** É a "Sobra para investir" do Mês base, calculada. A projeção usa esse valor (zero, se não sobrar nada). O valor antigo guardado nos arquivos continua sendo lido e é ignorado.
+- **Investimentos** mostra só o valor investido, rendimentos, prejuízos e a projeção. Saíram as linhas de receitas, despesas e faturas.
+- `pubspec.yaml`: versão `0.7.3+11`.
+
+### Removido
+
+- Seção "Meta de investimento" do Mês base.
+
 ## [0.7.2] - 2026-12-03
 
 ### Alterado

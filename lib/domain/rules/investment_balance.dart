@@ -40,6 +40,18 @@ class InvestmentLedger {
   int movesIn(MonthKey month) =>
       moves.where((m) => m.monthKey == month).map((m) => m.amountCents).sum;
 
+  /// Rendimentos do mês (valor positivo).
+  int gainsIn(MonthKey month) => moves
+      .where((m) => m.monthKey == month && m.amountCents > 0)
+      .map((m) => m.amountCents)
+      .sum;
+
+  /// Prejuízos do mês (valor positivo).
+  int lossesIn(MonthKey month) => moves
+      .where((m) => m.monthKey == month && m.amountCents < 0)
+      .map((m) => -m.amountCents)
+      .sum;
+
   /// Valor investido no começo do mês.
   int balanceAtStartOf(MonthKey month) =>
       settings.initialInvestmentCents +

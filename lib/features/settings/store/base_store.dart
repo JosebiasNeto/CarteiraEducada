@@ -116,9 +116,6 @@ class BaseStore {
   Future<void> setInitialInvestment(int cents, MonthKey month) =>
       _repository.setInitialInvestment(cents, month);
 
-  Future<void> setMonthlyInvestmentGoal(int cents) =>
-      _repository.setMonthlyInvestmentGoal(cents);
-
   void dispose() {
     for (final s in _subs) {
       s.cancel();

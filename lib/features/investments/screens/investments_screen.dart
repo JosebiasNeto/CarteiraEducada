@@ -13,7 +13,7 @@ import '../../shared/widgets/month_header.dart';
 import '../store/investment_store.dart';
 import '../widgets/projection_card.dart';
 
-/// Investimentos: o valor no mês (calculado), rendimentos, prejuízos e projeção.
+/// Investimentos: só o valor investido, rendimentos, prejuízos e projeção.
 class InvestmentsScreen extends StatelessWidget {
   const InvestmentsScreen({super.key});
 
@@ -201,18 +201,15 @@ class _BalanceCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Investimento em ${month.label}'),
+            Text('Valor investido em ${month.label}'),
             Text(
               formatCents(ledger.balanceAtEndOf(month)),
               key: const Key('investment-balance'),
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: 8),
-            ValueRow('No começo do mês', ledger.balanceAtStartOf(month)),
-            ValueRow('Receitas executadas', ledger.incomesIn(month)),
-            ValueRow('Despesas executadas', -ledger.expensesIn(month)),
-            ValueRow('Faturas pagas', -ledger.invoicesIn(month)),
-            ValueRow('Rendimentos e prejuízos', ledger.movesIn(month)),
+            ValueRow('Rendimentos', ledger.gainsIn(month)),
+            ValueRow('Prejuízos', -ledger.lossesIn(month)),
           ],
         ),
       ),

@@ -23,7 +23,7 @@ class ProjectionCard extends StatelessWidget {
   final MonthKey month;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Watch((context) {
     final points = store.projectionFrom(month);
     final largest = points.fold(
       0,
@@ -37,8 +37,8 @@ class ProjectionCard extends StatelessWidget {
           children: [
             Text('Projeção', style: Theme.of(context).textTheme.titleMedium),
             Text(
-              'Investindo ${formatCents(settings.monthlyInvestmentGoalCents)} '
-              'por mês, a meta do Mês base.',
+              'Investindo ${formatCents(store.monthlyCents.value)} por mês, '
+              'a sobra do Mês base.',
             ),
             ListTile(
               key: const Key('annual-rate'),
@@ -72,7 +72,7 @@ class ProjectionCard extends StatelessWidget {
         ),
       ),
     );
-  }
+  });
 
   Future<void> _editRate(BuildContext context) {
     final rate = TextEditingController(

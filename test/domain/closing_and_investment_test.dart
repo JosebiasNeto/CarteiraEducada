@@ -82,6 +82,8 @@ void main() {
       expect(l.balanceAtEndOf(nov), 1005000);
       expect(l.balanceAtEndOf(dec), 985000);
       expect(l.movesIn(dec), -20000);
+      expect((l.gainsIn(nov), l.lossesIn(nov)), (5000, 0));
+      expect((l.gainsIn(dec), l.lossesIn(dec)), (0, 20000));
     });
 
     test('meses antes do valor inicial não contam', () {

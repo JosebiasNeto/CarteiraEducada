@@ -301,6 +301,13 @@ void main() {
       ],
     );
     expect(find.byType(TotalsStrip), findsNothing);
+    // Um total para receitas e outro para despesas, sem as faturas.
+    expect(
+      tester
+          .widgetList<TotalCard>(find.byType(TotalCard))
+          .map((c) => (c.label, c.cents)),
+      [('Receitas totais', 500000), ('Despesas gerais', 200000)],
+    );
     // Nem o cartão, nem o que é pago nele, nem a opção de pagar com ele.
     final cardText = find.textContaining(
       RegExp('cart(ão|ões)|fatura|Roxinho|Streaming', caseSensitive: false),
@@ -332,10 +339,6 @@ void main() {
     tester,
   ) async {
     await _pumpWithSeed(tester);
-    await tester.runAsync(() async {
-      await getIt<BaseStore>().setMonthlyInvestmentGoal(50000);
-      await Future<void>.delayed(const Duration(milliseconds: 80));
-    });
     await tester.tap(find.text('Mês base'));
     await tester.pumpAndSettle();
 
@@ -343,14 +346,15 @@ void main() {
     // Sem o streaming, que já está na fatura.
     expect(sectionTotal(tester, 'Despesas fixas'), 200000);
     expect(sectionTotal(tester, 'Receitas fixas'), 500000);
-    expect(sectionTotal(tester, 'Meta de investimento'), 50000);
+    // A meta de investimento não é digitada: é a sobra, calculada.
     expect(find.text('Sobra para investir'), findsOneWidget);
+    expect(find.textContaining('Meta de investimento'), findsNothing);
+    expect(find.byKey(const Key('monthly-goal')), findsNothing);
 
     for (final (title, item) in [
       ('Cartões', 'Roxinho •1234'),
       ('Despesas fixas', 'Aluguel'),
       ('Receitas fixas', 'Salário'),
-      ('Meta de investimento', 'Meta de investimento mensal'),
     ]) {
       final header = find.descendant(
         of: find.widgetWithText(CollapsibleSection, title),
@@ -524,6 +528,18 @@ void main() {
 
     await tapAndWait(find.text('Investimentos').last);
     expect(balance(), 'R\$ 10.000,00');
+    // Só valor investido, rendimento, prejuízo e projeção.
+    expect(find.text('Rendimentos'), findsOneWidget);
+    expect(find.text('Prejuízos'), findsOneWidget);
+    expect(
+      find.textContaining(RegExp('Receitas|Despesas|Faturas')),
+      findsNothing,
+    );
+    // A projeção investe a sobra do Mês base (5.000 − 1.000 − 2.000).
+    expect(
+      find.textContaining('Investindo R\$ 2.000,00 por mês'),
+      findsOneWidget,
+    );
 
     await tapAndWait(find.byKey(const Key('add-move')));
     await tester.enterText(find.byKey(const Key('move-value')), '25000');

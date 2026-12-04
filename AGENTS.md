@@ -16,13 +16,13 @@ App de organização financeira mensal, baseado na planilha **Carteira Educada**
 
 1. **Início:** metas dos cartões, despesas gerais e receitas totais (só o nome e o valor, sem expandir) e resumo do mês. **Só as faturas são editáveis aqui:** valor atual, marcar como paga e remover do mês.
 2. **Mês atual:** só quatro seções: receitas previstas, receitas avulsas, despesas previstas e despesas avulsas. É aqui que se edita, adiciona, remove e marca como executado. **Nenhuma referência a cartões:** nem faturas, nem despesas pagas no cartão.
-3. **Mês base:** o modelo de cada mês: cartões com meta, despesas fixas, receitas fixas e meta de investimento mensal.
-4. **Investimentos:** o valor investido no mês, rendimentos, prejuízos e projeção.
+3. **Mês base:** o modelo de cada mês: cartões com meta, despesas fixas, receitas fixas. A meta de investimento mensal não é digitada: é a "Sobra para investir" (receitas − cartões − despesas), calculada.
+4. **Investimentos:** só o valor investido no mês, rendimentos, prejuízos e a projeção. Nada de receitas ou despesas ali. A projeção investe por mês a sobra do Mês base.
 5. **Configurações:** **valor investido inicial** (com mês e ano), despesas e receitas anuais, **relatórios** e arquivo de backup.
 
 Início, Mês atual e Investimentos dividem o mês selecionado, com navegação livre para o passado e o futuro.
 
-Em Mês atual e Mês base, cada seção mostra o total no cabeçalho e pode ser recolhida (`CollapsibleSection`, começa expandida).
+Mês atual mostra "Receitas totais" e "Despesas gerais" acima das seções de cada grupo. Em Mês atual e Mês base, cada seção mostra o total no cabeçalho e pode ser recolhida (`CollapsibleSection`, começa expandida).
 
 ### Regras de negócio definidas pelo Neto
 

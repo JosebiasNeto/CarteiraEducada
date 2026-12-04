@@ -268,15 +268,17 @@ const backupSections = [
   ),
   BackupSection(
     key: 'metaInvestimento',
-    title: 'Meta de investimento (mês base)',
+    title: 'Meta de investimento (legado)',
     single: true,
-    description: 'Quanto a pessoa quer investir por mês.',
-    howTo: 'Altere o valor em "valores".',
+    description:
+        'Não é mais usada. A meta mensal é a "Sobra para investir" do mês '
+        'base (receitas − cartões − despesas), calculada pelo app.',
+    howTo: 'Não altere. Para mudar o quanto sobra, mude o mês base.',
     fields: [
       BackupField(
         'valorMensalCentavos',
         BackupFieldType.cents,
-        'Usado na projeção.',
+        'Ignorado pelo app. Mantido só para ler arquivos antigos.',
         fallback: 0,
       ),
     ],
@@ -598,7 +600,8 @@ const backupAiInstructions = <String, Object?>{
       'devolver um arquivo novo para ela importar no app.',
   'comoOAppFunciona': [
     'A pessoa monta um mês base: cartões com meta, despesas fixas, receitas '
-        'fixas e meta de investimento. A partir dele e dos itens anuais, o app '
+        'fixas. O que sobra dele é o quanto se investe por mês, e o app calcula. A '
+        'partir dele e dos itens anuais, o app '
         'cria o que está previsto em cada mês.',
     'Cartão e despesa fixa são coisas diferentes. O cartão tem uma meta, e a '
         'fatura dele entra no gasto do mês como fatura, não como despesa.',

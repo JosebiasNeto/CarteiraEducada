@@ -59,8 +59,8 @@ class HomeScreen extends StatelessWidget {
                     CardGoalsCard(store: store, summary: s, removed: removed)
                   else
                     CardGoalsEmpty(onRegister: onOpenBase),
-                  _TotalCard('Despesas gerais', s.expensesCents),
-                  _TotalCard('Receitas totais', s.incomesCents),
+                  TotalCard('Despesas gerais', s.expensesCents),
+                  TotalCard('Receitas totais', s.incomesCents),
                   Card(
                     clipBehavior: Clip.antiAlias,
                     child: ExpansionTile(
@@ -110,22 +110,6 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Só o nome e o total.
-class _TotalCard extends StatelessWidget {
-  const _TotalCard(this.label, this.cents);
-
-  final String label;
-  final int cents;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: ValueRow(label, cents, bold: true),
-    ),
-  );
 }
 
 class _BackupReminderCard extends StatelessWidget {

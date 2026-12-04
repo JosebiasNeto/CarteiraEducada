@@ -109,3 +109,19 @@ Color balanceColor(BuildContext context, int cents) {
   if (cents < 0) return cs.error;
   return Colors.green.shade700;
 }
+
+/// Cartão só com o nome e o total, sem expandir.
+class TotalCard extends StatelessWidget {
+  const TotalCard(this.label, this.cents, {super.key});
+
+  final String label;
+  final int cents;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: ValueRow(label, cents, bold: true),
+    ),
+  );
+}

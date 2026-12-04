@@ -8,7 +8,7 @@
 |---|---|---|
 | **Início** | Metas dos cartões, despesas gerais e receitas totais (só o valor) e resumo do mês | Só a fatura de cada cartão: valor atual, paga ou removida do mês |
 | **Mês atual** | Receitas previstas, receitas avulsas, despesas previstas e despesas avulsas, sem cartões | Tudo do mês selecionado: ajustar, marcar como executada, remover só deste mês e lançar avulsas |
-| **Mês base** | Cartões com meta, despesas fixas, receitas fixas e meta de investimento mensal | O modelo que gera os meses, com "Aplicar a partir de" |
+| **Mês base** | Cartões com meta, despesas fixas, receitas fixas. A meta de investimento é a sobra, calculada | O modelo que gera os meses, com "Aplicar a partir de" |
 | **Investimentos** | Valor no mês, rendimentos e prejuízos, e projeção | Rendimento, prejuízo e taxa da projeção. O valor investido nunca |
 | **Configurações** | Valor investido inicial (com mês e ano), despesas e receitas anuais, relatórios e arquivo | Tudo da seção |
 
@@ -39,7 +39,7 @@ O valor inicial é o que existia no **começo** do mês informado. Meses antes d
 
 **Não existe mais fechamento do mês.** O valor investido é sempre calculado, então não há o que fechar, conferir ou reabrir.
 
-**Projeção:** taxa mensal = `(1 + taxa anual)^(1/12) − 1`. A cada mês, o saldo rende, é arredondado para centavos e recebe a meta de investimento mensal. Renda passiva mensal = patrimônio × taxa mensal. Horizontes: 1, 5, 10, 20 e 30 anos, a partir do valor no mês selecionado.
+**Projeção:** taxa mensal = `(1 + taxa anual)^(1/12) − 1`. A cada mês, o saldo rende, é arredondado para centavos e recebe a sobra do Mês base (receitas − cartões − despesas; zero se negativa). Renda passiva mensal = patrimônio × taxa mensal. Horizontes: 1, 5, 10, 20 e 30 anos, a partir do valor no mês selecionado.
 
 **Selic:** o botão "Atualizar Selic" lê a série 432 do SGS (Banco Central) só quando tocado. Sem internet, mostra um aviso e mantém a última taxa. O app vem com 13,75% (Selic de 2026-12-03).
 
@@ -56,7 +56,7 @@ Mantém a ideia do v2: um JSON com todas as seções, mesmo vazias, cada uma com
 | Seção | Conteúdo |
 |---|---|
 | `investimentoInicial` | valor e mês (AAAA-MM) |
-| `metaInvestimento` | meta de investimento mensal |
+| `metaInvestimento` | legado: ignorado, a meta é a sobra do mês base |
 | `projecao` | taxa anual e data da última Selic |
 | `cartoes`, `receitasFixas`, `despesasFixas` | mês base |
 | `itensAnuais` | receitas e despesas anuais |

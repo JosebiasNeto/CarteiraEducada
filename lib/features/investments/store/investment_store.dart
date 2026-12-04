@@ -39,15 +39,19 @@ class InvestmentStore {
     ),
   );
 
+  /// Quanto se investe por mês: a "Sobra para investir" do Mês base, calculada.
+  /// Sem sobra, a projeção só aplica a taxa.
+  late final monthlyCents = computed(() {
+    final left = _base.totals.value.forecastBalanceCents;
+    return left > 0 ? left : 0;
+  });
+
   /// Projeção a partir do valor investido no mês.
-  List<ProjectionPoint> projectionFrom(MonthKey month) {
-    final settings = _base.settings.value;
-    return projectInvestment(
-      balanceCents: ledger.value.balanceAtEndOf(month),
-      monthlyCents: settings.monthlyInvestmentGoalCents,
-      annualRateBps: settings.annualRateBps,
-    );
-  }
+  List<ProjectionPoint> projectionFrom(MonthKey month) => projectInvestment(
+    balanceCents: ledger.value.balanceAtEndOf(month),
+    monthlyCents: monthlyCents.value,
+    annualRateBps: _base.settings.value.annualRateBps,
+  );
 
   void startListening() {
     if (_subs.isNotEmpty) return;

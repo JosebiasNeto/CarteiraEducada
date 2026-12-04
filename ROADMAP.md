@@ -79,6 +79,12 @@ Plano: [`docs/REORGANIZACAO_0_7.md`](docs/REORGANIZACAO_0_7.md). Substitui as te
 - [x] Mês atual sem nenhuma referência a cartões
 - [x] Excluir o arquivo sem uso `lib/features/cards/screens/cards_screen.dart` (OK do Neto)
 
+### Ajustes · 0.7.3
+
+- [x] Mês atual com os totais "Receitas totais" e "Despesas gerais"
+- [x] Meta de investimento mensal = "Sobra para investir" do Mês base, sem campo editável
+- [x] Investimentos só com valor investido, rendimento, prejuízo e projeção
+
 ## Fase 5 — Publicação nas lojas
 
 Todo envio depende de aprovação do Neto.
@@ -140,7 +146,7 @@ Todo envio depende de aprovação do Neto.
 |----|---------|
 | D22 ✅ | **Abas:** Início (leitura, exceto o valor das faturas), Mês (edição), Mês base, Investimentos e Configurações |
 | D23 ✅ | **O valor investido nunca é editado direto.** Muda pelo valor inicial (com mês e ano), pelo resultado do que foi executado e por rendimentos ou prejuízos. Substitui o fechamento do mês (D5, D5a, D10 e D13) e a regra de perda como despesa |
-| D24 ✅ | **Projeção** com a meta de investimento mensal e taxa editável. A Selic é buscada na internet só quando a pessoa toca no botão; fora isso, o app é offline |
+| D24 ✅ | **Projeção** com a sobra do Mês base (calculada) e taxa editável. A Selic é buscada na internet só quando a pessoa toca no botão; fora isso, o app é offline |
 | D25 ✅ | **Arquivo v3**, com meses anteriores e futuros. v1 e v2 continuam aceitos |
 
 ### Definitivas (Neto, 2026-12-03, ajustes 0.7.1)
