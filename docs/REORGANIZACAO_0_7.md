@@ -1,13 +1,13 @@
 # Reorganização 0.7.0
 
-> Plano escrito em 2026-12-03 a partir do pedido do Neto. Onde este documento diverge de textos anteriores, vale este. Atualizado em 2026-12-03 com os ajustes da 0.7.1 (seção 6).
+> Plano escrito em 2026-12-03 a partir do pedido do Neto. Onde este documento diverge de textos anteriores, vale este. Atualizado em 2026-12-03 com os ajustes da 0.7.1 (seção 6) e da 0.7.2 (seção 7).
 
 ## 1. Telas
 
 | Aba | Conteúdo | O que dá para editar |
 |---|---|---|
-| **Início** | Cards expansíveis: metas dos cartões, despesas gerais (sem as faturas), receitas totais e resumo do mês | Só o valor atual da fatura de cada cartão |
-| **Mês atual** | Receitas previstas, receitas avulsas, cartões (meta e fatura), despesas previstas e despesas avulsas | Tudo do mês selecionado: ajustar, marcar como executada, remover só deste mês e lançar avulsas |
+| **Início** | Metas dos cartões, despesas gerais e receitas totais (só o valor) e resumo do mês | Só a fatura de cada cartão: valor atual, paga ou removida do mês |
+| **Mês atual** | Receitas previstas, receitas avulsas, despesas previstas e despesas avulsas, sem cartões | Tudo do mês selecionado: ajustar, marcar como executada, remover só deste mês e lançar avulsas |
 | **Mês base** | Cartões com meta, despesas fixas, receitas fixas e meta de investimento mensal | O modelo que gera os meses, com "Aplicar a partir de" |
 | **Investimentos** | Valor no mês, rendimentos e prejuízos, e projeção | Rendimento, prejuízo e taxa da projeção. O valor investido nunca |
 | **Configurações** | Valor investido inicial (com mês e ano), despesas e receitas anuais, relatórios e arquivo | Tudo da seção |
@@ -82,8 +82,14 @@ Mantém a ideia do v2: um JSON com todas as seções, mesmo vazias, cada uma com
 **Cartão não é despesa fixa.** O banco já guardava os dois em tabelas separadas; a mistura estava nas listas, nos totais e no que era cadastrado como despesa fixa.
 
 - **Cálculos:** `MonthSummary.expensesCents` são só as despesas, e `invoicesCents`, as faturas. A soma é `forecastSpentCents` (gasto previsto). Investimentos também separa despesas executadas de faturas pagas.
-- **Telas:** cartões têm seção própria em Mês atual e Mês base, e "Despesas gerais" (Início) não lista mais faturas.
+- **Telas:** cartões têm seção própria em Mês base (e, até a 0.7.2, em Mês atual), e "Despesas gerais" (Início) não lista mais faturas.
 - **Migração (Drift v4 → v5):** despesa fixa com nome de cartão ("Cartão X", "Fatura do cartão X" ou "Fatura X", se X for um cartão cadastrado) vira cartão. A meta é o valor da despesa, e as versões e os lançamentos dos meses vão junto. Fica de fora a despesa paga em outro cartão, que já é detalhe da fatura. Nenhum item é juntado a outro nem apagado.
 - **Arquivo v3:** o formato não muda. A importação faz a mesma separação, com aviso no resumo, e as instruções para a IA explicam a diferença.
 
 **Totais das seções:** valor esperado de cada item, sem o que foi removido do mês e sem a despesa que já está na fatura. Em Mês base, vale o que o modelo gera no mês de hoje; item que só começa depois aparece na lista, mas ainda não soma.
+
+## 7. Ajustes da 0.7.2
+
+**Os cartões do mês só aparecem no Início.** Como só o que é pago muda o valor investido, marcar a fatura como paga, desfazer e remover do mês passaram para o painel que abre ao tocar no cartão. Fatura removida continua na lista, para poder voltar.
+
+**Mês atual não faz referência a cartões.** A despesa paga no cartão já está na fatura e nunca somou ali; agora também não aparece. Ela continua no Mês base. Despesa avulsa não tem mais a opção de pagar no cartão.

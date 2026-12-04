@@ -6,24 +6,23 @@ import '../../../domain/rules/entry_state.dart';
 import '../../../domain/rules/month_summary.dart';
 import 'form_fields.dart';
 
-/// Linha de um lançamento com estado, dia e valor. Sem `onTap` e `onToggle`, é
-/// só leitura.
+/// Linha de um lançamento com estado, dia e valor.
 class EntryTile extends StatelessWidget {
   const EntryTile({
     super.key,
     required this.entry,
-    this.onTap,
-    this.onToggle,
+    required this.onTap,
+    required this.onToggle,
     this.subtitle,
     this.overdue = false,
   });
 
   final MonthEntry entry;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   /// Marca ou desmarca como executado, pelo ícone. Num item previsto, deslizar
   /// para a direita faz o mesmo.
-  final Future<void> Function()? onToggle;
+  final Future<void> Function() onToggle;
   final String? subtitle;
   final bool overdue;
 
@@ -45,7 +44,6 @@ class EntryTile extends StatelessWidget {
       if (entry.isMoved) 'de ${entry.referenceMonthKey!.label}',
       ?subtitle,
     ];
-    final canToggle = onToggle != null && !skipped && !entry.isCardDetail;
     final icon = Icon(
       skipped
           ? Icons.block
@@ -62,13 +60,13 @@ class EntryTile extends StatelessWidget {
     );
     final tile = ListTile(
       onTap: onTap,
-      leading: canToggle
-          ? IconButton(
+      leading: skipped
+          ? SizedBox(width: 48, child: icon)
+          : IconButton(
               tooltip: done ? 'Desfazer execução' : 'Marcar como executado',
               icon: icon,
               onPressed: onToggle,
-            )
-          : SizedBox(width: 48, child: icon),
+            ),
       title: Text(
         entry.name,
         style: skipped
@@ -104,7 +102,7 @@ class EntryTile extends StatelessWidget {
       ),
     );
 
-    if (!canToggle || done) return tile;
+    if (skipped || done) return tile;
 
     return Dismissible(
       key: ValueKey(
@@ -131,7 +129,7 @@ class EntryTile extends StatelessWidget {
         ),
       ),
       confirmDismiss: (_) async {
-        await onToggle!();
+        await onToggle();
         return false;
       },
       child: tile,

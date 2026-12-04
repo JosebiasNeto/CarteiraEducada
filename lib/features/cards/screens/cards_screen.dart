@@ -6,7 +6,7 @@ import '../../../domain/models/models.dart';
 import '../../home/store/month_store.dart';
 import '../../shared/widgets/entry_section.dart';
 
-/// Cartões na aba Mês atual: a meta e a fatura de cada um.
+/// Sem uso desde a 0.7.2: os cartões só aparecem no Início.
 class CardsSection extends StatelessWidget {
   const CardsSection({super.key});
 
@@ -16,7 +16,6 @@ class CardsSection extends StatelessWidget {
     return Watch(
       (context) => EntrySection(
         title: 'Cartões',
-        hint: 'Meta e fatura do mês',
         emptyText: 'Cadastre os cartões em Mês base.',
         entries: store.entries.value.where((e) => e.kind == EntryKind.card),
       ),

@@ -10,14 +10,12 @@ Future<void> showOneOffSheet(
   BuildContext context,
   MonthStore store, {
   required EntryKind kind,
-  List<CreditCard> cards = const [],
 }) {
   final name = TextEditingController();
   final value = TextEditingController();
   final day = TextEditingController(text: '${store.now.day}');
   final formKey = GlobalKey<FormState>();
   final isIncome = kind == EntryKind.income;
-  int? cardId;
   // Num mês que já começou, o normal é lançar o que acabou de acontecer.
   var isDone = !store.selectedMonth.value.isAfter(store.today);
 
@@ -39,28 +37,13 @@ Future<void> showOneOffSheet(
             ),
             MoneyField(controller: value),
             DayField(controller: day),
-            if (!isIncome && cards.isNotEmpty)
-              DropdownButtonFormField<int?>(
-                initialValue: cardId,
-                decoration: const InputDecoration(labelText: 'Pagamento'),
-                items: [
-                  const DropdownMenuItem(value: null, child: Text('No caixa')),
-                  for (final c in cards)
-                    DropdownMenuItem(
-                      value: c.id,
-                      child: Text('No cartão ${c.label}'),
-                    ),
-                ],
-                onChanged: (v) => setState(() => cardId = v),
-              ),
-            if (cardId == null)
-              SwitchListTile(
-                key: const Key('oneoff-done'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(isIncome ? 'Já recebi' : 'Já paguei'),
-                value: isDone,
-                onChanged: (v) => setState(() => isDone = v),
-              ),
+            SwitchListTile(
+              key: const Key('oneoff-done'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(isIncome ? 'Já recebi' : 'Já paguei'),
+              value: isDone,
+              onChanged: (v) => setState(() => isDone = v),
+            ),
             const SizedBox(height: 12),
             FilledButton(
               key: const Key('oneoff-save'),
@@ -72,8 +55,7 @@ Future<void> showOneOffSheet(
                   name: name.text.trim(),
                   amountCents: parseCents(value.text)!,
                   day: parseDay(day.text),
-                  paidWithCardId: cardId,
-                  isDone: isDone && cardId == null,
+                  isDone: isDone,
                 );
                 if (context.mounted) Navigator.pop(context);
               },

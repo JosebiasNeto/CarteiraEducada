@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:signals/signals_flutter.dart';
 
 import '../../../app/setup.dart';
-import '../../../core/money/money.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/rules/month_summary.dart';
 import '../../home/store/month_store.dart';
@@ -12,13 +11,8 @@ import 'entry_tile.dart';
 /// O que identifica um lançamento na lista, além do nome e do valor.
 String? entryTags(MonthEntry e) {
   final tags = [
-    if (e.kind == EntryKind.card) ...[
-      'meta ${formatCents(e.goalCents ?? e.baseCents)}',
-      if (e.actualCents != null) 'fatura ${formatCents(e.actualCents!)}',
-    ],
     if (e.source == EntrySource.annual) 'anual',
     if (e.source == EntrySource.adjustment) 'ajuste',
-    if (e.isCardDetail) 'já está na fatura',
     if (e.isInvestmentMove)
       e.kind == EntryKind.income
           ? 'saque do investimento'
@@ -37,7 +31,6 @@ class EntrySection extends StatelessWidget {
     super.key,
     required this.title,
     required this.entries,
-    this.hint,
     this.emptyText,
     this.addLabel,
     this.onAdd,
@@ -45,7 +38,6 @@ class EntrySection extends StatelessWidget {
 
   final String title;
   final Iterable<MonthEntry> entries;
-  final String? hint;
   final String? emptyText;
   final String? addLabel;
   final VoidCallback? onAdd;
@@ -56,7 +48,6 @@ class EntrySection extends StatelessWidget {
     return Watch(
       (context) => CollapsibleSection(
         title: title,
-        hint: hint,
         totalCents: totalOf(entries),
         children: [
           for (final e in sortedByDay(entries))
@@ -64,9 +55,7 @@ class EntrySection extends StatelessWidget {
               entry: e,
               subtitle: entryTags(e),
               overdue: store.overdue.value.contains(e),
-              onTap: () => e.kind == EntryKind.card
-                  ? showCardSheet(context, store, e)
-                  : showEntrySheet(context, store, e),
+              onTap: () => showEntrySheet(context, store, e),
               onToggle: () => e.isDone ? store.undo(e) : store.confirm(e),
             ),
           if (entries.isEmpty && emptyText != null)

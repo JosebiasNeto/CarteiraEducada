@@ -5,6 +5,7 @@ import 'package:carteira_educada/data/backup/backup_io.dart';
 import 'package:carteira_educada/data/db/app_database.dart';
 import 'package:carteira_educada/domain/models/models.dart';
 import 'package:carteira_educada/features/home/store/month_store.dart';
+import 'package:carteira_educada/features/investments/store/investment_store.dart';
 import 'package:carteira_educada/features/onboarding/screens/onboarding_screen.dart';
 import 'package:carteira_educada/features/settings/store/base_store.dart';
 import 'package:carteira_educada/features/shared/widgets/entry_tile.dart';
@@ -202,52 +203,76 @@ void main() {
     );
   });
 
-  testWidgets('Início: cards expandem só para leitura e a fatura só muda o valor', (
+  testWidgets('Início: despesas e receitas só com o valor, e o resumo embaixo', (
     tester,
   ) async {
     await _pumpWithSeed(tester);
+    int value(String label) =>
+        tester.widget<ValueRow>(find.widgetWithText(ValueRow, label)).cents;
 
     // Só o aluguel: a fatura não é despesa, e o streaming já está nela.
-    expect(find.text('Aluguel'), findsNothing);
+    expect(value('Despesas gerais'), 200000);
+    expect(value('Receitas totais'), 500000);
+    // Só as metas e o resumo expandem.
+    expect(find.byType(ExpansionTile), findsNWidgets(2));
     await tester.tap(find.text('Despesas gerais'));
+    await tester.tap(find.text('Receitas totais'));
     await tester.pumpAndSettle();
-    final expenses = find.byKey(const Key('expenses-card'));
-    Finder inExpenses(String text) =>
-        find.descendant(of: expenses, matching: find.text(text));
-    expect(inExpenses('R\$ 2.000,00'), findsWidgets);
-    expect(inExpenses('Roxinho •1234'), findsNothing);
-    expect(find.text('Aluguel'), findsOneWidget);
-    expect(find.textContaining('já está na fatura'), findsOneWidget);
-    await tester.tap(find.text('Aluguel'));
-    await tester.pumpAndSettle();
-    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Aluguel'), findsNothing);
+    expect(find.text('Salário'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('Receitas totais')).dy,
+      lessThan(tester.getTopLeft(find.text('Resumo do mês')).dy),
+    );
 
-    await tester.tap(find.text('Roxinho •1234').first);
-    await tester.pumpAndSettle();
-    expect(find.byType(TextFormField), findsOneWidget);
-    expect(find.byKey(const Key('card-confirm-paid')), findsNothing);
-    expect(find.byKey(const Key('entry-remove')), findsNothing);
-    await tester.enterText(find.byKey(const Key('card-actual-field')), '35000');
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const Key('card-save-actual')));
-      await Future<void>.delayed(const Duration(milliseconds: 120));
-    });
-    await tester.pumpAndSettle();
-    expect(find.text('35%'), findsNWidgets(2));
-
-    // Receita 5.000 − 350 gastos; − 3.000 previstos.
-    expect(find.text('R\$ 4.650,00'), findsOneWidget);
-    // O resumo mostra as faturas à parte das despesas.
-    await tester.ensureVisible(find.text('Resumo do mês'));
     await tester.tap(find.text('Resumo do mês'));
     await tester.pumpAndSettle();
-    String value(String label) => tester
-        .widget<ValueRow>(find.widgetWithText(ValueRow, label))
-        .cents
-        .toString();
-    expect(value('Gasto previsto'), '300000');
-    expect(value('• Despesas'), '200000');
-    expect(value('• Faturas dos cartões'), '100000');
+    expect(value('Gasto previsto'), 300000);
+    expect(value('• Despesas'), 200000);
+    expect(value('• Faturas dos cartões'), 100000);
+  });
+
+  testWidgets('Início: fatura atualizada, paga, desfeita, removida e de volta', (
+    tester,
+  ) async {
+    await _pumpWithSeed(tester);
+    Future<void> tapAndWait(Finder finder) async {
+      await tester.runAsync(() async {
+        await tester.tap(finder);
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+      });
+      await tester.pumpAndSettle();
+    }
+
+    int invested() =>
+        getIt<InvestmentStore>().ledger.value.balanceAtEndOf(dec);
+    expect(invested(), 1000000);
+
+    await tapAndWait(find.text('Roxinho •1234'));
+    await tester.enterText(find.byKey(const Key('card-actual-field')), '35000');
+    await tapAndWait(find.byKey(const Key('card-save-actual')));
+    expect(find.text('35%'), findsNWidgets(2));
+    // Receita 5.000 − 350 gastos. Em aberto, não muda o valor investido.
+    expect(find.text('R\$ 4.650,00'), findsOneWidget);
+    expect(invested(), 1000000);
+
+    await tapAndWait(find.text('Roxinho •1234'));
+    await tapAndWait(find.byKey(const Key('card-confirm-paid')));
+    expect(find.text('Roxinho •1234 · paga'), findsOneWidget);
+    expect(invested(), 965000);
+
+    await tapAndWait(find.text('Roxinho •1234 · paga'));
+    await tapAndWait(find.byKey(const Key('card-undo-paid')));
+    expect(find.text('Roxinho •1234'), findsOneWidget);
+    expect(invested(), 1000000);
+
+    // Removida, continua no Início para poder voltar.
+    await tapAndWait(find.text('Roxinho •1234'));
+    await tapAndWait(find.byKey(const Key('entry-remove')));
+    expect(find.text('Removida deste mês'), findsOneWidget);
+    await tapAndWait(find.text('Roxinho •1234'));
+    await tapAndWait(find.byKey(const Key('entry-restore')));
+    expect(find.text('Removida deste mês'), findsNothing);
   });
 
   /// Total no cabeçalho de uma seção.
@@ -257,31 +282,42 @@ void main() {
       )
       .totalCents;
 
-  testWidgets('Mês atual: cartões à parte, com total, e seções recolhem', (
+  testWidgets('Mês atual: só as quatro seções, sem cartões, e elas recolhem', (
     tester,
   ) async {
     await _pumpWithSeed(tester);
     await tester.tap(find.text('Mês atual'));
     await tester.pumpAndSettle();
 
-    expect(sectionTotal(tester, 'Receitas previstas'), 500000);
-    expect(sectionTotal(tester, 'Receitas avulsas'), 0);
-    expect(sectionTotal(tester, 'Cartões'), 100000);
-    expect(sectionTotal(tester, 'Despesas previstas'), 200000);
-    expect(sectionTotal(tester, 'Despesas avulsas'), 0);
-    Finder inSection(String title, String text) => find.descendant(
-      of: find.widgetWithText(CollapsibleSection, title),
-      matching: find.text(text),
+    expect(
+      tester
+          .widgetList<CollapsibleSection>(find.byType(CollapsibleSection))
+          .map((s) => (s.title, s.totalCents)),
+      [
+        ('Receitas previstas', 500000),
+        ('Receitas avulsas', 0),
+        ('Despesas previstas', 200000),
+        ('Despesas avulsas', 0),
+      ],
     );
-    expect(inSection('Cartões', 'Roxinho •1234'), findsOneWidget);
-    expect(inSection('Despesas previstas', 'Roxinho •1234'), findsNothing);
-    expect(find.text('Saldo previsto'), findsOneWidget);
+    expect(find.byType(TotalsStrip), findsNothing);
+    // Nem o cartão, nem o que é pago nele, nem a opção de pagar com ele.
+    final cardText = find.textContaining(
+      RegExp('cart(ão|ões)|fatura|Roxinho|Streaming', caseSensitive: false),
+    );
+    expect(cardText, findsNothing);
+    await tester.tap(find.text('Adicionar despesa avulsa'));
+    await tester.pumpAndSettle();
+    expect(find.text('Despesa avulsa'), findsOneWidget);
+    expect(cardText, findsNothing);
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
 
     // Recolhida, a seção mantém o total e esconde os itens.
     await tester.tap(find.text('Despesas previstas'));
     await tester.pumpAndSettle();
     expect(find.text('Aluguel'), findsNothing);
-    expect(inSection('Despesas previstas', 'R\$ 2.000,00'), findsOneWidget);
+    expect(sectionTotal(tester, 'Despesas previstas'), 200000);
 
     // Continua recolhida ao trocar de mês e volta ao expandir.
     getIt<MonthStore>().goNext();

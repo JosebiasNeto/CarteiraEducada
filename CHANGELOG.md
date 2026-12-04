@@ -4,6 +4,20 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ## [Não lançado]
 
+## [0.7.2] - 2026-12-03
+
+### Alterado
+
+- **Início:** "Despesas gerais" e "Receitas totais" mostram só o valor, sem expandir.
+- **Os cartões do mês ficam só no Início.** Tocar num cartão atualiza o valor da fatura, marca como paga (ou desfaz) e remove do mês. Antes, pagar e remover ficavam no Mês atual.
+- **Mês atual** mostra só receitas previstas, receitas avulsas, despesas previstas e despesas avulsas. Despesa paga no cartão não aparece mais ali, porque já está na fatura. Nenhum total muda.
+- `pubspec.yaml`: versão `0.7.2+10`.
+
+### Removido
+
+- Total geral no topo do Mês atual (continua no Mês base).
+- Opção de pagar no cartão ao lançar uma despesa avulsa.
+
 ## [0.7.1] - 2026-12-03
 
 ### Adicionado

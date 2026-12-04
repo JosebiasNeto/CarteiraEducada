@@ -134,20 +134,20 @@ Início, Mês atual e Investimentos dividem o **mês selecionado**: `‹ dezembr
 
 ### 4.1 Início
 
-Cards expansíveis. **Só o valor atual das faturas é editável.**
+**Só as faturas são editáveis.**
 
-- **Metas dos cartões:** barra geral e uma por cartão (verde, amarelo a partir de 80%, vermelho acima da meta).
-- **Despesas gerais** (sem as faturas) e **Receitas totais:** o total e, expandido, cada item.
+- **Metas dos cartões:** barra geral e uma por cartão (verde, amarelo a partir de 80%, vermelho acima da meta). Tocar num cartão abre a fatura: valor atual, marcar como paga e remover do mês.
+- **Despesas gerais** (sem as faturas) e **Receitas totais:** só o total.
 - **Resumo do mês** (seção 3.4).
 - Lembrete de backup, depois de 30 dias sem exportar.
 
 ### 4.2 Mês atual
 
-Receitas previstas, receitas avulsas, cartões (meta e fatura do mês), despesas previstas e despesas avulsas. É onde se ajusta, executa, remove e adiciona. Cada seção mostra o total e pode ser recolhida; no topo fica o total geral.
+Receitas previstas, receitas avulsas, despesas previstas e despesas avulsas, sem nenhuma referência a cartões (✅ D27). É onde se ajusta, executa, remove e adiciona. Cada seção mostra o total e pode ser recolhida.
 
 ### 4.3 Mês base
 
-Cartões (apelido, final, meta e dia de pagamento), despesas fixas, receitas fixas e meta de investimento mensal, com o total de cada seção, como em Mês atual. Toda edição tem "Aplicar a partir de" (seção 3.3).
+Cartões (apelido, final, meta e dia de pagamento), despesas fixas, receitas fixas e meta de investimento mensal, com o total de cada seção e o total geral no topo. Toda edição tem "Aplicar a partir de" (seção 3.3).
 
 ### 4.4 Investimentos
 
@@ -173,7 +173,7 @@ Pede **só o valor investido inicial** (pode ficar em branco) e abre o app no In
 
 **A fatura é um pagamento como qualquer outro:** paga **uma vez no mês**, no dia definido no Mês base, e **conta no mês em que é paga**. O app não controla fechamento nem ciclo de fatura.
 
-- O usuário atualiza o **valor atual** quantas vezes quiser, no Início ou em Mês atual. Só em Mês atual ela é marcada como paga.
+- O usuário atualiza o **valor atual** quantas vezes quiser, no Início, onde também a marca como paga.
 - **Em aberto**, conta no gasto previsto pelo maior entre a meta e o valor atual. **Paga**, vale o real, mesmo abaixo da meta (D14).
 - **Despesa "paga no cartão X"** é detalhe da fatura e não soma de novo.
 

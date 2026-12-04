@@ -14,8 +14,8 @@ App de organização financeira mensal, baseado na planilha **Carteira Educada**
 
 ### As 5 abas
 
-1. **Início:** cards expansíveis com metas dos cartões, despesas gerais (sem as faturas), receitas totais e resumo do mês. **Só o valor atual das faturas é editável aqui.**
-2. **Mês atual:** receitas, cartões (meta e fatura) e despesas do mês selecionado, previstas e avulsas. É aqui que se edita, adiciona, remove e marca como executado.
+1. **Início:** metas dos cartões, despesas gerais e receitas totais (só o nome e o valor, sem expandir) e resumo do mês. **Só as faturas são editáveis aqui:** valor atual, marcar como paga e remover do mês.
+2. **Mês atual:** só quatro seções: receitas previstas, receitas avulsas, despesas previstas e despesas avulsas. É aqui que se edita, adiciona, remove e marca como executado. **Nenhuma referência a cartões:** nem faturas, nem despesas pagas no cartão.
 3. **Mês base:** o modelo de cada mês: cartões com meta, despesas fixas, receitas fixas e meta de investimento mensal.
 4. **Investimentos:** o valor investido no mês, rendimentos, prejuízos e projeção.
 5. **Configurações:** **valor investido inicial** (com mês e ano), despesas e receitas anuais, **relatórios** e arquivo de backup.
@@ -26,7 +26,7 @@ Em Mês atual e Mês base, cada seção mostra o total no cabeçalho e pode ser 
 
 ### Regras de negócio definidas pelo Neto
 
-- **Cartão não é despesa fixa.** Cartão tem meta e fatura, em seção própria. A fatura soma no gasto do mês **como fatura**, nunca dentro de um total ou de uma lista de despesas (`MonthSummary`: `expensesCents` e `invoicesCents`). Cartão que chega como despesa fixa num arquivo vai para os cartões (`card_expenses.dart`).
+- **Cartão não é despesa fixa.** Cartão tem meta (Mês base) e fatura (Início). A fatura soma no gasto do mês **como fatura**, nunca dentro de um total ou de uma lista de despesas (`MonthSummary`: `expensesCents` e `invoicesCents`). Cartão que chega como despesa fixa num arquivo vai para os cartões (`card_expenses.dart`).
 - A fatura do cartão é **um pagamento como qualquer outro**: paga 1 vez no mês, no dia definido no Mês base, e **conta no mês em que é paga**. Não há lógica de fechamento da fatura.
 - **Cada cartão e cada despesa tem o seu próprio dia.**
 - **O valor investido nunca é editado direto.** Ele é o valor inicial + receitas **executadas** − despesas **executadas** − faturas **pagas** + rendimentos − prejuízos. Não existe fechamento do mês.

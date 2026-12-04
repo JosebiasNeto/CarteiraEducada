@@ -153,7 +153,6 @@ class MonthStore {
     required String name,
     required int amountCents,
     int? day,
-    int? paidWithCardId,
     bool isDone = false,
   }) {
     final month = selectedMonth.value;
@@ -166,7 +165,6 @@ class MonthStore {
         baseCents: amountCents,
         plannedCents: amountCents,
         actualCents: isDone ? amountCents : null,
-        paidWithCardId: paidWithCardId,
         status: isDone ? EntryStatus.done : EntryStatus.pending,
         day: day == null ? null : month.clampDay(day),
       ),

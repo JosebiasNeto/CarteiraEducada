@@ -63,7 +63,7 @@ Future<void> showEntrySheet(
                 (e, cents, day) => store.adjust(e, valueCents: cents, day: day),
               ),
             ),
-            if (!entry.isDone && !entry.isCardDetail)
+            if (!entry.isDone)
               OutlinedButton.icon(
                 key: const Key('entry-confirm'),
                 icon: const Icon(Icons.check),
@@ -89,14 +89,13 @@ Future<void> showEntrySheet(
   );
 }
 
-/// Painel da fatura. No Início (`valueOnly`), só atualiza o valor atual; em
-/// Mês atual, também marca como paga ou remove do mês.
+/// Painel da fatura, no Início: atualiza o valor atual, marca como paga (ou
+/// desfaz) e remove do mês.
 Future<void> showCardSheet(
   BuildContext context,
   MonthStore store,
-  MonthEntry card, {
-  bool valueOnly = false,
-}) {
+  MonthEntry card,
+) {
   final actual = TextEditingController(
     text: card.actualCents == null ? '' : formatCents(card.actualCents!),
   );
@@ -117,7 +116,12 @@ Future<void> showCardSheet(
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Meta: ${formatCents(goal)}'),
+          Text(
+            [
+              'Meta: ${formatCents(goal)}',
+              if (card.day != null) 'pagamento no dia ${card.day}',
+            ].join(' · '),
+          ),
           if (card.isMoved) Text('Origem: ${card.referenceMonthKey!.label}'),
           MoneyField(
             key: const Key('card-actual-field'),
@@ -132,22 +136,26 @@ Future<void> showCardSheet(
             child: const Text('Salvar'),
             onPressed: () => run(() => store.setCardActual(card, cents())),
           ),
-          if (!valueOnly) ...[
-            if (!card.isDone)
-              OutlinedButton.icon(
-                key: const Key('card-confirm-paid'),
-                icon: const Icon(Icons.check),
-                label: const Text('Salvar como paga'),
-                onPressed: () => run(
-                  () => store.confirm(
-                    card.copyWith(actualCents: cents),
-                    valueCents: cents(),
-                  ),
+          if (card.isDone)
+            TextButton(
+              key: const Key('card-undo-paid'),
+              child: const Text('Desfazer pagamento'),
+              onPressed: () => run(() => store.undo(card)),
+            )
+          else
+            OutlinedButton.icon(
+              key: const Key('card-confirm-paid'),
+              icon: const Icon(Icons.check),
+              label: const Text('Salvar como paga'),
+              onPressed: () => run(
+                () => store.confirm(
+                  card.copyWith(actualCents: cents),
+                  valueCents: cents(),
                 ),
               ),
-            if (card.isMoved) _MoveBackButton(store: store, entry: card),
-            _RemoveButton(store: store, entry: card),
-          ],
+            ),
+          if (card.isMoved) _MoveBackButton(store: store, entry: card),
+          _RemoveButton(store: store, entry: card),
         ],
       );
     },

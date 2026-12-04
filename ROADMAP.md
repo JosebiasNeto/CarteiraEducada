@@ -73,6 +73,12 @@ Plano: [`docs/REORGANIZACAO_0_7.md`](docs/REORGANIZACAO_0_7.md). Substitui as te
 - [x] Aba "Mês" renomeada para "Mês atual"
 - [x] Seções com total no cabeçalho, que recolhem e expandem, em Mês atual e Mês base
 
+### Ajustes · 0.7.2
+
+- [x] Início com despesas e receitas só com o valor, e as faturas editáveis só ali
+- [x] Mês atual sem nenhuma referência a cartões
+- [ ] Excluir o arquivo sem uso, com o OK do Neto: `lib/features/cards/screens/cards_screen.dart`
+
 ## Fase 5 — Publicação nas lojas
 
 Todo envio depende de aprovação do Neto.
@@ -141,7 +147,8 @@ Todo envio depende de aprovação do Neto.
 
 | ID | Decisão |
 |----|---------|
-| D26 ✅ | **Cartão não é despesa fixa.** Cartões têm seção própria (meta e fatura). As faturas entram no resumo do mês como faturas, não como despesas |
+| D26 ✅ | **Cartão não é despesa fixa.** As faturas entram no resumo do mês como faturas, não como despesas |
+| D27 ✅ | **Os cartões do mês só aparecem no Início** (0.7.2). O Mês atual tem só receitas e despesas, previstas e avulsas |
 
 ### Pendentes
 

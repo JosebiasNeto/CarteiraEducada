@@ -1,17 +1,27 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/money/money.dart';
+import '../../../domain/models/models.dart';
 import '../../../domain/rules/card_rules.dart';
 import '../../../domain/rules/month_summary.dart';
 import '../../shared/widgets/entry_sheets.dart';
 import '../store/month_store.dart';
 
-/// Metas dos cartões: a barra geral do mês e uma barra para cada cartão.
+/// Metas dos cartões: a barra geral do mês e uma barra para cada cartão. Tocar
+/// num cartão abre a fatura dele.
 class CardGoalsCard extends StatelessWidget {
-  const CardGoalsCard({super.key, required this.store, required this.summary});
+  const CardGoalsCard({
+    super.key,
+    required this.store,
+    required this.summary,
+    required this.removed,
+  });
 
   final MonthStore store;
   final MonthSummary summary;
+
+  /// Faturas removidas deste mês, que podem voltar.
+  final Iterable<MonthEntry> removed;
 
   @override
   Widget build(BuildContext context) {
@@ -32,20 +42,27 @@ class CardGoalsCard extends StatelessWidget {
         children: [
           for (final c in summary.cards)
             InkWell(
-              onTap: () =>
-                  showCardSheet(context, store, c.entry, valueOnly: true),
+              onTap: () => showCardSheet(context, store, c.entry),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 10,
                 ),
                 child: _GoalBar(
-                  title: c.entry.name,
+                  title: c.entry.isDone
+                      ? '${c.entry.name} · paga'
+                      : c.entry.name,
                   titleStyle: textTheme.titleSmall,
                   progress: c.progress,
                   height: 8,
                 ),
               ),
+            ),
+          for (final e in removed)
+            ListTile(
+              title: Text(e.name),
+              subtitle: const Text('Removida deste mês'),
+              onTap: () => showCardSheet(context, store, e),
             ),
         ],
       ),
