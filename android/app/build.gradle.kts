@@ -30,11 +30,26 @@ android {
         versionName = flutter.versionName
     }
 
+    // A chave de release vem do Codemagic (`android_signing`), que preenche
+    // estas variáveis. Sem elas (build local), assina com a chave de debug.
+    val keystorePath: String? = System.getenv("CM_KEYSTORE_PATH")
+
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("CM_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("CM_KEY_ALIAS")
+                keyPassword = System.getenv("CM_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(
+                if (keystorePath != null) "release" else "debug"
+            )
         }
     }
 }

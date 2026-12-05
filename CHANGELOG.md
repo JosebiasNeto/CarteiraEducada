@@ -4,6 +4,24 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ## [Não lançado]
 
+## [0.8.0] - 2026-12-05
+
+### Adicionado
+
+- **Renda passiva em valores de hoje:** na projeção, cada horizonte mostra a renda passiva nominal e também a de hoje (e o patrimônio de hoje), descontando uma inflação fixa de 4,5% ao ano (`projectionInflationBps`).
+- **Receita e despesa fixa a partir de um mês anterior:** "Aplicar a partir de" passa a listar os meses desde o primeiro. Num mês que já passou, o que veio do mês base (fixo ou anual) **só vale depois de confirmado**: previsto e não confirmado fica fora dos totais (`countsInMonth`). Avulsos e faturas não mudam.
+- **CI/CD:** `codemagic.yaml` com os workflows `android-release` (Play, faixa interna) e `ios-release` (TestFlight), manuais, e `docs/CODEMAGIC.md` com as pendências externas.
+- **Publicador de vídeos:** `tools/instagram/publicar_reel.py` publica Reels no @carteiraeducada pela Graph API, e `docs/INSTAGRAM.md`.
+
+### Corrigido
+
+- **Safe area:** os formulários em folha (`showFormSheet`) ficavam sob os botões de navegação do Android. Agora respeitam a área segura.
+
+### Alterado
+
+- O release do Android assina com a keystore do Codemagic quando as variáveis `CM_KEYSTORE_*` existem; sem elas, segue com a chave de debug.
+- `pubspec.yaml`: versão `0.8.0+13`.
+
 ## [0.7.4] - 2026-12-04
 
 ### Removido

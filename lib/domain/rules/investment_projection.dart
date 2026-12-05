@@ -6,11 +6,24 @@ const maxAnnualRateBps = 10000;
 
 const projectionYears = [1, 5, 10, 20, 30];
 
+/// Inflação anual usada para trazer os valores a valores de hoje: 4,5%
+/// (IPCA, em centésimos de ponto percentual).
+const projectionInflationBps = 450;
+
+/// Valor de daqui a `years` anos, trazido a valores de hoje.
+int toTodayValue(
+  int cents,
+  int years, {
+  int inflationBps = projectionInflationBps,
+}) => (cents / math.pow(1 + inflationBps / 10000, years)).round();
+
 class ProjectionPoint {
   const ProjectionPoint({
     required this.years,
     required this.balanceCents,
     required this.monthlyIncomeCents,
+    required this.balanceTodayCents,
+    required this.monthlyIncomeTodayCents,
   });
 
   final int years;
@@ -18,6 +31,10 @@ class ProjectionPoint {
 
   /// Renda passiva: quanto o patrimônio rende num mês.
   final int monthlyIncomeCents;
+
+  /// O patrimônio e a renda passiva em valores de hoje (sem a inflação).
+  final int balanceTodayCents;
+  final int monthlyIncomeTodayCents;
 }
 
 /// Taxa mensal equivalente, em juros compostos (`annualRateBps`: 13,75% = 1375).
@@ -42,11 +59,14 @@ List<ProjectionPoint> projectInvestment({
     for (; month < year * 12; month++) {
       balance += interest(balance) + monthlyCents;
     }
+    final income = interest(balance);
     points.add(
       ProjectionPoint(
         years: year,
         balanceCents: balance,
-        monthlyIncomeCents: interest(balance),
+        monthlyIncomeCents: income,
+        balanceTodayCents: toTodayValue(balance, year),
+        monthlyIncomeTodayCents: toTodayValue(income, year),
       ),
     );
   }

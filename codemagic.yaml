@@ -1,0 +1,92 @@
+# Codemagic: build e envio para as lojas. Os quatro apps (datapovoapp,
+# meutimedelol, carteiraeducada e tarecco) ficam na mesma conta do Codemagic.
+#
+# Nenhum workflow roda sozinho: não há `triggering`, então cada build é
+# iniciado à mão no Codemagic. Ele envia para a faixa de teste (Play: internal;
+# App Store: TestFlight), nunca para a análise ou o público. A liberação final
+# é na própria loja e precisa do OK do Neto.
+#
+# Antes do primeiro build, faltam as pendências externas em docs/CODEMAGIC.md
+# (conta, integrações, chaves de assinatura e o identificador definitivo, D9).
+
+definitions:
+  flutter: &flutter 3.38.3
+  scripts:
+    - &prepare
+      name: Dependências, análise e testes
+      script: |
+        flutter pub get
+        flutter analyze
+        flutter test
+
+workflows:
+  android-release:
+    name: Android (Google Play, faixa interna)
+    max_build_duration: 30
+    instance_type: linux_x2
+    environment:
+      flutter: *flutter
+      groups:
+        - google_play # GCLOUD_SERVICE_ACCOUNT_CREDENTIALS (conta de serviço do Play)
+      vars:
+        PACKAGE_NAME: com.example.carteiraeducada # provisório (D9): troque pelo definitivo
+      android_signing:
+        - carteira_educada_keystore # CM_KEYSTORE_PATH, CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS, CM_KEY_PASSWORD
+    scripts:
+      - *prepare
+      - name: Número do build a partir do Google Play
+        script: |
+          LAST=$(google-play get-latest-build-number --package-name "$PACKAGE_NAME" --tracks=internal 2>/dev/null || echo 0)
+          echo "BUILD_NUMBER=$((LAST + 1))" >> $CM_ENV
+      - name: Gerar o app bundle
+        script: |
+          flutter build appbundle --release --build-number="$BUILD_NUMBER"
+    artifacts:
+      - build/**/outputs/**/*.aab
+      - build/**/outputs/**/mapping.txt
+    publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal
+        submit_as_draft: true
+
+  ios-release:
+    name: iOS (TestFlight)
+    max_build_duration: 45
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: codemagic # chave da API do App Store Connect, cadastrada no Codemagic
+    environment:
+      flutter: *flutter
+      xcode: latest
+      cocoapods: default
+      vars:
+        BUNDLE_ID: com.example.carteiraeducada # provisório (D9): troque pelo definitivo
+        APP_STORE_APPLE_ID: "0" # ID do app no App Store Connect (preencha ao criar o app)
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.example.carteiraeducada
+    scripts:
+      - *prepare
+      - name: Número do build a partir do TestFlight
+        script: |
+          LAST=$(app-store-connect get-latest-app-store-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
+          echo "BUILD_NUMBER=$((LAST + 1))" >> $CM_ENV
+      - name: Pods
+        script: |
+          find . -name "Podfile" -execdir pod install \;
+      - name: Assinatura automática do Xcode
+        script: xcode-project use-profiles
+      - name: Gerar o IPA
+        script: |
+          flutter build ipa --release \
+            --build-number="$BUILD_NUMBER" \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false

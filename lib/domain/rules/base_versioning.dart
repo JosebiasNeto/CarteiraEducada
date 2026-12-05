@@ -2,11 +2,21 @@ import '../../core/month/month_key.dart';
 import '../models/models.dart';
 
 /// Opções de "Aplicar a partir de" ao editar o mês base (D6): o mês atual (o
-/// padrão) e os seguintes.
-List<MonthKey> applyFromOptions(MonthKey today, {int count = 12}) {
+/// padrão), os seguintes e, com `earliest`, também os meses anteriores até ele.
+/// A lista começa no mais antigo; o padrão continua sendo `today`.
+List<MonthKey> applyFromOptions(
+  MonthKey today, {
+  int count = 12,
+  MonthKey? earliest,
+}) {
   final result = [today];
   while (result.length < count) {
     result.add(result.last.next);
+  }
+  if (earliest != null) {
+    for (var m = today.previous; !m.isBefore(earliest); m = m.previous) {
+      result.insert(0, m);
+    }
   }
   return result;
 }

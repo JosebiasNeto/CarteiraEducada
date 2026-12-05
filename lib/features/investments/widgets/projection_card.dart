@@ -65,7 +65,8 @@ class ProjectionCard extends StatelessWidget {
             for (final p in points) _ProjectionRow(point: p, largest: largest),
             const SizedBox(height: 12),
             Text(
-              'Estimativa com juros compostos, sem descontar impostos e inflação.',
+              'Estimativa com juros compostos, sem descontar impostos. Os valores de hoje '
+              'descontam uma inflação de ${formatRate(projectionInflationBps)} ao ano.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
@@ -156,6 +157,11 @@ class _ProjectionRow extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'Renda passiva: ${formatCents(point.monthlyIncomeCents)} por mês',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          Text(
+            'Em valores de hoje: ${formatCents(point.monthlyIncomeTodayCents)} '
+            'por mês (patrimônio ${formatCents(point.balanceTodayCents)})',
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],

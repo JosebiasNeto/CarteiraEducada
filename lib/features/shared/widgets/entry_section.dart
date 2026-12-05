@@ -44,7 +44,7 @@ class EntrySection extends StatelessWidget {
     return Watch(
       (context) => CollapsibleSection(
         title: title,
-        totalCents: totalOf(entries),
+        totalCents: totalOf(entries, today: store.today),
         children: [
           for (final e in entries)
             EntryTile(

@@ -79,6 +79,14 @@ Plano: [`docs/REORGANIZACAO_0_7.md`](docs/REORGANIZACAO_0_7.md). Substitui as te
 - [x] Mês atual sem nenhuma referência a cartões
 - [x] Excluir o arquivo sem uso `lib/features/cards/screens/cards_screen.dart` (OK do Neto)
 
+### Ajustes · 0.8.0
+
+- [x] Renda passiva em valores de hoje, safe area nas folhas, itens fixos a partir de meses anteriores (só valem se confirmados)
+- [x] `codemagic.yaml` e `tools/instagram/publicar_reel.py`
+- [ ] Neto: criar o remoto, a conta no Codemagic, as integrações e as chaves de assinatura (`docs/CODEMAGIC.md`)
+- [ ] Neto: perfil profissional, página, app da Meta e token do Instagram (`docs/INSTAGRAM.md`)
+- [ ] Inflação editável (hoje fixa em 4,5% ao ano; guardar no arquivo exige subir o formato)
+
 ### Ajustes · 0.7.4
 
 - [x] Sem dia nem data em nenhum item, sem o alerta de "data passada" e sem `month_pendencies.dart`

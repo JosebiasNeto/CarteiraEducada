@@ -16,7 +16,10 @@ Future<void> showRecurringSheet(
   required FlowKind kind,
   RecurringItem? item,
 }) {
-  final applyFromChoices = applyFromOptions(store.today);
+  final applyFromChoices = applyFromOptions(
+    store.today,
+    earliest: store.settings.value.firstMonth,
+  );
   final current = item?.currentOrNext(store.today);
   final name = TextEditingController(text: current?.name ?? '');
   final value = TextEditingController(
@@ -26,7 +29,7 @@ Future<void> showRecurringSheet(
   final isIncome = kind == FlowKind.income;
   int? cardId = current?.paidWithCardId;
   var move = current?.isInvestmentMove ?? false;
-  var applyFrom = _initialApplyFrom(current?.validFrom, applyFromChoices);
+  var applyFrom = _initialApplyFrom(current?.validFrom, applyFromChoices, store.today);
 
   return showFormSheet<void>(
     context,
@@ -92,7 +95,7 @@ Future<void> showRecurringSheet(
               ),
               const SizedBox(height: 6),
               const Text(
-                'Meses anteriores não mudam. Nos outros, só muda o que ainda está previsto e sem ajuste.',
+                'Meses anteriores ao escolhido não mudam. Num mês que já passou, o item só vale depois de confirmado. Nos outros, só muda o que ainda está previsto e sem ajuste.',
               ),
               const SizedBox(height: 12),
               FilledButton(
@@ -148,7 +151,7 @@ Future<void> showCardEditSheet(
     text: current == null ? '' : formatCents(current.goalCents),
   );
   final formKey = GlobalKey<FormState>();
-  var applyFrom = _initialApplyFrom(current?.validFrom, applyFromChoices);
+  var applyFrom = _initialApplyFrom(current?.validFrom, applyFromChoices, store.today);
 
   return showFormSheet<void>(
     context,
@@ -234,7 +237,10 @@ Future<void> showAnnualSheet(
   FlowKind newKind = FlowKind.expense,
   AnnualItem? item,
 }) {
-  final applyFromChoices = applyFromOptions(store.today);
+  final applyFromChoices = applyFromOptions(
+    store.today,
+    earliest: store.settings.value.firstMonth,
+  );
   final current = item?.currentOrNext(store.today);
   final name = TextEditingController(text: current?.name ?? '');
   final value = TextEditingController(
@@ -243,7 +249,7 @@ Future<void> showAnnualSheet(
   final formKey = GlobalKey<FormState>();
   var kind = current?.kind ?? newKind;
   var monthOfYear = current?.monthOfYear ?? store.today.month;
-  var applyFrom = _initialApplyFrom(current?.validFrom, applyFromChoices);
+  var applyFrom = _initialApplyFrom(current?.validFrom, applyFromChoices, store.today);
 
   return showFormSheet<void>(
     context,
@@ -358,13 +364,17 @@ class _ApplyFromField extends StatelessWidget {
   }
 }
 
-MonthKey _initialApplyFrom(MonthKey? itemStart, List<MonthKey> choices) {
+MonthKey _initialApplyFrom(
+  MonthKey? itemStart,
+  List<MonthKey> choices,
+  MonthKey today,
+) {
   if (itemStart != null &&
-      itemStart.isAfter(choices.first) &&
+      itemStart.isAfter(today) &&
       choices.contains(itemStart)) {
     return itemStart;
   }
-  return choices.first;
+  return today;
 }
 
 String? _required(String? v) =>

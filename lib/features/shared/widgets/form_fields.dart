@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/money/money.dart';
@@ -17,12 +19,19 @@ Future<T?> showFormSheet<T>(
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     showDragHandle: true,
     builder: (context) => Padding(
+      // Acima do teclado ou, sem ele, dos botões de navegação do sistema.
       padding: EdgeInsets.only(
         left: 20,
         right: 20,
-        bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
+        bottom:
+            math.max(
+              MediaQuery.viewInsetsOf(context).bottom,
+              MediaQuery.viewPaddingOf(context).bottom,
+            ) +
+            20,
       ),
       child: SingleChildScrollView(
         child: Column(

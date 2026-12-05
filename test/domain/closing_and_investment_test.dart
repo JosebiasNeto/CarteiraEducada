@@ -114,6 +114,19 @@ void main() {
       );
     });
 
+    test('traz o patrimônio e a renda passiva a valores de hoje', () {
+      final p = projectInvestment(
+        balanceCents: 100000000,
+        monthlyCents: 0,
+        annualRateBps: 1375,
+        years: [10],
+      ).single;
+      final factor = 1.045 * 1.045 * 1.045 * 1.045 * 1.045 * 1.045 * 1.045 * 1.045 * 1.045 * 1.045;
+      expect(p.balanceTodayCents, closeTo(p.balanceCents / factor, 1));
+      expect(p.monthlyIncomeTodayCents, closeTo(p.monthlyIncomeCents / factor, 1));
+      expect(toTodayValue(10450, 1), 10000);
+    });
+
     test('sem taxa, soma só os aportes, em todos os horizontes', () {
       final points = projectInvestment(
         balanceCents: 1000,

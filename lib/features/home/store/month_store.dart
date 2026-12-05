@@ -58,7 +58,7 @@ class MonthStore {
     return stored != null && stored.$1 == month ? stored.$2 : const [];
   });
 
-  late final summary = computed(() => MonthSummary.of(entries.value));
+  late final summary = computed(() => MonthSummary.of(entries.value, today: today));
 
   void startListening() {
     _monthsSub ??= _repository.watchMonths().listen((v) => _months.value = v);
