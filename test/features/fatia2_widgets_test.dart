@@ -226,6 +226,24 @@ void main() {
     expect(value('• Faturas dos cartões'), 100000);
   });
 
+  testWidgets('Início: o círculo ao lado do cartão marca e desmarca a fatura como paga', (
+    tester,
+  ) async {
+    await _pumpWithSeed(tester);
+    Future<void> tapAndWait(Finder finder) async {
+      await tester.runAsync(() async {
+        await tester.tap(finder);
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+      });
+      await tester.pumpAndSettle();
+    }
+
+    await tapAndWait(find.byTooltip('Marcar fatura como paga'));
+    expect(find.text('Roxinho •1234 · paga'), findsOneWidget);
+    await tapAndWait(find.byTooltip('Desfazer pagamento da fatura'));
+    expect(find.text('Roxinho •1234'), findsOneWidget);
+  });
+
   testWidgets('Início: fatura atualizada, paga, desfeita, removida e de volta', (
     tester,
   ) async {

@@ -8,7 +8,7 @@ import '../../shared/widgets/entry_sheets.dart';
 import '../store/month_store.dart';
 
 /// Metas dos cartões: a barra geral do mês e uma barra para cada cartão. Tocar
-/// num cartão abre a fatura dele.
+/// num cartão abre a fatura dele, e o círculo ao lado marca como paga.
 class CardGoalsCard extends StatelessWidget {
   const CardGoalsCard({
     super.key,
@@ -44,17 +44,41 @@ class CardGoalsCard extends StatelessWidget {
             InkWell(
               onTap: () => showCardSheet(context, store, c.entry),
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-                child: _GoalBar(
-                  title: c.entry.isDone
-                      ? '${c.entry.name} · paga'
-                      : c.entry.name,
-                  titleStyle: textTheme.titleSmall,
-                  progress: c.progress,
-                  height: 8,
+                padding: const EdgeInsets.only(left: 16, right: 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: _GoalBar(
+                          title: c.entry.isDone
+                              ? '${c.entry.name} · paga'
+                              : c.entry.name,
+                          titleStyle: textTheme.titleSmall,
+                          progress: c.progress,
+                          height: 8,
+                        ),
+                      ),
+                    ),
+                    // Marca ou desmarca a fatura como paga, sem abrir o painel.
+                    IconButton(
+                      key: Key('card-paid-${c.entry.sourceId}'),
+                      tooltip: c.entry.isDone
+                          ? 'Desfazer pagamento da fatura'
+                          : 'Marcar fatura como paga',
+                      icon: Icon(
+                        c.entry.isDone
+                            ? Icons.check_circle
+                            : Icons.radio_button_unchecked,
+                        color: c.entry.isDone
+                            ? Colors.green.shade700
+                            : Theme.of(context).colorScheme.outline,
+                      ),
+                      onPressed: () => c.entry.isDone
+                          ? store.undo(c.entry)
+                          : store.confirm(c.entry),
+                    ),
+                  ],
                 ),
               ),
             ),

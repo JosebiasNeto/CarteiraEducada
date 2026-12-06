@@ -12,6 +12,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ### Alterado
 
+- **Início:** cada cartão em "Metas dos cartões" ganhou um círculo para marcar a fatura como paga (e desfazer) com um toque, sem abrir o painel.
 - `pubspec.yaml`: versão `0.8.2+15`.
 
 ## [0.8.1] - 2026-12-06
