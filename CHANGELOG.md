@@ -4,6 +4,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ## [Não lançado]
 
+## [0.8.2] - 2026-12-06
+
+### Adicionado
+
+- **Mudar o mês base ao ajustar:** ao salvar um valor diferente num item que vem do mês base (receita ou despesa fixa, ou anual), o app pergunta "Mudar também o mês base?". "Mudar o mês base" aplica o novo valor a partir do mês do lançamento; "Só neste mês" mantém o ajuste só ali; "Cancelar" não salva. Não pergunta se o valor não mudou, ao mover para outro mês, nem em avulsos e faturas.
+
+### Alterado
+
+- `pubspec.yaml`: versão `0.8.2+15`.
+
 ## [0.8.1] - 2026-12-06
 
 ### Corrigido

@@ -22,15 +22,23 @@ Future<void> showEntrySheet(
     builder: (context) {
       if (entry.isSkipped) return _RestoreButton(store: store, entry: entry);
 
-      /// Salva o formulário e fecha o painel.
+      /// Salva o formulário e fecha o painel. Se o valor mudou num item que
+      /// vem do mês base, antes pergunta se o mês base também deve mudar.
       Future<void> submit(
-        Future<void> Function(MonthEntry entry, int cents) action,
-      ) async {
+        Future<void> Function(MonthEntry entry, int cents) action, {
+        bool offerBase = true,
+      }) async {
         if (!formKey.currentState!.validate()) return;
-        await action(
-          entry.copyWith(name: name.text.trim()),
-          parseCents(value.text)!,
-        );
+        final cents = parseCents(value.text)!;
+        var current = entry.copyWith(name: name.text.trim());
+        if (offerBase &&
+            cents != entry.valueCents &&
+            store.suggestsBaseChange(entry, cents)) {
+          final change = await _askBaseChange(context, entry, cents);
+          if (change == null) return; // cancelou
+          if (change) current = await store.updateBaseValue(current, cents);
+        }
+        await action(current, cents);
         if (context.mounted) Navigator.pop(context);
       }
 
@@ -67,15 +75,16 @@ Future<void> showEntrySheet(
                 key: const Key('entry-confirm'),
                 icon: const Icon(Icons.check),
                 label: const Text('Salvar como executada'),
-                onPressed: () => submit(
-                  (e, cents) => store.confirm(e, valueCents: cents),
-                ),
+                onPressed: () =>
+                    submit((e, cents) => store.confirm(e, valueCents: cents)),
               ),
             TextButton(
               key: const Key('entry-move-next'),
               child: Text('Mover para ${entry.monthKey.next.label}'),
-              onPressed: () =>
-                  submit((_, _) => store.moveToNextMonth(entry)),
+              onPressed: () => submit(
+                (_, _) => store.moveToNextMonth(entry),
+                offerBase: false,
+              ),
             ),
             if (entry.isMoved) _MoveBackButton(store: store, entry: entry),
             _RemoveButton(store: store, entry: entry),
@@ -85,6 +94,41 @@ Future<void> showEntrySheet(
     },
   );
 }
+
+/// Pergunta se o novo valor também vale para o mês base. `true`: mudar o mês
+/// base; `false`: só neste mês; `null`: cancelar.
+Future<bool?> _askBaseChange(
+  BuildContext context,
+  MonthEntry entry,
+  int newCents,
+) => showDialog<bool>(
+  context: context,
+  builder: (context) => AlertDialog(
+    title: const Text('Mudar também o mês base?'),
+    content: Text(
+      '"${entry.name}" vem do mês base com ${formatCents(entry.baseCents)}. '
+      'Quer que ${formatCents(newCents)} valha também a partir de '
+      '${entry.monthKey.label}, nos meses seguintes?',
+    ),
+    actions: [
+      TextButton(
+        key: const Key('base-change-cancel'),
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancelar'),
+      ),
+      TextButton(
+        key: const Key('base-change-only-month'),
+        onPressed: () => Navigator.pop(context, false),
+        child: const Text('Só neste mês'),
+      ),
+      FilledButton(
+        key: const Key('base-change-update'),
+        onPressed: () => Navigator.pop(context, true),
+        child: const Text('Mudar o mês base'),
+      ),
+    ],
+  ),
+);
 
 /// Painel da fatura, no Início: atualiza o valor atual, marca como paga (ou
 /// desfaz) e remove do mês.

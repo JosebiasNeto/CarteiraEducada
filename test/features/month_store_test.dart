@@ -56,6 +56,37 @@ void main() {
 
   tearDown(() => getIt.reset());
 
+  test(
+    'mudar o mês base a partir de um lançamento vale daqui para frente',
+    () async {
+      final rent = entry('Aluguel');
+      expect(month.suggestsBaseChange(rent, 210000), isTrue);
+      expect(month.suggestsBaseChange(rent, 200000), isFalse);
+      final updated = await month.updateBaseValue(rent, 210000);
+      await month.adjust(updated, valueCents: 210000);
+      await settle();
+      // Dezembro: vale o novo valor e não aparece como ajustado.
+      final dezEntry = entry('Aluguel');
+      expect(dezEntry.baseCents, 210000);
+      expect(dezEntry.forecastCents, 210000);
+      expect(dezEntry.plannedCents, dezEntry.baseCents);
+      // Janeiro, ainda projeção, já vem com o novo valor.
+      month.selectMonth(dec.next);
+      await settle();
+      expect(entry('Aluguel').baseCents, 210000);
+    },
+  );
+
+  test('lançamento avulso não sugere mudar o mês base', () async {
+    await month.addOneOff(
+      kind: EntryKind.expense,
+      name: 'Notebook',
+      amountCents: 58000,
+    );
+    await settle();
+    expect(month.suggestsBaseChange(entry('Notebook'), 60000), isFalse);
+  });
+
   test('abre no mês atual com o mês base', () {
     expect(month.selectedMonth.value, dec);
     expect(month.isProjection.value, isFalse);
@@ -101,18 +132,21 @@ void main() {
     expect(base.activeRecurring.value, hasLength(2));
   });
 
-  test('Selic: atualiza quando dá certo e mantém a taxa quando falha', () async {
-    expect(base.settings.value.annualRateBps, defaultAnnualRateBps);
-    await investment.updateSelic();
-    await settle();
-    expect(base.settings.value.annualRateBps, 1450);
-    expect(base.settings.value.selicUpdatedAt, isNotNull);
+  test(
+    'Selic: atualiza quando dá certo e mantém a taxa quando falha',
+    () async {
+      expect(base.settings.value.annualRateBps, defaultAnnualRateBps);
+      await investment.updateSelic();
+      await settle();
+      expect(base.settings.value.annualRateBps, 1450);
+      expect(base.settings.value.selicUpdatedAt, isNotNull);
 
-    selic = () => throw const SocketException('sem internet');
-    await investment.updateSelic();
-    await settle();
-    expect(base.settings.value.annualRateBps, 1450);
-    expect(base.notice.value, contains('Confira a internet'));
-    expect(investment.updatingSelic.value, isFalse);
-  });
+      selic = () => throw const SocketException('sem internet');
+      await investment.updateSelic();
+      await settle();
+      expect(base.settings.value.annualRateBps, 1450);
+      expect(base.notice.value, contains('Confira a internet'));
+      expect(investment.updatingSelic.value, isFalse);
+    },
+  );
 }

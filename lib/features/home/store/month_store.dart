@@ -15,11 +15,9 @@ import '../../settings/store/base_store.dart';
 /// Mês não gravado é projeção calculada na hora a partir do mês base;
 /// a primeira edição grava o mês.
 class MonthStore {
-  MonthStore({
-    required FinanceRepository repository,
-    required BaseStore base,
-  }) : _repository = repository,
-       _base = base;
+  MonthStore({required FinanceRepository repository, required BaseStore base})
+    : _repository = repository,
+      _base = base;
 
   final FinanceRepository _repository;
   final BaseStore _base;
@@ -102,6 +100,76 @@ class MonthStore {
         ),
       );
 
+  // ------------------------------------------------------------ valor base
+
+  /// O item do mês base de onde o lançamento veio (fixo ou anual), vigente no
+  /// mês dele. `null` para avulso, fatura ou item que já saiu do mês base.
+  Object? baseItemOf(MonthEntry e) {
+    if (e.sourceId == null) return null;
+    return switch (e.source) {
+      EntrySource.recurring =>
+        _base.recurring.value
+            .where((r) => r.id == e.sourceId)
+            .firstOrNull
+            ?.at(e.monthKey),
+      EntrySource.annual =>
+        _base.annual.value
+            .where((a) => a.id == e.sourceId)
+            .firstOrNull
+            ?.at(e.monthKey),
+      _ => null,
+    };
+  }
+
+  /// Vale sugerir mudar o mês base: o lançamento vem dele e o novo valor é
+  /// diferente do valor base.
+  bool suggestsBaseChange(MonthEntry e, int newCents) =>
+      newCents != e.baseCents && baseItemOf(e) != null;
+
+  /// Muda o valor do mês base a partir do mês do lançamento. O lançamento
+  /// passa a valer o novo valor como base, sem ficar "ajustado".
+  Future<MonthEntry> updateBaseValue(MonthEntry e, int cents) async {
+    switch (baseItemOf(e)) {
+      case RecurringItem r:
+        await _base.saveRecurring(
+          RecurringItem(
+            id: r.id,
+            kind: r.kind,
+            name: r.name,
+            amountCents: cents,
+            paidWithCardId: r.paidWithCardId,
+            isInvestmentMove: r.isInvestmentMove,
+            validFrom: r.validFrom,
+            validTo: r.validTo,
+            sortOrder: r.sortOrder,
+          ),
+          applyFrom: e.monthKey,
+        );
+      case AnnualItem a:
+        await _base.saveAnnual(
+          AnnualItem(
+            id: a.id,
+            kind: a.kind,
+            name: a.name,
+            monthOfYear: a.monthOfYear,
+            amountCents: cents,
+            paidWithCardId: a.paidWithCardId,
+            isInvestmentMove: a.isInvestmentMove,
+            validFrom: a.validFrom,
+            validTo: a.validTo,
+          ),
+          applyFrom: e.monthKey,
+        );
+      default:
+        return e;
+    }
+    // O mês base mexeu no lançamento (se estava intocado): relê do banco.
+    final fresh = (await _repository.readEntries(
+      e.monthKey,
+    )).where((x) => x.id == e.id).firstOrNull;
+    return (fresh ?? e).copyWith(baseCents: cents);
+  }
+
   /// Remove só deste mês um item que vem do mês base ou dos anuais.
   Future<void> skip(MonthEntry e) =>
       _repository.saveEntry(e.copyWith(status: EntryStatus.skipped));
@@ -119,8 +187,7 @@ class MonthStore {
       _repository.saveEntry(card.copyWith(actualCents: () => actualCents));
 
   /// Passa um pagamento para o mês seguinte.
-  Future<void> moveToNextMonth(MonthEntry e) =>
-      moveToMonth(e, e.monthKey.next);
+  Future<void> moveToNextMonth(MonthEntry e) => moveToMonth(e, e.monthKey.next);
 
   /// Passa um pagamento para `target` (mantendo o mês de origem).
   Future<void> moveToMonth(MonthEntry e, MonthKey target) async {

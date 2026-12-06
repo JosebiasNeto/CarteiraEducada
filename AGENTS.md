@@ -30,6 +30,7 @@ Mês atual mostra "Receitas totais" e "Despesas gerais" acima das seções de ca
 - A fatura do cartão é **um pagamento como qualquer outro**: paga 1 vez no mês e **conta no mês em que é paga**. Não há lógica de fechamento da fatura.
 - **Não existe dia nem data de pagamento.** Cada conta está amarrada ao mês, e o dia em que a pessoa paga não entra em nada (nem em cálculo, nem em ordem, nem em alerta de "data passada"). Quem quiser anota o vencimento no nome/descrição do item. As colunas `day` e `paymentDay` do banco ficam sem uso, e os arquivos antigos que trazem `dia` e `diaPagamento` são lidos e esses campos, ignorados.
 - **Receita ou despesa fixa pode começar num mês que já passou** ("Aplicar a partir de" lista os meses desde o primeiro). Nos meses passados ela entra **removida do mês** e só vale depois que a pessoa a traz de volta e confirma. O que já estava previsto num mês passado continua contando no gasto previsto: **confirmar um previsto só muda "Receita − gasto até agora"**, nunca o previsto.
+- **Ajustar o valor de um item que vem do mês base** (fixo ou anual) pergunta se o mês base também muda, a partir do mês do lançamento.
 - A projeção mostra a **renda passiva nominal e em valores de hoje**, com inflação fixa de 4,5% ao ano.
 - **O valor investido nunca é editado direto.** Ele é o valor inicial + receitas **executadas** − despesas **executadas** − faturas **pagas** + rendimentos − prejuízos. Não existe fechamento do mês.
 - Itens anuais entram **inteiros** no mês deles.

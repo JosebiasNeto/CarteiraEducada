@@ -439,6 +439,40 @@ void main() {
     expect(entry('Aluguel').isSkipped, isFalse);
   });
 
+  testWidgets('ajustar um valor do mês base pergunta se o mês base também muda', (
+    tester,
+  ) async {
+    await _pumpWithSeed(tester);
+    Future<void> tapAndWait(Finder finder) async {
+      await tester.runAsync(() async {
+        await tester.tap(finder);
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+      });
+      await tester.pumpAndSettle();
+    }
+
+    final store = getIt<MonthStore>();
+    MonthEntry rent() =>
+        store.entries.value.singleWhere((e) => e.name == 'Aluguel');
+    final base = rent().baseCents;
+
+    await tapAndWait(find.text('Mês atual'));
+    await tapAndWait(find.text('Aluguel'));
+    await tester.enterText(find.byKey(const Key('entry-value')), '999900');
+    await tapAndWait(find.byKey(const Key('entry-save')));
+    expect(find.text('Mudar também o mês base?'), findsOneWidget);
+
+    // "Só neste mês": ajusta e o mês base fica como estava.
+    await tapAndWait(find.byKey(const Key('base-change-only-month')));
+    expect(rent().forecastCents, 999900);
+    expect(rent().baseCents, base);
+
+    // Valor igual ao que já está: não pergunta de novo.
+    await tapAndWait(find.text('Aluguel'));
+    await tapAndWait(find.byKey(const Key('entry-save')));
+    expect(find.text('Mudar também o mês base?'), findsNothing);
+  });
+
   testWidgets('mover pagamento para o mês seguinte aparece lá com origem', (
     tester,
   ) async {
