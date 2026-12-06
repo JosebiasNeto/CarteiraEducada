@@ -964,7 +964,14 @@ class FinanceRepository {
       if (plan.isEmpty) continue;
       final stamp = now;
       for (final e in plan.toInsert) {
-        await _insertEntry(e, stamp);
+        // Item aplicado a um mês que já passou só vale depois de confirmado:
+        // entra removido do mês, e a pessoa o traz de volta e confirma.
+        await _insertEntry(
+          month.isBefore(today) && e.kind != EntryKind.card
+              ? e.copyWith(status: EntryStatus.skipped)
+              : e,
+          stamp,
+        );
       }
       for (final e in plan.toUpdate) {
         await (_db.update(

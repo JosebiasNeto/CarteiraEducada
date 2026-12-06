@@ -50,6 +50,22 @@ void main() {
     expect(await repo.readMonths(), [dec]);
   });
 
+  test('item aplicado a um mês passado entra removido até ser confirmado', () async {
+    await repo.bootstrap();
+    await repo.ensureMonth(nov); // mês anterior ao atual, já gravado
+    await repo.saveRecurring(
+      const RecurringItem(
+        id: 0,
+        kind: FlowKind.income,
+        name: 'Salário',
+        amountCents: 500000,
+      ),
+      applyFrom: nov,
+    );
+    expect((await repo.readEntries(nov)).single.status, EntryStatus.skipped);
+    expect((await repo.readEntries(dec)).single.status, EntryStatus.pending);
+  });
+
   test('ensureMonth é idempotente', () async {
     await seedBase();
     await repo.ensureMonth(jan);

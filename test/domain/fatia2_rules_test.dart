@@ -28,25 +28,21 @@ void main() {
       ]);
     });
 
-    test('mês anterior: o que veio do mês base só conta se confirmado', () {
-      MonthEntry e(EntryStatus status, EntrySource source) => MonthEntry(
+    test('confirmar um previsto no mesmo valor não muda o gasto previsto', () {
+      MonthEntry e(EntryStatus status) => MonthEntry(
         monthKey: nov,
-        kind: EntryKind.income,
-        source: source,
-        name: 'Salário',
+        kind: EntryKind.expense,
+        source: EntrySource.recurring,
+        name: 'Aluguel',
         baseCents: 1000,
         plannedCents: 1000,
         status: status,
       );
-      final entries = [
-        e(EntryStatus.pending, EntrySource.recurring),
-        e(EntryStatus.done, EntrySource.recurring),
-        e(EntryStatus.pending, EntrySource.oneOff),
-      ];
-      expect(totalOf(entries), 3000);
-      expect(totalOf(entries, today: dec), 2000);
-      expect(MonthSummary.of(entries, today: dec).incomesCents, 2000);
-      expect(MonthSummary.of(entries, today: nov).incomesCents, 3000);
+      final before = MonthSummary.of([e(EntryStatus.pending)]);
+      final after = MonthSummary.of([e(EntryStatus.done)]);
+      expect(after.forecastSpentCents, before.forecastSpentCents);
+      expect(before.spentCents, 0);
+      expect(after.spentCents, 1000);
     });
 
     test('editar a partir de um mês futuro preserva meses anteriores', () {

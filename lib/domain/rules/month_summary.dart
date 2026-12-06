@@ -1,4 +1,3 @@
-import '../../core/month/month_key.dart';
 import '../models/models.dart';
 import 'card_rules.dart';
 
@@ -26,21 +25,9 @@ class CardStatus {
 
 /// Total de uma lista de lançamentos, usado em cada seção e no resumo. Fica
 /// fora o que foi removido do mês e a despesa que já está numa fatura.
-///
-/// Com `today`, o que o mês base gerou num mês que já passou só entra se foi
-/// executado (veja [countsInMonth]).
-int totalOf(Iterable<MonthEntry> entries, {MonthKey? today}) => entries
-    .where((e) => !e.isSkipped && !e.isCardDetail && countsInMonth(e, today))
+int totalOf(Iterable<MonthEntry> entries) => entries
+    .where((e) => !e.isSkipped && !e.isCardDetail)
     .fold(0, (sum, e) => sum + e.forecastCents);
-
-/// Receita ou despesa que veio do mês base (fixa ou anual), num mês anterior
-/// a `today`, só vale se foi confirmada: o que ficou previsto não aconteceu.
-bool countsInMonth(MonthEntry e, MonthKey? today) {
-  if (today == null || !e.monthKey.isBefore(today)) return true;
-  final fromBase =
-      e.source == EntrySource.recurring || e.source == EntrySource.annual;
-  return !(fromBase && e.status == EntryStatus.pending);
-}
 
 /// Resumo do mês. Faturas de cartão e despesas são somadas à parte, e só se
 /// juntam no gasto do mês. O que foi removido do mês fica fora de tudo.
@@ -53,11 +40,7 @@ class MonthSummary {
     required this.cards,
   });
 
-  factory MonthSummary.of(List<MonthEntry> all, {MonthKey? today}) {
-    final entries = [
-      for (final e in all)
-        if (countsInMonth(e, today)) e,
-    ];
+  factory MonthSummary.of(List<MonthEntry> entries) {
     int total(EntryKind kind) => totalOf(entries.where((e) => e.kind == kind));
 
     var paidExpenses = 0;
