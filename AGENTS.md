@@ -36,7 +36,7 @@ Mês atual mostra "Receitas totais" e "Despesas gerais" acima das seções de ca
 - Itens anuais entram **inteiros** no mês deles.
 - Existe **um saldo único chamado "Investimento"**. **Não existe "reserva de emergência"** no app.
 - **Prejuízo** é lançado em Investimentos, como o rendimento.
-- **Fatura em aberto:** o valor informado é parcial, então o gasto previsto usa o maior entre a meta e o valor atual. **Depois de paga, vale o real**, mesmo abaixo da meta.
+- **Fatura em aberto:** o valor informado é parcial, então o gasto previsto usa o maior entre a meta e o valor atual. **Depois de paga, vale o real**, mesmo abaixo da meta. **Pagar uma fatura sem valor informado a deixa em zero**: o botão de pagar só sinaliza o pagamento, a meta nunca vira gasto.
 - **Todo mês pode ser editado**, inclusive passados e futuros. A pessoa pode programar receitas e despesas futuras; um mês futuro editado passa a ser gravado.
 - **O app é o mais livre possível.** Não crie travas como "mês futuro só leitura".
 - **Relatórios:** cada um é uma estrutura completa e isolada do app, e as abas mostram o ativo. Importar **sempre cria um relatório novo**; relatórios nunca se mesclam. Qualquer relatório pode ser excluído, inclusive o padrão. Se era o ativo, outro passa a ser. Excluir o **único** apaga todos os dados do app: exige um aviso forte e confirmação, e deixa um "Relatório padrão" novo e vazio. O app nunca fica sem relatório.

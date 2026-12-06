@@ -4,6 +4,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ## [Não lançado]
 
+## [0.8.3] - 2026-12-06
+
+### Corrigido
+
+- **Pagar uma fatura sem valor informado** (ou zerada) fazia o app contar a meta inteira como gasto. Agora o botão de pagar só sinaliza o pagamento: sem valor, o gasto da fatura fica em zero. Com valor informado, vale o real, como antes.
+
+### Alterado
+
+- `pubspec.yaml`: versão `0.8.3+16`.
+
 ## [0.8.2] - 2026-12-06
 
 ### Adicionado

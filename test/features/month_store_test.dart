@@ -77,6 +77,30 @@ void main() {
     },
   );
 
+  test('pagar uma fatura sem valor informado deixa o gasto em zero', () async {
+    await base.saveCard(
+      const CreditCard(id: 0, nickname: 'Neto', goalCents: 40000),
+    );
+    await settle();
+    final card = month.entries.value.singleWhere(
+      (e) => e.kind == EntryKind.card,
+    );
+    await month.confirm(card);
+    await settle();
+    final paid = month.entries.value.singleWhere(
+      (e) => e.kind == EntryKind.card,
+    );
+    expect(paid.isDone, isTrue);
+    expect(paid.valueCents, 0);
+    expect(month.summary.value.spentCents, 0);
+    expect(month.summary.value.invoicesCents, 0);
+    // Com valor informado, vale o real.
+    await month.undo(paid);
+    await month.confirm(paid, valueCents: 12000);
+    await settle();
+    expect(month.summary.value.spentCents, 12000);
+  });
+
   test('lançamento avulso não sugere mudar o mês base', () async {
     await month.addOneOff(
       kind: EntryKind.expense,

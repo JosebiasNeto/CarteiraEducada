@@ -83,11 +83,16 @@ class MonthStore {
   // ------------------------------------------------------------ lançamentos
 
   /// Marca como executado, com o valor informado (ou o atual, se `null`).
+  /// Fatura paga sem nenhum valor informado fica em zero: pagar só sinaliza o
+  /// pagamento, e a meta nunca vira gasto.
   Future<void> confirm(MonthEntry e, {int? valueCents}) =>
       _repository.saveEntry(
         e.copyWith(
           status: EntryStatus.done,
-          actualCents: () => valueCents ?? e.actualCents,
+          actualCents: () =>
+              valueCents ??
+              e.actualCents ??
+              (e.kind == EntryKind.card ? 0 : null),
         ),
       );
 
