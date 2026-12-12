@@ -6,6 +6,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ### Adicionado
 
+- **Ficha das lojas (rascunho):** textos em pt-BR para Google Play e App Store em `fastlane/metadata/`. O Fastfile continua sem enviar metadados (`skip_upload_metadata`).
 - **Tela Sobre e política de privacidade:** em Configurações, versão, ajuda rápida e política offline (`lib/features/about/`), mais a página `site/privacidade.html` para o Firebase Hosting (ainda não publicada).
 - **Bloqueio estilo banco com PIN e biometria:** PIN opcional de 6 dígitos (derivado com salt e SHA-256 iterado em `lib/domain/rules/app_lock_rules.dart` e salvo só no dispositivo via `flutter_secure_storage`, nunca incluído no backup JSON), suporte a digital / Face ID (`local_auth`), pausa de 30s após 5 tentativas erradas, cortina opaca no seletor de apps e seção **Segurança** em Configurações.
 - **Fábrica diária de Reels (`videos/`):** projeto Remotion 4 + `edge-tts` (`pt-BR-AntonioNeural`) com identidade Dark Glass & Ouro, espelho fiel das telas e do motor de cálculo do app (`AppPhoneFrame` + `appEngine.ts` garantindo resultados 100% idênticos ao Flutter), legendas estilo karaokê sincronizadas por palavra, capa segura (`ReelCover`), fila de 14 pautas (`videos/scripts/pautas.json`), orquestrador diário (`videos/scripts/rotina_diaria.py`) e 1º vídeo piloto (`MetaCartao`).

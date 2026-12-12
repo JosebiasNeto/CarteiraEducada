@@ -1,0 +1,19 @@
+Carteira Educada organiza suas finanças do mês a partir de um mês base: você cadastra uma vez suas receitas, despesas fixas, cartões e gastos anuais, e todo mês nasce pronto.
+
+COMO FUNCIONA
+• Mês base: monte o modelo com receitas, despesas, cartões e itens anuais.
+• Mês atual: confirme, ajuste ou marque como "não ocorreu" o que aconteceu, com um deslize.
+• Início: acompanhe as metas dos cartões e o resumo do mês.
+• Investimentos: veja o valor investido, rendimentos, prejuízos e a projeção de patrimônio de 1 a 30 anos, incluindo renda passiva em valores de hoje.
+• Configurações: relatórios separados, backup e bloqueio com PIN.
+
+SEUS DADOS SÃO SEUS
+• Funciona sem internet e sem criar conta.
+• Nada é coletado: seus dados ficam só no aparelho.
+• Bloqueio com PIN de 6 dígitos e biometria (digital ou Face ID).
+• A internet só é usada quando você toca em "Atualizar Selic".
+
+BACKUP QUANDO VOCÊ QUISER
+Exporte um arquivo, guarde onde preferir ou converse com a IA que você já usa, e importe de volta com uma prévia antes de aplicar.
+
+Pagamento único, sem assinatura, sem anúncios e sem compras dentro do app.

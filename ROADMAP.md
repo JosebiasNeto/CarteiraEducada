@@ -113,7 +113,8 @@ Todo envio depende de aprovação do Neto.
 - [ ] Assinatura: keystore Android (o time Apple já está no projeto)
 - [x] Tela Sobre com política de privacidade no app e `site/privacidade.html` pronta (0.9.0)
 - [ ] Publicar `site/` no Firebase Hosting (`carteiraeducada.web.app/privacidade.html`) e preencher os formulários de dados das lojas ("nenhum dado coletado")
-- [ ] Capturas de tela, textos da ficha e preço
+- [x] Textos da ficha (pt-BR) em `fastlane/metadata`, aguardando revisão do Neto; o preço (R$ 19,90) é definido no Play Console e na App Store Connect
+- [ ] Capturas de tela
 - [ ] Testes fechados (TestFlight e faixa de teste do Play) e envio para revisão
 
 ## Fase 6 — Pós-MVP

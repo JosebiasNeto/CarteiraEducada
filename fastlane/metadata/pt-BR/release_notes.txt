@@ -1,0 +1,1 @@
+Primeira versão: mês base, mês atual, cartões, investimentos com projeção e bloqueio com PIN e biometria.
