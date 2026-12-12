@@ -46,3 +46,24 @@ app.*.map.json
 
 # Credenciais do publicador de vídeos
 tools/instagram/.env
+
+# Fastlane e chaves de assinatura (nunca versionar)
+fastlane/.env
+fastlane/*.json
+fastlane/*.p8
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots
+fastlane/test_output
+android/key.properties
+*.jks
+*.keystore
+
+# Fábrica de vídeos (Remotion + edge-tts)
+videos/node_modules/
+videos/.venv/
+videos/out/
+videos/public/audio/
+
+# Relatórios gerados pelo Gradle
+android/build/

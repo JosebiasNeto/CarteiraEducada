@@ -1,0 +1,4 @@
+storePassword=SENHA_DA_KEYSTORE
+keyPassword=SENHA_DA_CHAVE
+keyAlias=upload
+storeFile=/caminho/absoluto/para/carteira-educada-upload.jks

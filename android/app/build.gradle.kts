@@ -1,9 +1,20 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
-    id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+}
+
+val releaseStoreFile: String? =
+    keystoreProperties.getProperty("storeFile") ?: System.getenv("ANDROID_KEYSTORE_PATH")
 
 android {
     namespace = "com.example.carteiraeducada"
@@ -13,10 +24,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
     defaultConfig {
@@ -30,17 +37,23 @@ android {
         versionName = flutter.versionName
     }
 
-    // A chave de release vem do Codemagic (`android_signing`), que preenche
-    // estas variáveis. Sem elas (build local), assina com a chave de debug.
-    val keystorePath: String? = System.getenv("CM_KEYSTORE_PATH")
-
+    // A chave de release vem de `android/key.properties` (ou variáveis
+    // `ANDROID_KEYSTORE_*`). Sem eles (build local), assina com a chave de debug.
     signingConfigs {
-        if (keystorePath != null) {
+        if (!releaseStoreFile.isNullOrBlank()) {
             create("release") {
-                storeFile = file(keystorePath)
-                storePassword = System.getenv("CM_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("CM_KEY_ALIAS")
-                keyPassword = System.getenv("CM_KEY_PASSWORD")
+                val resolvedFile = file(releaseStoreFile)
+                storeFile = if (resolvedFile.isAbsolute) {
+                    resolvedFile
+                } else {
+                    rootProject.file(releaseStoreFile)
+                }
+                storePassword = keystoreProperties.getProperty("storePassword")
+                    ?: System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                    ?: System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                    ?: System.getenv("ANDROID_KEY_PASSWORD")
             }
         }
     }
@@ -48,7 +61,7 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName(
-                if (keystorePath != null) "release" else "debug"
+                if (!releaseStoreFile.isNullOrBlank()) "release" else "debug"
             )
         }
     }
@@ -56,4 +69,10 @@ android {
 
 flutter {
     source = "../.."
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
 }
