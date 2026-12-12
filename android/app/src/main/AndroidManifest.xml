@@ -1,8 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Só para o botão "Atualizar Selic". -->
+    <!-- Usada pelo botão "Atualizar Selic" e pelas atualizações OTA do Shorebird. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <application
-        android:label="carteira_educada"
+        android:label="Carteira Educada"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
