@@ -37,7 +37,7 @@ Legenda: `[ ]` a fazer · `[x]` feito · 🔶 **decisão em aberto** · 🟦 **p
 
 - [x] **Onboarding:** pede só o valor investido inicial e entra no app (0.4.0)
 - [x] **Configurações:** receitas e despesas fixas, cartões (sem limite de quantidade, apelido, final, dia de pagamento e meta), "paga no cartão X", itens anuais (inteiros no mês), "aplicar a partir de" (D6), valor investido inicial, primeiro mês e backup JSON
-- [ ] **Configurações (acabamento):** reordenar itens, cor do cartão, troca da forma de pagamento ao encerrar um cartão e tela Sobre (política de privacidade offline e ajuda rápida)
+- [ ] **Configurações (acabamento):** reordenar itens, cor do cartão, troca da forma de pagamento ao encerrar um cartão e ~~tela Sobre~~ (feita na 0.9.0)
 - [x] **Campo de valor único** com máscara de moeda e teclado numérico (0.4.0)
 - [x] **Receitas:** confirmar, ajustar, alterar o previsto, "não ocorreu", desfazer, receita avulsa e saque do investimento
 - [x] **Despesas:** contas com o mesmo fluxo, cada uma com seu dia; faturas com meta, real, saldo, dia de pagamento e "+ Somar compra"; detalhe "pago no cartão"; depósito no investimento; seção "Não previstas"
@@ -112,7 +112,8 @@ Todo envio depende de aprovação do Neto.
 - [ ] Contas de desenvolvedor (Google Play e Apple), contratos de apps pagos, dados fiscais e bancários e inscrição nos programas de comissão reduzida
 - [ ] Assinatura: keystore Android (o time Apple já está no projeto)
 - [x] Tela Sobre com política de privacidade no app e `site/privacidade.html` pronta (0.9.0)
-- [ ] Publicar `site/` no Firebase Hosting (`carteiraeducada.web.app/privacidade.html`) e preencher os formulários de dados das lojas ("nenhum dado coletado")
+- [x] Projeto Firebase `carteiraeducada` criado e `site/` publicada em https://carteiraeducada.web.app (política em `/privacidade.html`, 2026-12-11)
+- [ ] Preencher os formulários de dados das lojas ("nenhum dado coletado")
 - [x] Textos da ficha (pt-BR) em `fastlane/metadata`, aguardando revisão do Neto; o preço (R$ 19,90) é definido no Play Console e na App Store Connect
 - [ ] Capturas de tela
 - [ ] Testes fechados (TestFlight e faixa de teste do Play) e envio para revisão
