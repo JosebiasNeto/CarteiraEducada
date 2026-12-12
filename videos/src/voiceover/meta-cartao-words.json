@@ -1,0 +1,742 @@
+[
+  {
+    "text": "Você",
+    "startMs": 98,
+    "endMs": 423
+  },
+  {
+    "text": "ainda",
+    "startMs": 435,
+    "endMs": 711
+  },
+  {
+    "text": "trata",
+    "startMs": 723,
+    "endMs": 1012
+  },
+  {
+    "text": "a",
+    "startMs": 1024,
+    "endMs": 1048
+  },
+  {
+    "text": "fatura",
+    "startMs": 1060,
+    "endMs": 1408
+  },
+  {
+    "text": "do",
+    "startMs": 1420,
+    "endMs": 1516
+  },
+  {
+    "text": "cartão",
+    "startMs": 1528,
+    "endMs": 1901
+  },
+  {
+    "text": "como",
+    "startMs": 1913,
+    "endMs": 2105
+  },
+  {
+    "text": "uma",
+    "startMs": 2117,
+    "endMs": 2262
+  },
+  {
+    "text": "despesa",
+    "startMs": 2274,
+    "endMs": 2742
+  },
+  {
+    "text": "fixa",
+    "startMs": 2754,
+    "endMs": 3127
+  },
+  {
+    "text": "igual",
+    "startMs": 3139,
+    "endMs": 3427
+  },
+  {
+    "text": "ao",
+    "startMs": 3439,
+    "endMs": 3536
+  },
+  {
+    "text": "aluguel",
+    "startMs": 3548,
+    "endMs": 3980
+  },
+  {
+    "text": "É",
+    "startMs": 4808,
+    "endMs": 4928
+  },
+  {
+    "text": "aí",
+    "startMs": 4940,
+    "endMs": 5168
+  },
+  {
+    "text": "que",
+    "startMs": 5180,
+    "endMs": 5300
+  },
+  {
+    "text": "quase",
+    "startMs": 5312,
+    "endMs": 5709
+  },
+  {
+    "text": "todo",
+    "startMs": 5721,
+    "endMs": 5986
+  },
+  {
+    "text": "orçamento",
+    "startMs": 5998,
+    "endMs": 6526
+  },
+  {
+    "text": "desanda",
+    "startMs": 6538,
+    "endMs": 6983
+  },
+  {
+    "text": "no",
+    "startMs": 6995,
+    "endMs": 7079
+  },
+  {
+    "text": "meio",
+    "startMs": 7091,
+    "endMs": 7332
+  },
+  {
+    "text": "do",
+    "startMs": 7344,
+    "endMs": 7452
+  },
+  {
+    "text": "mês",
+    "startMs": 7464,
+    "endMs": 7885
+  },
+  {
+    "text": "O",
+    "startMs": 8714,
+    "endMs": 8822
+  },
+  {
+    "text": "aluguel",
+    "startMs": 8834,
+    "endMs": 9267
+  },
+  {
+    "text": "tem",
+    "startMs": 9279,
+    "endMs": 9411
+  },
+  {
+    "text": "valor",
+    "startMs": 9423,
+    "endMs": 9772
+  },
+  {
+    "text": "previsível",
+    "startMs": 9784,
+    "endMs": 10481
+  },
+  {
+    "text": "O",
+    "startMs": 11310,
+    "endMs": 11418
+  },
+  {
+    "text": "cartão",
+    "startMs": 11430,
+    "endMs": 11851
+  },
+  {
+    "text": "reúne",
+    "startMs": 11863,
+    "endMs": 12200
+  },
+  {
+    "text": "dezenas",
+    "startMs": 12212,
+    "endMs": 12596
+  },
+  {
+    "text": "de",
+    "startMs": 12608,
+    "endMs": 12704
+  },
+  {
+    "text": "compras",
+    "startMs": 12716,
+    "endMs": 13101
+  },
+  {
+    "text": "variáveis",
+    "startMs": 13113,
+    "endMs": 13642
+  },
+  {
+    "text": "e",
+    "startMs": 13654,
+    "endMs": 13738
+  },
+  {
+    "text": "se",
+    "startMs": 14002,
+    "endMs": 14147
+  },
+  {
+    "text": "você",
+    "startMs": 14159,
+    "endMs": 14459
+  },
+  {
+    "text": "olha",
+    "startMs": 14471,
+    "endMs": 14736
+  },
+  {
+    "text": "só",
+    "startMs": 14748,
+    "endMs": 14940
+  },
+  {
+    "text": "a",
+    "startMs": 14952,
+    "endMs": 15000
+  },
+  {
+    "text": "fatura",
+    "startMs": 15012,
+    "endMs": 15361
+  },
+  {
+    "text": "fechada",
+    "startMs": 15373,
+    "endMs": 15877
+  },
+  {
+    "text": "descobre",
+    "startMs": 16142,
+    "endMs": 16695
+  },
+  {
+    "text": "tarde",
+    "startMs": 16707,
+    "endMs": 17031
+  },
+  {
+    "text": "demais",
+    "startMs": 17043,
+    "endMs": 17452
+  },
+  {
+    "text": "que",
+    "startMs": 17464,
+    "endMs": 17548
+  },
+  {
+    "text": "gastou",
+    "startMs": 17560,
+    "endMs": 17957
+  },
+  {
+    "text": "além",
+    "startMs": 17969,
+    "endMs": 18185
+  },
+  {
+    "text": "da",
+    "startMs": 18197,
+    "endMs": 18317
+  },
+  {
+    "text": "conta",
+    "startMs": 18329,
+    "endMs": 18726
+  },
+  {
+    "text": "Em",
+    "startMs": 19555,
+    "endMs": 19712
+  },
+  {
+    "text": "vez",
+    "startMs": 19724,
+    "endMs": 19964
+  },
+  {
+    "text": "de",
+    "startMs": 19976,
+    "endMs": 20084
+  },
+  {
+    "text": "tentar",
+    "startMs": 20096,
+    "endMs": 20409
+  },
+  {
+    "text": "adivinhar",
+    "startMs": 20421,
+    "endMs": 20949
+  },
+  {
+    "text": "quanto",
+    "startMs": 20962,
+    "endMs": 21202
+  },
+  {
+    "text": "vai",
+    "startMs": 21214,
+    "endMs": 21358
+  },
+  {
+    "text": "dar",
+    "startMs": 21370,
+    "endMs": 21611
+  },
+  {
+    "text": "defina",
+    "startMs": 21851,
+    "endMs": 22260
+  },
+  {
+    "text": "uma",
+    "startMs": 22272,
+    "endMs": 22416
+  },
+  {
+    "text": "meta",
+    "startMs": 22428,
+    "endMs": 22716
+  },
+  {
+    "text": "clara",
+    "startMs": 22728,
+    "endMs": 23065
+  },
+  {
+    "text": "para",
+    "startMs": 23077,
+    "endMs": 23257
+  },
+  {
+    "text": "cada",
+    "startMs": 23269,
+    "endMs": 23486
+  },
+  {
+    "text": "cartão",
+    "startMs": 23498,
+    "endMs": 23858
+  },
+  {
+    "text": "no",
+    "startMs": 23870,
+    "endMs": 23966
+  },
+  {
+    "text": "seu",
+    "startMs": 23978,
+    "endMs": 24183
+  },
+  {
+    "text": "mês",
+    "startMs": 24195,
+    "endMs": 24459
+  },
+  {
+    "text": "base",
+    "startMs": 24471,
+    "endMs": 24892
+  },
+  {
+    "text": "Se",
+    "startMs": 25721,
+    "endMs": 25901
+  },
+  {
+    "text": "a",
+    "startMs": 25913,
+    "endMs": 25949
+  },
+  {
+    "text": "sua",
+    "startMs": 25962,
+    "endMs": 26178
+  },
+  {
+    "text": "meta",
+    "startMs": 26190,
+    "endMs": 26466
+  },
+  {
+    "text": "é",
+    "startMs": 26478,
+    "endMs": 26514
+  },
+  {
+    "text": "de",
+    "startMs": 26526,
+    "endMs": 26635
+  },
+  {
+    "text": "mil",
+    "startMs": 26647,
+    "endMs": 26791
+  },
+  {
+    "text": "e",
+    "startMs": 26803,
+    "endMs": 26839
+  },
+  {
+    "text": "duzentos",
+    "startMs": 26851,
+    "endMs": 27284
+  },
+  {
+    "text": "reais",
+    "startMs": 27296,
+    "endMs": 27632
+  },
+  {
+    "text": "e",
+    "startMs": 27644,
+    "endMs": 27740
+  },
+  {
+    "text": "a",
+    "startMs": 27752,
+    "endMs": 27812
+  },
+  {
+    "text": "fatura",
+    "startMs": 27824,
+    "endMs": 28161
+  },
+  {
+    "text": "aberta",
+    "startMs": 28173,
+    "endMs": 28534
+  },
+  {
+    "text": "está",
+    "startMs": 28546,
+    "endMs": 28738
+  },
+  {
+    "text": "em",
+    "startMs": 28750,
+    "endMs": 28798
+  },
+  {
+    "text": "novecentos",
+    "startMs": 28810,
+    "endMs": 29483
+  },
+  {
+    "text": "o",
+    "startMs": 29796,
+    "endMs": 29856
+  },
+  {
+    "text": "orçamento",
+    "startMs": 29868,
+    "endMs": 30433
+  },
+  {
+    "text": "ainda",
+    "startMs": 30445,
+    "endMs": 30649
+  },
+  {
+    "text": "conta",
+    "startMs": 30661,
+    "endMs": 30949
+  },
+  {
+    "text": "a",
+    "startMs": 30962,
+    "endMs": 30986
+  },
+  {
+    "text": "meta",
+    "startMs": 30998,
+    "endMs": 31262
+  },
+  {
+    "text": "inteira",
+    "startMs": 31274,
+    "endMs": 31635
+  },
+  {
+    "text": "de",
+    "startMs": 31647,
+    "endMs": 31743
+  },
+  {
+    "text": "mil",
+    "startMs": 31755,
+    "endMs": 31887
+  },
+  {
+    "text": "e",
+    "startMs": 31899,
+    "endMs": 31935
+  },
+  {
+    "text": "duzentos",
+    "startMs": 31947,
+    "endMs": 32440
+  },
+  {
+    "text": "como",
+    "startMs": 32452,
+    "endMs": 32680
+  },
+  {
+    "text": "gasto",
+    "startMs": 32692,
+    "endMs": 33065
+  },
+  {
+    "text": "previsto",
+    "startMs": 33077,
+    "endMs": 33618
+  },
+  {
+    "text": "E",
+    "startMs": 34447,
+    "endMs": 34555
+  },
+  {
+    "text": "se",
+    "startMs": 34567,
+    "endMs": 34675
+  },
+  {
+    "text": "passar",
+    "startMs": 34688,
+    "endMs": 35108
+  },
+  {
+    "text": "para",
+    "startMs": 35120,
+    "endMs": 35325
+  },
+  {
+    "text": "mil",
+    "startMs": 35337,
+    "endMs": 35469
+  },
+  {
+    "text": "e",
+    "startMs": 35481,
+    "endMs": 35529
+  },
+  {
+    "text": "quinhentos",
+    "startMs": 35541,
+    "endMs": 36178
+  },
+  {
+    "text": "o",
+    "startMs": 36406,
+    "endMs": 36478
+  },
+  {
+    "text": "previsto",
+    "startMs": 36490,
+    "endMs": 36971
+  },
+  {
+    "text": "sobe",
+    "startMs": 36983,
+    "endMs": 37308
+  },
+  {
+    "text": "junto",
+    "startMs": 37320,
+    "endMs": 37644
+  },
+  {
+    "text": "na",
+    "startMs": 37656,
+    "endMs": 37788
+  },
+  {
+    "text": "hora",
+    "startMs": 37800,
+    "endMs": 38053
+  },
+  {
+    "text": "para",
+    "startMs": 38065,
+    "endMs": 38233
+  },
+  {
+    "text": "não",
+    "startMs": 38245,
+    "endMs": 38437
+  },
+  {
+    "text": "te",
+    "startMs": 38450,
+    "endMs": 38534
+  },
+  {
+    "text": "enganar",
+    "startMs": 38546,
+    "endMs": 38954
+  },
+  {
+    "text": "Quando",
+    "startMs": 39784,
+    "endMs": 40060
+  },
+  {
+    "text": "você",
+    "startMs": 40072,
+    "endMs": 40325
+  },
+  {
+    "text": "paga",
+    "startMs": 40337,
+    "endMs": 40577
+  },
+  {
+    "text": "a",
+    "startMs": 40589,
+    "endMs": 40613
+  },
+  {
+    "text": "fatura",
+    "startMs": 40625,
+    "endMs": 41082
+  },
+  {
+    "text": "entra",
+    "startMs": 41418,
+    "endMs": 41671
+  },
+  {
+    "text": "o",
+    "startMs": 41683,
+    "endMs": 41695
+  },
+  {
+    "text": "valor",
+    "startMs": 41707,
+    "endMs": 42007
+  },
+  {
+    "text": "real",
+    "startMs": 42019,
+    "endMs": 42344
+  },
+  {
+    "text": "que",
+    "startMs": 42356,
+    "endMs": 42476
+  },
+  {
+    "text": "saiu",
+    "startMs": 42488,
+    "endMs": 42837
+  },
+  {
+    "text": "do",
+    "startMs": 42849,
+    "endMs": 42969
+  },
+  {
+    "text": "bolso",
+    "startMs": 42981,
+    "endMs": 43401
+  },
+  {
+    "text": "Defina",
+    "startMs": 44231,
+    "endMs": 44688
+  },
+  {
+    "text": "uma",
+    "startMs": 44700,
+    "endMs": 44856
+  },
+  {
+    "text": "meta",
+    "startMs": 44868,
+    "endMs": 45192
+  },
+  {
+    "text": "por",
+    "startMs": 45204,
+    "endMs": 45337
+  },
+  {
+    "text": "cartão",
+    "startMs": 45349,
+    "endMs": 45805
+  },
+  {
+    "text": "e",
+    "startMs": 45817,
+    "endMs": 45853
+  },
+  {
+    "text": "mantenha",
+    "startMs": 45865,
+    "endMs": 46310
+  },
+  {
+    "text": "seu",
+    "startMs": 46322,
+    "endMs": 46490
+  },
+  {
+    "text": "saldo",
+    "startMs": 46502,
+    "endMs": 46887
+  },
+  {
+    "text": "sob",
+    "startMs": 46899,
+    "endMs": 47151
+  },
+  {
+    "text": "controle",
+    "startMs": 47163,
+    "endMs": 47632
+  },
+  {
+    "text": "com",
+    "startMs": 47644,
+    "endMs": 47764
+  },
+  {
+    "text": "o",
+    "startMs": 47776,
+    "endMs": 47812
+  },
+  {
+    "text": "Carteira",
+    "startMs": 47825,
+    "endMs": 48245
+  },
+  {
+    "text": "Educada",
+    "startMs": 48257,
+    "endMs": 48786
+  }
+]

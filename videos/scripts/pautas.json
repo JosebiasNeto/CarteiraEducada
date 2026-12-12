@@ -1,0 +1,118 @@
+{
+  "pautas": [
+    {
+      "ordem": 1,
+      "slug": "meta-cartao",
+      "titulo": "Cartão não é despesa fixa: defina uma meta por cartão",
+      "categoria": "CONTROLE DE CARTÃO",
+      "duracao_alvo": "48s",
+      "status": "pendente",
+      "composicao": "MetaCartao",
+      "capa": "MetaCartaoCapa"
+    },
+    {
+      "ordem": 2,
+      "slug": "mes-base",
+      "titulo": "Como montar seu Mês Base em 5 minutos",
+      "categoria": "MÉTODO CARTEIRA EDUCADA",
+      "duracao_alvo": "50s",
+      "status": "pendente"
+    },
+    {
+      "ordem": 3,
+      "slug": "sobra-para-investir",
+      "titulo": "Sua meta de investimento não é chute: é sobra calculada",
+      "categoria": "INVESTIMENTOS",
+      "duracao_alvo": "45s",
+      "status": "pendente"
+    },
+    {
+      "ordem": 4,
+      "slug": "fatura-vs-despesa",
+      "titulo": "O erro da dupla contagem no cartão de crédito",
+      "categoria": "CARTÃO SEM SUSTOS",
+      "duracao_alvo": "50s",
+      "status": "pendente"
+    },
+    {
+      "ordem": 5,
+      "slug": "inflacao-renda-passiva",
+      "titulo": "Renda passiva nominal vs poder de compra real (4,5% a.a.)",
+      "categoria": "PROJEÇÃO",
+      "duracao_alvo": "52s",
+      "status": "pendente"
+    },
+    {
+      "ordem": 6,
+      "slug": "reserva-mito",
+      "titulo": "Por que separar investimento único simplifica sua vida",
+      "categoria": "SIMPLICIDADE",
+      "duracao_alvo": "45s",
+      "status": "pendente"
+    },
+    {
+      "ordem": 7,
+      "slug": "gastos-anuais",
+      "titulo": "IPVA, IPTU e seguro: nunca mais seja pego de surpresa",
+      "categoria": "PLANEJAMENTO ANUAL",
+      "duracao_alvo": "48s",
+      "status": "pendente"
+    },
+    {
+      "ordem": 8,
+      "slug": "cartao-sem-limite-quantidade",
+      "titulo": "Como organizar múltiplos cartões sem perder o controle",
+      "categoria": "CARTÕES",
+      "duracao_alvo": "45s",
+      "status": "pendente"
+    },
+    {
+      "ordem": 9,
+      "slug": "executado-vs-previsto",
+      "titulo": "Previsto vs executado: saiba o quanto ainda resta no mês",
+      "categoria": "MÊS ATUAL",
+      "duracao_alvo": "46s",
+      "status": "pendente"
+    },
+    {
+      "ordem": 10,
+      "slug": "selic-projecao",
+      "titulo": "O que 1% na taxa Selic muda no seu plano de longo prazo",
+      "categoria": "JUROS & SELIC",
+      "duracao_alvo": "50s",
+      "status": "pendente"
+    },
+    {
+      "ordem": 11,
+      "slug": "juros-compostos-constancia",
+      "titulo": "Aporte todo mês vence aposta arriscada",
+      "categoria": "CONSTÂNCIA",
+      "duracao_alvo": "45s",
+      "status": "pendente"
+    },
+    {
+      "ordem": 12,
+      "slug": "avulsos-no-mes",
+      "titulo": "Gasto imprevisto não precisa destruir seu planejamento base",
+      "categoria": "IMPREVISTOS",
+      "duracao_alvo": "45s",
+      "status": "pendente"
+    },
+    {
+      "ordem": 13,
+      "slug": "privacidade-offline",
+      "titulo": "Seus dados financeiros não deveriam ir para servidor nenhum",
+      "categoria": "PRIVACIDADE",
+      "duracao_alvo": "45s",
+      "status": "pendente"
+    },
+    {
+      "ordem": 14,
+      "slug": "revisao-mensal-5min",
+      "titulo": "Ritual de 5 minutos para fechar o mês com tranquilidade",
+      "categoria": "ROTINA",
+      "duracao_alvo": "48s",
+      "status": "pendente"
+    }
+  ]
+}
