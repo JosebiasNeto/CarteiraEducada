@@ -2,7 +2,29 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com [versionamento semântico](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [0.9.0] - 2026-12-11
+
+### Adicionado
+
+- **Bloqueio estilo banco com PIN e biometria:** PIN opcional de 6 dígitos (derivado com salt e SHA-256 iterado em `lib/domain/rules/app_lock_rules.dart` e salvo só no dispositivo via `flutter_secure_storage`, nunca incluído no backup JSON), suporte a digital / Face ID (`local_auth`), pausa de 30s após 5 tentativas erradas, cortina opaca no seletor de apps e seção **Segurança** em Configurações.
+- **Fábrica diária de Reels (`videos/`):** projeto Remotion 4 + `edge-tts` (`pt-BR-AntonioNeural`) com identidade Dark Glass & Ouro, espelho fiel das telas e do motor de cálculo do app (`AppPhoneFrame` + `appEngine.ts` garantindo resultados 100% idênticos ao Flutter), legendas estilo karaokê sincronizadas por palavra, capa segura (`ReelCover`), fila de 14 pautas (`videos/scripts/pautas.json`), orquestrador diário (`videos/scripts/rotina_diaria.py`) e 1º vídeo piloto (`MetaCartao`).
+- **Logomarca e ícones oficiais 3D (Carteira em fundo branco):** ícone nativo do app em Android (legacy + Adaptive Icon sobre `#FFFFFF`) e iOS (`AppIcon.appiconset`), nome de exibição `Carteira Educada` no Android e símbolo oficial 3D em fundo branco aplicado no `AppBrandMark`, `AppBrandLockup` e `videos/`.
+- **Governança e CI:** script `tool/check_boundaries.sh` (5 regras vivas de fronteira, offline e Design System), `.github/workflows/ci.yml` e skills locais em `.agents/skills/` (`signals-audit` e `cross-review`).
+- **Design System (`lib/design_system/`):** tokens de cor claro/escuro (`AppPalette` e `AppColors` derivados da marca em dourado `#F7BB32` e obsidiana `#0D1319`), espaçamentos, raios, tipografia offline (`PlusJakartaSans` em `assets/fonts/` com `tabularFigures`), tema M3 (`AppTheme.light` / `AppTheme.dark`), marca vetorial (`AppBrandMark` / `AppBrandLockup`) e componentes (`AppCard`, `AppBadge`, `TotalCard`, `CollapsibleSection`, `TotalsStrip`, `MonthHeader`, `AppSheetNotice`), além do estudo de caso em `docs/DESIGN_SYSTEM.md`.
+- **Fastlane + Shorebird no Mac:** `fastlane/` (`Fastfile`, `Appfile`, `.env.example`), `shorebird.yaml`, `android/key.properties.example` e `docs/FASTLANE.md` com lanes para releases Android/iOS (faixa interna do Play e TestFlight) e patches OTA.
+
+### Alterado
+
+- **Alinhamento de toolchain e reatividade:** migração de `package:flutter/material.dart` para `package:material_ui/material_ui.dart`, upgrade para `signals` v7 (`SignalBuilder` no lugar de `Watch`), encapsulamento das stores com `ReadonlySignal` + `_isDisposed`, atualização do Android para Gradle `9.5.0` / AGP `9.3.1` / Kotlin `2.4.20` (built-in) e `analysis_options.yaml` com erros para `unawaited_futures`, `cancel_subscriptions`, `close_sinks` e `use_build_context_synchronously`.
+- **Redesign completo das 5 abas, Onboarding e formulários:** Onboarding com identidade da marca; Hero Cards escuros para Metas dos cartões (Início), Modelo Mensal (Mês base) e Patrimônio acumulado (Investimentos); seções agrupadas em cards limpos em Mês atual, Mês base e Configurações; seletor mensal em pílula centralizada; barras de projeção com trilha e destaque dourado; e bottom sheets com espaçamento uniforme.
+
+- `android/app/build.gradle.kts` agora lê a assinatura de release de `android/key.properties` (ou variáveis `ANDROID_KEYSTORE_*`), mantendo o fallback para chave de debug em builds locais.
+- `pubspec.yaml`: versão `0.9.0+17`; `android/build/` passa a ser ignorado pelo git.
+- `android/app/src/main/AndroidManifest.xml`, `AGENTS.md` e `ROADMAP.md` atualizados para refletir o uso do Shorebird (D29).
+
+### Removido
+
+- `codemagic.yaml` e `docs/CODEMAGIC.md` (substituídos por Fastlane + Shorebird).
 
 ## [0.8.3] - 2026-12-06
 

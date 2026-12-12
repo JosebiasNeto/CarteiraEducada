@@ -55,35 +55,62 @@ Detalhes, decisão ainda pendente (D9) e escopo do MVP: `docs/REORGANIZACAO_0_7.
 
 ## Stack
 
-- Flutter (Dart), somente **iOS e Android**.
-- **Offline, com uma única exceção:** o botão **"Atualizar Selic"** (Investimentos) lê a taxa na API pública do Banco Central, só quando a pessoa toca, sem enviar dados dela (`lib/data/selic/selic_client.dart`, com `dart:io`). Por isso, o manifest principal do Android tem a permissão `INTERNET`; o iOS não precisa de nada para HTTPS. Fora isso: sem Firebase, sem backend, sem web e sem outras chamadas de rede. Não adicione dependência que exija internet (analytics, anúncios, crash report remoto, fontes baixadas em tempo de execução).
-- **Estado: signals, igual ao dpa** (D1). Pacote `signals` (`^6.0.2`), importado como `package:signals/signals_flutter.dart`. Stores são classes simples em `lib/features/<aba>/store/` com campos `Signal<T>`, `computed(...)` e `effect(...)`; assinam os `watch()` do Drift em `startListening()` e cancelam em `dispose()`. Widgets leem com `Watch((context) { ... })` e só chamam métodos da store. Injeção de dependência com `GetIt` em `lib/app/setup.dart`. **Proibido:** Riverpod, Provider, Bloc e `ChangeNotifier` para estado global.
-- **Banco local: Drift (SQLite)** (D2), em `lib/data/db/`. Depois de mudar tabelas, rode `dart run build_runner build --force-jit` e versione o `*.g.dart` gerado.
+- Flutter (Dart), somente **iOS e Android**. Toolchain de referência: **Flutter 3.50.2 / Dart 3.14** (`sdk: ^3.14.0`), **Gradle 9.5.0**, **AGP 9.3.1** e **Kotlin 2.4.20** (built-in Kotlin).
+- **Imports de UI:** usar `package:material_ui/material_ui.dart` (`package:flutter/material.dart` está depreciado desde o Flutter 3.47).
+- **Design System:** tokens, tema claro/escuro e componentes ficam em `lib/design_system/` (`docs/DESIGN_SYSTEM.md`). Não use cores hardcoded (`Colors.green`, `Colors.amber`, etc.) em `lib/features/`; consuma `context.appColors` e `AppPalette`.
+- **Offline, com duas exceções técnicas/pontuais:** o botão **"Atualizar Selic"** (Investimentos) lê a taxa na API pública do Banco Central, só quando a pessoa toca, sem enviar dados dela (`lib/data/selic/selic_client.dart`, com `dart:io`), e a engine do **Shorebird** (`shorebird.yaml`) consulta `api.shorebird.dev` para verificar e baixar patches OTA, também sem enviar dados do usuário. Por isso, o manifest principal do Android tem a permissão `INTERNET`; o iOS não precisa de nada para HTTPS. Fora isso: sem Firebase, sem backend, sem web e sem outras chamadas de rede. Não adicione dependência que exija internet para coleta/rastreamento (analytics, anúncios, crash report remoto, fontes baixadas em tempo de execução).
+- **Estado: signals v7** (D1). Pacote `signals` (`^7.1.0`), importado como `package:signals/signals_flutter.dart`.
+  - Use `SignalBuilder(builder: (context) => ...)` — **proibido** `Watch(...)`, `.watch(context)`, `.unwatch()` e `SignalsMixin`.
+  - Stores em `lib/features/<aba>/store/` mantêm signals privados (`signal(...)`) expostos apenas como `ReadonlySignal` (`.readonly()`), guardam `_isDisposed` antes de mutar após `await`, usam `computed(...)` para derivações, `batch()` em múltiplas escritas e encerram `StreamSubscription`/`EffectCleanup` no `dispose()`.
+  - Injeção de dependência com `GetIt` em `lib/app/setup.dart`. **Proibido:** Riverpod, Provider, Bloc e `ChangeNotifier` para estado global.
+- **Banco local: Drift (SQLite)** (D2), em `lib/data/db/`. Codegen (`build_runner`) é restrito ao Drift (não usar para `freezed`/`json_serializable`). Depois de mudar tabelas, rode `dart run build_runner build --force-jit` e versione o `*.g.dart` gerado.
 - Pacote Dart: `carteira_educada`.
 - Identificador **provisório** no Android e no iOS: `com.example.carteiraeducada`. O definitivo está pendente (D9, ainda sem domínio). Não publique com o provisório nem escolha outro sem o Neto.
 
 ## CI/CD e vídeos
 
-- `codemagic.yaml` (workflows manuais, faixa interna do Play e TestFlight) e `docs/CODEMAGIC.md`. Os quatro apps (datapovoapp, meutimedelol, carteiraeducada, tarecco) ficam na mesma conta do Codemagic.
+- `fastlane/Fastfile`, `shorebird.yaml` e `docs/FASTLANE.md`: builds de release e patches OTA locais no Mac com **Fastlane + Shorebird** (faixa interna do Google Play e TestFlight no iOS), substituindo o Codemagic.
+- `.github/workflows/ci.yml`: verifica fronteiras, análise estática e testes a cada push/PR em `main`.
 - `tools/instagram/publicar_reel.py` publica Reels no @carteiraeducada (`docs/INSTAGRAM.md`). Sempre pede confirmação antes de publicar. Fora do app, que segue offline.
 
-## Convenções
+## Convenções e Governança
 
 - Código (identificadores) em inglês. Textos da interface, documentação e commits em português.
 - Interface em pt-BR, valores em reais (R$) e datas no formato brasileiro.
 - Dinheiro é sempre **inteiro em centavos**, nunca `double` (só a taxa da projeção é fracionária, e o saldo volta para centavos a cada mês). Todo campo de valor usa o `MoneyField`.
 - Regras de cálculo (totais, fatura vs. meta, valor investido, projeção) ficam em Dart puro em `lib/domain/rules/`, sem Flutter e sem Drift, separadas dos widgets e cobertas por testes em `test/domain/`.
-- Arquivos em `snake_case`, classes em `PascalCase`. Lints de `flutter_lints`.
+- Arquivos em `snake_case`, classes em `PascalCase`. Lints configurados em `analysis_options.yaml` (com `unawaited_futures`, `cancel_subscriptions`, `close_sinks`, `use_build_context_synchronously` como erro).
 - Commits no padrão Conventional Commits.
 - Atualize o `CHANGELOG.md` a cada entrega e o `ROADMAP.md` quando o escopo ou uma decisão mudar.
 
+### Como criar uma nova regra
+
+Nenhuma regra entra por antecipação. Toda regra automatizada só nasce quando **(a)** um erro real aconteceu e pode se repetir, ou **(b)** uma decisão arquitetural/produto precisa de proteção automática — e declara 4 campos: *Problema observado*, *O que garante*, *Custo* e *Condição de remoção*. Regra que gera mais exceções do que detecções é removida.
+
+### Regras Vivas (`tool/check_boundaries.sh`)
+
+| # | Regra | Problema observado | O que garante | Custo | Condição de remoção |
+|---|---|---|---|---|---|
+| **R1** | `lib/core/` e `lib/domain/` são Dart puro (sem Flutter, `material_ui`, Drift, Signals ou `features/`/`data/`) | Acoplamento de regra de negócio com UI/banco | Regras testáveis em Dart puro sem `WidgetTester` ou SQLite | grep no CI, ~0,1s | Invariante permanente do projeto |
+| **R2** | `lib/design_system/` não importa `data/` ou `db/` | Acoplamento visual com persistência | Componentes reutilizáveis e independentes de banco | grep no CI | Deixar de existir `lib/design_system/` |
+| **R3** | Contrato offline: sem pacotes de rede/telemetria em `lib/`, e `HttpClient` só em `lib/data/selic/` | Adição acidental de SDK com rede ou font downloader | Privacidade offline garantida (exceções: Selic e engine Shorebird) | grep no CI | Se o app deixar de ser offline-first |
+| **R4** | Toolchain atual: proibido `package:flutter/material.dart` e API legada `Watch(` do `signals` v6 | Uso misto de API depreciada após upgrade para Flutter 3.50 / signals v7 | Código uniforme e sem `deprecated_member_use` | grep no CI | Upgrade futuro de API |
+| **R5** | Proibido `Colors.(green\|amber\|red\|orange)` hardcoded em `lib/features/` | Baixo contraste em dark mode antes do Design System (2026-12-09) | Todas as telas respeitam `AppColors` nos temas claro e escuro | grep no CI | Se o Design System for removido |
+
+## Skills do Projeto
+
+Consultar em `.agents/skills/` conforme a tarefa:
+- `signals-audit`: auditar reatividade (`signals` v7), ciclo de vida de stores/subscriptions e performance.
+- `cross-review`: revisão cruzada independente do `git diff` antes de fechar entregas relevantes.
+
 ## Validação
 
-Antes de qualquer commit, os dois precisam passar:
+Antes de qualquer commit, todos os portões precisam passar:
 
 ```bash
-flutter analyze
+./tool/check_boundaries.sh
+dart analyze --fatal-infos --fatal-warnings
 flutter test
 ```
 
-Se `flutter` não estiver no PATH: `export PATH="$HOME/src/flutter/bin:$PATH"`.
+Se `flutter` / `dart` não estiverem no PATH: `export PATH="$HOME/src/flutter/bin:$PATH"`.

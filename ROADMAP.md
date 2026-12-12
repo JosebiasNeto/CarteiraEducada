@@ -1,6 +1,8 @@
 # Roadmap — Carteira Educada
 
-App Flutter offline (iOS e Android; a internet só é usada no botão "Atualizar Selic"), pago, por cerca de R$ 19,90. Pagamento direto, sem teste grátis e sem compras no app. Organização financeira mensal a partir de um **mês base**, em cinco abas: Início, Mês, Mês base, Investimentos e Configurações.
+> **Ritmo:** ativo
+
+App Flutter offline (iOS e Android; a internet só é usada no botão "Atualizar Selic" e nas atualizações OTA do Shorebird), pago, por cerca de R$ 19,90. Pagamento direto, sem teste grátis e sem compras no app. Organização financeira mensal a partir de um **mês base**, em cinco abas: Início, Mês, Mês base, Investimentos e Configurações.
 
 Estratégia de produto e arquitetura: [`docs/ESTRATEGIA.md`](docs/ESTRATEGIA.md).
 
@@ -82,8 +84,8 @@ Plano: [`docs/REORGANIZACAO_0_7.md`](docs/REORGANIZACAO_0_7.md). Substitui as te
 ### Ajustes · 0.8.0
 
 - [x] Renda passiva em valores de hoje, safe area nas folhas, itens fixos a partir de meses anteriores (só valem se confirmados)
-- [x] `codemagic.yaml` e `tools/instagram/publicar_reel.py`
-- [ ] Neto: criar o remoto, a conta no Codemagic, as integrações e as chaves de assinatura (`docs/CODEMAGIC.md`)
+- [x] `fastlane/Fastfile`, `shorebird.yaml`, `docs/FASTLANE.md` e `tools/instagram/publicar_reel.py` (substitui o `codemagic.yaml`, removido)
+- [ ] Neto: configurar credenciais locais (`fastlane/.env`, `android/key.properties`, Play Console e App Store Connect, `docs/FASTLANE.md`)
 - [ ] Neto: perfil profissional, página, app da Meta e token do Instagram (`docs/INSTAGRAM.md`)
 - [ ] Inflação editável (hoje fixa em 4,5% ao ano; guardar no arquivo exige subir o formato)
 
@@ -103,11 +105,13 @@ Plano: [`docs/REORGANIZACAO_0_7.md`](docs/REORGANIZACAO_0_7.md). Substitui as te
 
 Todo envio depende de aprovação do Neto.
 
+- [ ] A 0.9.0 mexe em código nativo (ícones, permissões, Gradle): não vai por patch OTA, só em release de loja
+
 - [ ] Nome, ícone, splash e identidade visual
-- [ ] Registrar o domínio (se for o caso) e trocar o identificador provisório pelo definitivo (D9), antes de criar o app nas lojas
+- [ ] Registrar o domínio (se for o caso; o Neto começa só com o domínio do Firebase, sem domínio próprio, 2026-12-11) e trocar o identificador provisório pelo definitivo (D9), antes de criar o app nas lojas
 - [ ] Contas de desenvolvedor (Google Play e Apple), contratos de apps pagos, dados fiscais e bancários e inscrição nos programas de comissão reduzida
 - [ ] Assinatura: keystore Android (o time Apple já está no projeto)
-- [ ] Política de privacidade e formulários de dados das lojas ("nenhum dado coletado")
+- [ ] Política de privacidade (hospedada no Firebase Hosting), tela Sobre e formulários de dados das lojas ("nenhum dado coletado")
 - [ ] Capturas de tela, textos da ficha e preço
 - [ ] Testes fechados (TestFlight e faixa de teste do Play) e envio para revisão
 
@@ -117,7 +121,7 @@ Todo envio depende de aprovação do Neto.
 - [ ] Notificações locais (dias de pagamento, itens a executar)
 - [ ] Exportação CSV e relatório anual
 - [x] Projeções de patrimônio de 1 a 30 anos, com taxa anual (0.7.0)
-- [ ] Bloqueio com biometria ou PIN
+- [x] Bloqueio com biometria ou PIN
 - [ ] Categorias e compras detalhadas na fatura
 - [ ] Widget na tela inicial
 
@@ -170,6 +174,9 @@ Todo envio depende de aprovação do Neto.
 | D26 ✅ | **Cartão não é despesa fixa.** As faturas entram no resumo do mês como faturas, não como despesas |
 | D27 ✅ | **Os cartões do mês só aparecem no Início** (0.7.2). O Mês atual tem só receitas e despesas, previstas e avulsas |
 | D28 ✅ | **Sem dia nem data de pagamento** (0.7.4). Cada conta está amarrada ao mês; o dia em que a pessoa paga não entra em cálculo, ordem ou alerta. Saíram os campos de dia, o alerta "data passada" e o `month_pendencies.dart`. A descrição (nome) do item serve para anotar o vencimento, se a pessoa quiser. O arquivo v3 deixou de ter `dia` e `diaPagamento`, e os arquivos antigos continuam entrando. O banco manteve as colunas, sem uso |
+| D29 ✅ | **CI/CD local no Mac com Fastlane + Shorebird** (2026-12-09). Substitui o Codemagic. Releases Android (`.aab` para faixa interna do Play) e iOS (`.ipa` para TestFlight) e patches OTA são gerados localmente no Mac via `fastlane` + `shorebird` (`fastlane/Fastfile`, `shorebird.yaml`, `docs/FASTLANE.md`) |
+| D30 ✅ | **Governança técnica e alinhamento de toolchain** (2026-12-10). Regras importadas do `bylb`: `tool/check_boundaries.sh` (5 regras vivas), `analysis_options.yaml` rigoroso, `.github/workflows/ci.yml`, skills `.agents/skills/` (`signals-audit` e `cross-review`), encapsulamento das stores com `ReadonlySignal` + `_isDisposed`, e atualização para Flutter `3.50.2` / `material_ui` / `signals` v7 (`SignalBuilder`) / Gradle `9.5.0` + AGP `9.3.1` |
+| D31 ✅ | **Bloqueio local estilo banco** (2026-12-11). PIN opcional de 6 dígitos com salt e SHA-256 iterado (10.000 rodadas) salvo exclusivamente no armazenamento seguro do aparelho (`FlutterSecureStorage`, fora do SQLite e do JSON de backup), desbloqueio opcional por biometria (`local_auth`), pausa temporária de 30s após 5 tentativas erradas, cortina opaca no seletor de apps e suspensão temporária do rebloqueio durante exportação/importação de backup |
 
 ### Pendentes
 
