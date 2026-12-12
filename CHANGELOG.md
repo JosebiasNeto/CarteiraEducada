@@ -4,10 +4,6 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ## [0.9.0] - 2026-12-11
 
-### Alterado
-
-- **Identificador definitivo (D9):** `app.web.carteiraeducada` no Android (`namespace`, `applicationId` e pasta Kotlin), no iOS e no Fastlane, no lugar do provisório `com.example.carteiraeducada`. Instalações antigas viram app novo; use o backup JSON para levar os dados.
-
 ### Adicionado
 
 - **Bloqueio estilo banco com PIN e biometria:** PIN opcional de 6 dígitos (derivado com salt e SHA-256 iterado em `lib/domain/rules/app_lock_rules.dart` e salvo só no dispositivo via `flutter_secure_storage`, nunca incluído no backup JSON), suporte a digital / Face ID (`local_auth`), pausa de 30s após 5 tentativas erradas, cortina opaca no seletor de apps e seção **Segurança** em Configurações.
@@ -19,6 +15,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ### Alterado
 
+- **Identificador definitivo (D9):** `app.web.carteiraeducada` no Android (`namespace`, `applicationId` e pasta Kotlin), no iOS e no Fastlane, no lugar do provisório `com.example.carteiraeducada`. Instalações antigas viram app novo; use o backup JSON para levar os dados.
 - **Alinhamento de toolchain e reatividade:** migração de `package:flutter/material.dart` para `package:material_ui/material_ui.dart`, upgrade para `signals` v7 (`SignalBuilder` no lugar de `Watch`), encapsulamento das stores com `ReadonlySignal` + `_isDisposed`, atualização do Android para Gradle `9.5.0` / AGP `9.3.1` / Kotlin `2.4.20` (built-in) e `analysis_options.yaml` com erros para `unawaited_futures`, `cancel_subscriptions`, `close_sinks` e `use_build_context_synchronously`.
 - **Redesign completo das 5 abas, Onboarding e formulários:** Onboarding com identidade da marca; Hero Cards escuros para Metas dos cartões (Início), Modelo Mensal (Mês base) e Patrimônio acumulado (Investimentos); seções agrupadas em cards limpos em Mês atual, Mês base e Configurações; seletor mensal em pílula centralizada; barras de projeção com trilha e destaque dourado; e bottom sheets com espaçamento uniforme.
 
