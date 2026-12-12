@@ -76,7 +76,7 @@ Parâmetros úteis extras nas lanes:
 
 ## 4. Pendências externas antes do primeiro envio às lojas
 
-1. **Identificador definitivo (D9):** trocar o provisório `com.example.carteiraeducada` em `android/app/build.gradle.kts` (`namespace` e `applicationId`), no Xcode (`PRODUCT_BUNDLE_IDENTIFIER`) e no `fastlane/.env` (`ANDROID_PACKAGE_NAME` e `IOS_BUNDLE_ID`).
+1. **Identificador definitivo (D9):** trocar o provisório `app.web.carteiraeducada` em `android/app/build.gradle.kts` (`namespace` e `applicationId`), no Xcode (`PRODUCT_BUNDLE_IDENTIFIER`) e no `fastlane/.env` (`ANDROID_PACKAGE_NAME` e `IOS_BUNDLE_ID`).
 2. **Google Play Console:**
    - Criar o app pago (~R$ 19,90, sem teste grátis e sem compras no app).
    - Gerar e guardar com segurança a keystore de upload e preencher `android/key.properties`.

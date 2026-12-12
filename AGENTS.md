@@ -65,7 +65,7 @@ Detalhes, decisão ainda pendente (D9) e escopo do MVP: `docs/REORGANIZACAO_0_7.
   - Injeção de dependência com `GetIt` em `lib/app/setup.dart`. **Proibido:** Riverpod, Provider, Bloc e `ChangeNotifier` para estado global.
 - **Banco local: Drift (SQLite)** (D2), em `lib/data/db/`. Codegen (`build_runner`) é restrito ao Drift (não usar para `freezed`/`json_serializable`). Depois de mudar tabelas, rode `dart run build_runner build --force-jit` e versione o `*.g.dart` gerado.
 - Pacote Dart: `carteira_educada`.
-- Identificador **provisório** no Android e no iOS: `com.example.carteiraeducada`. O definitivo está pendente (D9, ainda sem domínio). Não publique com o provisório nem escolha outro sem o Neto.
+- Identificador **definitivo** no Android e no iOS: `app.web.carteiraeducada` (D9, de `carteiraeducada.web.app`). Não muda depois de publicado: não troque sem o Neto.
 
 ## CI/CD e vídeos
 

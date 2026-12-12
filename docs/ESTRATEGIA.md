@@ -315,7 +315,7 @@ Em uso: `drift`, `drift_flutter`, `path_provider`, `signals`, `get_it` e `flutte
 - **Risco aceito:** app pago sem teste converte menos, e no Android o APK pode ser copiado.
 - Ficha da loja: "Dados não coletados" (Apple) e "nenhum dado coletado nem compartilhado" (Google), que viram argumento de venda. A busca da Selic não envia dados da pessoa.
 
-**Identificadores (🔶 D9):** ainda não há domínio. Android e iOS usam o identificador **provisório** `com.example.carteiraeducada`. O Google Play não aceita o prefixo `com.example`, o que impede publicar com ele por engano. O definitivo precisa ser escolhido antes de registrar o app nas lojas, porque não muda depois de publicado.
+**Identificadores (✅ D9):** Android e iOS usam `app.web.carteiraeducada`, derivado do domínio do Firebase `carteiraeducada.web.app` (2026-12-11). Não muda depois de publicado.
 
 ## 11. Escopo: MVP vs. depois
 

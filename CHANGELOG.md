@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ## [0.9.0] - 2026-12-11
 
+### Alterado
+
+- **Identificador definitivo (D9):** `app.web.carteiraeducada` no Android (`namespace`, `applicationId` e pasta Kotlin), no iOS e no Fastlane, no lugar do provisório `com.example.carteiraeducada`. Instalações antigas viram app novo; use o backup JSON para levar os dados.
+
 ### Adicionado
 
 - **Bloqueio estilo banco com PIN e biometria:** PIN opcional de 6 dígitos (derivado com salt e SHA-256 iterado em `lib/domain/rules/app_lock_rules.dart` e salvo só no dispositivo via `flutter_secure_storage`, nunca incluído no backup JSON), suporte a digital / Face ID (`local_auth`), pausa de 30s após 5 tentativas erradas, cortina opaca no seletor de apps e seção **Segurança** em Configurações.

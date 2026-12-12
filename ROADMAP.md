@@ -21,7 +21,7 @@ Legenda: `[ ]` a fazer · `[x]` feito · 🔶 **decisão em aberto** · 🟦 **p
 - [x] Identificador provisório igual no Android e no iOS (`com.example.carteiraeducada`)
 - [x] Neto responder às perguntas D12 a D15 e decidir D1 (signals) e D2 (Drift)
 - [x] Decidir D4 (sem parcelas no MVP), D5 (virada de mês), D6 ("aplicar a partir de") e D8 (backup JSON)
-- [ ] Neto definir D9 (domínio e identificador definitivo antes de registrar nas lojas)
+- [x] Neto definir D9: `app.web.carteiraeducada` (2026-12-11)
 
 ## Fase 2 — Fundação (domínio e banco) · 0.2.0 / 0.3.0
 
@@ -108,7 +108,7 @@ Todo envio depende de aprovação do Neto.
 - [ ] A 0.9.0 mexe em código nativo (ícones, permissões, Gradle): não vai por patch OTA, só em release de loja
 
 - [ ] Nome, ícone, splash e identidade visual
-- [ ] Registrar o domínio (se for o caso; o Neto começa só com o domínio do Firebase, sem domínio próprio, 2026-12-11) e trocar o identificador provisório pelo definitivo (D9), antes de criar o app nas lojas
+- [x] Identificador definitivo `app.web.carteiraeducada` aplicado no Android, no iOS e no Fastlane (D9); sem domínio próprio, só o do Firebase
 - [ ] Contas de desenvolvedor (Google Play e Apple), contratos de apps pagos, dados fiscais e bancários e inscrição nos programas de comissão reduzida
 - [ ] Assinatura: keystore Android (o time Apple já está no projeto)
 - [ ] Política de privacidade (hospedada no Firebase Hosting), tela Sobre e formulários de dados das lojas ("nenhum dado coletado")
@@ -182,4 +182,4 @@ Todo envio depende de aprovação do Neto.
 
 | ID | Decisão | Status | Proposta / opções | Prazo |
 |----|---------|--------|-------------------|-------|
-| D9 | Identificador do app (bundle ID) | 🔶 pendente | Provisório nas duas plataformas: `com.example.carteiraeducada` (o Google Play não aceita `com.example`). Ainda não há domínio. O definitivo não muda depois de publicado | antes de criar o app nas lojas |
+| D9 ✅ | Identificador do app (bundle ID) | `app.web.carteiraeducada` (Neto, 2026-12-11) | Vem do domínio `carteiraeducada.web.app` do Firebase, sem domínio próprio. Igual no Android e no iOS. Não muda depois de publicado | feito |

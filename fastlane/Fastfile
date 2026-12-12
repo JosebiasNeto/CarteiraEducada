@@ -117,7 +117,7 @@ def run_android_release(options)
 
   run_checks! unless skip_checks
 
-  package_name = (ENV["ANDROID_PACKAGE_NAME"] || "com.example.carteiraeducada").to_s.strip
+  package_name = (ENV["ANDROID_PACKAGE_NAME"] || "app.web.carteiraeducada").to_s.strip
   json_key_raw = ENV["GOOGLE_PLAY_JSON_KEY_FILE"].to_s.strip
   json_key = json_key_raw.empty? ? nil : resolve_path(json_key_raw)
 
@@ -179,7 +179,7 @@ def run_ios_release(options)
 
   run_checks! unless skip_checks
 
-  bundle_id = (ENV["IOS_BUNDLE_ID"] || "com.example.carteiraeducada").to_s.strip
+  bundle_id = (ENV["IOS_BUNDLE_ID"] || "app.web.carteiraeducada").to_s.strip
   api_key = nil
   if upload
     ensure_valid_store_id!(bundle_id, "IOS_BUNDLE_ID")

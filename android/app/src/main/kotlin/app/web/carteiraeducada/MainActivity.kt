@@ -1,4 +1,4 @@
-package com.example.carteiraeducada
+package app.web.carteiraeducada
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 
