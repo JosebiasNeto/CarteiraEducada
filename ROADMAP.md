@@ -111,7 +111,8 @@ Todo envio depende de aprovação do Neto.
 - [x] Identificador definitivo `app.web.carteiraeducada` aplicado no Android, no iOS e no Fastlane (D9); sem domínio próprio, só o do Firebase
 - [ ] Contas de desenvolvedor (Google Play e Apple), contratos de apps pagos, dados fiscais e bancários e inscrição nos programas de comissão reduzida
 - [ ] Assinatura: keystore Android (o time Apple já está no projeto)
-- [ ] Política de privacidade (hospedada no Firebase Hosting), tela Sobre e formulários de dados das lojas ("nenhum dado coletado")
+- [x] Tela Sobre com política de privacidade no app e `site/privacidade.html` pronta (0.9.0)
+- [ ] Publicar `site/` no Firebase Hosting (`carteiraeducada.web.app/privacidade.html`) e preencher os formulários de dados das lojas ("nenhum dado coletado")
 - [ ] Capturas de tela, textos da ficha e preço
 - [ ] Testes fechados (TestFlight e faixa de teste do Play) e envio para revisão
 

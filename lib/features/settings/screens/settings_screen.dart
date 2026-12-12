@@ -12,6 +12,7 @@ import '../../../data/backup/backup_service.dart';
 import '../../../design_system/design_system.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/rules/backup_import.dart';
+import '../../about/screens/about_screen.dart';
 import '../../security/screens/pin_setup_screen.dart';
 import '../../security/store/app_lock_store.dart';
 import '../../shared/widgets/form_fields.dart';
@@ -256,6 +257,32 @@ class SettingsScreen extends StatelessWidget {
                       ],
                     ],
                   ],
+                ),
+              ),
+            ),
+            const SectionHeader('Sobre'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: AppCard(
+                child: ListTile(
+                  key: const Key('settings-about'),
+                  leading: const AppIconBadge(
+                    Icons.info_outline_rounded,
+                    tone: AppBadgeTone.neutral,
+                  ),
+                  title: const Text('Sobre e privacidade'),
+                  subtitle: const Text('Versão, ajuda rápida e política de privacidade'),
+                  trailing: Icon(
+                    Icons.chevron_right_rounded,
+                    color: colors.textMuted,
+                  ),
+                  onTap: () => unawaited(
+                    Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const AboutScreen(),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
