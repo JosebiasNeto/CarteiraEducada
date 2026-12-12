@@ -121,7 +121,8 @@ void main() {
         annualRateBps: 1375,
         years: [10],
       ).single;
-      final factor = 1.045 * 1.045 * 1.045 * 1.045 * 1.045 * 1.045 * 1.045 * 1.045 * 1.045 * 1.045;
+      const factor =
+          1.045 * 1.045 * 1.045 * 1.045 * 1.045 * 1.045 * 1.045 * 1.045 * 1.045 * 1.045;
       expect(p.balanceTodayCents, closeTo(p.balanceCents / factor, 1));
       expect(p.monthlyIncomeTodayCents, closeTo(p.monthlyIncomeCents / factor, 1));
       expect(toTodayValue(10450, 1), 10000);

@@ -15,35 +15,37 @@ import '../../settings/store/base_store.dart';
 /// Mês não gravado é projeção calculada na hora a partir do mês base;
 /// a primeira edição grava o mês.
 class MonthStore {
-  MonthStore({required FinanceRepository repository, required BaseStore base})
+  MonthStore({required FinanceRepository repository, required this._base})
     : _repository = repository,
-      _base = base;
+      _selectedMonth = signal<MonthKey>(repository.today);
 
   final FinanceRepository _repository;
   final BaseStore _base;
 
   /// Meses gravados. Os outros são projeção.
-  final _months = Signal<List<MonthKey>>(const []);
-
-  late final selectedMonth = Signal<MonthKey>(_repository.today);
+  final _months = signal<List<MonthKey>>(const []);
+  final Signal<MonthKey> _selectedMonth;
 
   /// Lançamentos gravados do último mês observado.
-  final _stored = Signal<(MonthKey, List<MonthEntry>)?>(null);
+  final _stored = signal<(MonthKey, List<MonthEntry>)?>(null);
+
+  late final ReadonlySignal<MonthKey> selectedMonth = _selectedMonth.readonly();
 
   StreamSubscription<List<MonthKey>>? _monthsSub;
   StreamSubscription<List<MonthEntry>>? _sub;
-  void Function()? _cleanup;
+  EffectCleanup? _cleanup;
+  var _isDisposed = false;
 
   MonthKey get today => _repository.today;
   DateTime get now => _repository.now;
 
   late final isProjection = computed(
-    () => !_months.value.contains(selectedMonth.value),
+    () => !_months.value.contains(_selectedMonth.value),
   );
-  late final isCurrent = computed(() => selectedMonth.value == today);
+  late final isCurrent = computed(() => _selectedMonth.value == today);
 
   late final entries = computed<List<MonthEntry>>(() {
-    final month = selectedMonth.value;
+    final month = _selectedMonth.value;
     if (isProjection.value) {
       return generateMonth(
         month: month,
@@ -59,26 +61,45 @@ class MonthStore {
   late final summary = computed(() => MonthSummary.of(entries.value));
 
   void startListening() {
-    _monthsSub ??= _repository.watchMonths().listen((v) => _months.value = v);
+    if (_isDisposed) return;
+    _monthsSub ??= _repository.watchMonths().listen((v) {
+      if (!_isDisposed) _months.value = v;
+    });
     _cleanup ??= effect(() {
-      final month = selectedMonth.value;
+      final month = _selectedMonth.value;
       untracked(() => _watch(month));
     });
   }
 
   void _watch(MonthKey month) {
-    _sub?.cancel();
-    _sub = _repository
-        .watchEntries(month)
-        .listen((list) => _stored.value = (month, list));
+    if (_isDisposed) return;
+    unawaited(_sub?.cancel());
+    _sub = _repository.watchEntries(month).listen((list) {
+      if (!_isDisposed) _stored.value = (month, list);
+    });
   }
 
   // ------------------------------------------------------------ navegação
 
-  void selectMonth(MonthKey month) => selectedMonth.value = month;
-  void goPrevious() => selectedMonth.value = selectedMonth.value.previous;
-  void goNext() => selectedMonth.value = selectedMonth.value.next;
-  void goToday() => selectedMonth.value = today;
+  void selectMonth(MonthKey month) {
+    if (_isDisposed) return;
+    _selectedMonth.value = month;
+  }
+
+  void goPrevious() {
+    if (_isDisposed) return;
+    _selectedMonth.value = _selectedMonth.value.previous;
+  }
+
+  void goNext() {
+    if (_isDisposed) return;
+    _selectedMonth.value = _selectedMonth.value.next;
+  }
+
+  void goToday() {
+    if (_isDisposed) return;
+    _selectedMonth.value = today;
+  }
 
   // ------------------------------------------------------------ lançamentos
 
@@ -197,7 +218,8 @@ class MonthStore {
   /// Passa um pagamento para `target` (mantendo o mês de origem).
   Future<void> moveToMonth(MonthEntry e, MonthKey target) async {
     await _repository.moveEntry(e, target);
-    _base.notice.value = '${e.name} movido para ${target.label}.';
+    if (_isDisposed) return;
+    _base.showNotice('${e.name} movido para ${target.label}.');
   }
 
   /// Avulso: só neste mês. `isDone`: já foi recebido ou pago.
@@ -207,7 +229,7 @@ class MonthStore {
     required int amountCents,
     bool isDone = false,
   }) {
-    final month = selectedMonth.value;
+    final month = _selectedMonth.value;
     return _repository.addEntry(
       MonthEntry(
         monthKey: month,
@@ -225,11 +247,13 @@ class MonthStore {
   Future<void> deleteEntry(MonthEntry e) => _repository.deleteEntry(e);
 
   void dispose() {
+    if (_isDisposed) return;
+    _isDisposed = true;
     _cleanup?.call();
     _cleanup = null;
-    _monthsSub?.cancel();
+    unawaited(_monthsSub?.cancel());
     _monthsSub = null;
-    _sub?.cancel();
+    unawaited(_sub?.cancel());
     _sub = null;
   }
 }

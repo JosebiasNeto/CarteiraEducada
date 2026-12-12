@@ -1,6 +1,6 @@
 import 'package:carteira_educada/core/money/money.dart';
 import 'package:carteira_educada/features/shared/widgets/money_field.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _formatter = CurrencyInputFormatter();

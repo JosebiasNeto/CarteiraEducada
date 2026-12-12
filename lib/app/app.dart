@@ -1,47 +1,89 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:signals/signals_flutter.dart';
 
+import '../design_system/design_system.dart';
 import '../features/onboarding/screens/onboarding_screen.dart';
+import '../features/security/screens/lock_screen.dart';
+import '../features/security/store/app_lock_store.dart';
+import '../features/security/widgets/privacy_shield.dart';
 import '../features/settings/store/base_store.dart';
 import 'app_shell.dart';
 import 'setup.dart';
 
-class CarteiraEducadaApp extends StatelessWidget {
+class CarteiraEducadaApp extends StatefulWidget {
   const CarteiraEducadaApp({super.key});
 
   @override
+  State<CarteiraEducadaApp> createState() => _CarteiraEducadaAppState();
+}
+
+class _CarteiraEducadaAppState extends State<CarteiraEducadaApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    getIt<AppLockStore>().onLifecycleChanged(state);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    const seed = Color(0xFF1B6E4C);
-    // "Configurações" precisa caber numa linha com 5 abas.
-    const navigationBar = NavigationBarThemeData(
-      labelTextStyle: WidgetStatePropertyAll(
-        TextStyle(fontSize: 10.5, letterSpacing: 0),
-      ),
-    );
     final base = getIt<BaseStore>();
+    final lock = getIt<AppLockStore>();
     return MaterialApp(
       title: 'Carteira Educada',
       debugShowCheckedModeBanner: false,
       locale: const Locale('pt', 'BR'),
       supportedLocales: const [Locale('pt', 'BR')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(
-        colorSchemeSeed: seed,
-        useMaterial3: true,
-        navigationBarTheme: navigationBar,
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      builder: (context, child) {
+        return SignalBuilder(
+          builder: (context) {
+            final onboarded = base.settings.value.onboardingCompleted;
+            final showLock = onboarded && lock.isLocked.value;
+            final showShield = lock.isPrivacyShieldVisible.value;
+            return Stack(
+              children: <Widget>[
+                ExcludeSemantics(
+                  excluding: showLock || showShield,
+                  child: IgnorePointer(
+                    ignoring: showLock || showShield,
+                    child: child ?? const SizedBox.shrink(),
+                  ),
+                ),
+                if (showLock)
+                  Positioned.fill(
+                    child: Overlay(
+                      initialEntries: <OverlayEntry>[
+                        OverlayEntry(builder: (_) => const LockScreen()),
+                      ],
+                    ),
+                  ),
+                if (showShield) const Positioned.fill(child: PrivacyShield()),
+              ],
+            );
+          },
+        );
+      },
+      home: SignalBuilder(
+        builder: (context) {
+          return base.settings.value.onboardingCompleted
+              ? const AppShell()
+              : const OnboardingScreen();
+        },
       ),
-      darkTheme: ThemeData(
-        colorSchemeSeed: seed,
-        brightness: Brightness.dark,
-        useMaterial3: true,
-        navigationBarTheme: navigationBar,
-      ),
-      home: Watch((context) {
-        return base.settings.value.onboardingCompleted
-            ? const AppShell()
-            : const OnboardingScreen();
-      }),
     );
   }
 }

@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:signals/signals_flutter.dart';
 
+import '../../../design_system/design_system.dart';
 import '../../../domain/models/models.dart';
 import '../store/base_store.dart';
 
@@ -13,43 +14,78 @@ class ReportsSection extends StatelessWidget {
   final BaseStore store;
 
   @override
-  Widget build(BuildContext context) => Watch(
-    (context) => Column(
-      children: [
-        for (final report in store.reports.value)
-          ListTile(
-            key: Key('report-${report.id}'),
-            selected: report.isActive,
-            leading: Icon(
-              report.isActive
-                  ? Icons.radio_button_checked
-                  : Icons.radio_button_unchecked,
-            ),
-            title: Text(report.name),
-            subtitle: report.isActive ? const Text('Ativo') : null,
-            onTap: report.isActive ? null : () => store.selectReport(report.id),
-            trailing: PopupMenuButton<_ReportAction>(
-              key: Key('report-menu-${report.id}'),
-              tooltip: 'Opções do relatório',
-              onSelected: (action) => switch (action) {
-                _ReportAction.rename => _rename(context, report),
-                _ReportAction.delete => _delete(context, report),
-              },
-              itemBuilder: (_) => [
-                const PopupMenuItem(
-                  value: _ReportAction.rename,
-                  child: Text('Renomear'),
-                ),
-                const PopupMenuItem(
-                  value: _ReportAction.delete,
-                  child: Text('Excluir'),
-                ),
-              ],
-            ),
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return SignalBuilder(
+      builder: (context) {
+      final reports = store.reports.value;
+      return Column(
+        children: [
+          for (var i = 0; i < reports.length; i++) ...[
+            if (i > 0) Divider(height: 1, indent: 52, color: colors.border),
+            _reportTile(context, reports[i]),
+          ],
+        ],
+      );
+    });
+  }
+
+  Widget _reportTile(BuildContext context, Report report) {
+    final colors = context.appColors;
+    return Container(
+      color: report.isActive
+          ? colors.brandGoldSoft.withValues(alpha: 0.45)
+          : null,
+      child: ListTile(
+        key: Key('report-${report.id}'),
+        selected: report.isActive,
+        contentPadding: const EdgeInsets.only(
+          left: AppSpacing.lg,
+          right: AppSpacing.xs,
+        ),
+        leading: Icon(
+          report.isActive
+              ? Icons.radio_button_checked_rounded
+              : Icons.radio_button_unchecked_rounded,
+          color: report.isActive ? colors.brandGoldText : colors.textMuted,
+        ),
+        title: Text(
+          report.name,
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+            fontWeight: report.isActive ? FontWeight.w700 : FontWeight.w500,
+            color: colors.textPrimary,
           ),
-      ],
-    ),
-  );
+        ),
+        subtitle: report.isActive
+            ? Text(
+                'Ativo',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: colors.brandGoldText,
+                ),
+              )
+            : null,
+        onTap: report.isActive ? null : () => store.selectReport(report.id),
+        trailing: PopupMenuButton<_ReportAction>(
+          key: Key('report-menu-${report.id}'),
+          tooltip: 'Opções do relatório',
+          onSelected: (action) => switch (action) {
+            _ReportAction.rename => _rename(context, report),
+            _ReportAction.delete => _delete(context, report),
+          },
+          itemBuilder: (_) => [
+            const PopupMenuItem(
+              value: _ReportAction.rename,
+              child: Text('Renomear'),
+            ),
+            const PopupMenuItem(
+              value: _ReportAction.delete,
+              child: Text('Excluir'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Future<void> _rename(BuildContext context, Report report) async {
     final name = await showDialog<String>(

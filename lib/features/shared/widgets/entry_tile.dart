@@ -1,12 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/money/money.dart';
+import '../../../design_system/design_system.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/rules/entry_state.dart';
-import '../../../domain/rules/month_summary.dart';
-import 'form_fields.dart';
 
-/// Linha de um lançamento com estado e valor.
+export '../../../design_system/design_system.dart'
+    show AddTile, CollapsibleSection, SectionHeader, TotalsStrip;
+
+/// Linha de um lançamento com estado e valor consumindo o Design System.
 class EntryTile extends StatelessWidget {
   const EntryTile({
     super.key,
@@ -27,7 +29,7 @@ class EntryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = displayStateOf(entry);
-    final cs = Theme.of(context).colorScheme;
+    final colors = context.appColors;
     final skipped = state == EntryDisplayState.skipped;
     final done =
         state == EntryDisplayState.confirmed ||
@@ -35,21 +37,30 @@ class EntryTile extends StatelessWidget {
     final differs =
         state == EntryDisplayState.changed ||
         state == EntryDisplayState.adjusted;
+
     final parts = [
       displayStateLabel(state),
       if (entry.isMoved) 'de ${entry.referenceMonthKey!.label}',
       ?subtitle,
     ];
+
     final icon = Icon(
       skipped
-          ? Icons.block
+          ? Icons.block_rounded
           : done
-          ? Icons.check_circle
-          : Icons.radio_button_unchecked,
-      color: done ? Colors.green.shade700 : cs.outline,
+          ? Icons.check_circle_rounded
+          : Icons.radio_button_unchecked_rounded,
+      color: done ? colors.positive : colors.textMuted,
     );
+
     final tile = ListTile(
       onTap: onTap,
+      contentPadding: const EdgeInsets.only(
+        left: AppSpacing.xs,
+        right: AppSpacing.lg,
+        top: AppSpacing.xxs,
+        bottom: AppSpacing.xxs,
+      ),
       leading: skipped
           ? SizedBox(width: 48, child: icon)
           : IconButton(
@@ -59,29 +70,35 @@ class EntryTile extends StatelessWidget {
             ),
       title: Text(
         entry.name,
-        style: skipped
-            ? const TextStyle(decoration: TextDecoration.lineThrough)
-            : null,
+        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+          fontWeight: FontWeight.w500,
+          color: skipped ? colors.textMuted : colors.textPrimary,
+          decoration: skipped ? TextDecoration.lineThrough : null,
+        ),
       ),
-      subtitle: Text(parts.join(' · ')),
+      subtitle: Text(
+        parts.join(' · '),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: done ? colors.positive : colors.textSecondary,
+        ),
+      ),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Text(
             formatCents(entry.forecastCents),
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: skipped ? cs.outline : null,
+            style: AppTypography.moneyMedium(
+              skipped ? colors.textMuted : colors.textPrimary,
+            ).copyWith(
               decoration: skipped ? TextDecoration.lineThrough : null,
             ),
           ),
           if (differs)
             Text(
               formatCents(entry.baseCents),
-              style: TextStyle(
+              style: AppTypography.moneyRegular(colors.textMuted).copyWith(
                 fontSize: 12,
-                color: cs.outline,
                 decoration: TextDecoration.lineThrough,
               ),
             ),
@@ -98,18 +115,18 @@ class EntryTile extends StatelessWidget {
       ),
       direction: DismissDirection.startToEnd,
       background: Container(
-        color: Colors.green.shade700,
+        color: colors.positive,
         alignment: Alignment.centerLeft,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
         child: const Row(
           children: [
-            Icon(Icons.check, color: Colors.white),
-            SizedBox(width: 8),
+            Icon(Icons.check_rounded, color: Colors.white),
+            SizedBox(width: AppSpacing.sm),
             Text(
               'Executado',
               style: TextStyle(
                 color: Colors.white,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],
@@ -120,112 +137,6 @@ class EntryTile extends StatelessWidget {
         return false;
       },
       child: tile,
-    );
-  }
-}
-
-/// "+ Adicionar..." no fim de uma seção.
-class AddTile extends StatelessWidget {
-  const AddTile({super.key, required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    leading: const Icon(Icons.add),
-    title: Text(label),
-    onTap: onTap,
-  );
-}
-
-/// Título de seção de lista.
-class SectionHeader extends StatelessWidget {
-  const SectionHeader(this.title, {super.key});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-    child: Text(title, style: _sectionStyle(context)),
-  );
-}
-
-/// Seção com o total no cabeçalho, que recolhe e expande (começa expandida).
-class CollapsibleSection extends StatelessWidget {
-  const CollapsibleSection({
-    super.key,
-    required this.title,
-    required this.totalCents,
-    required this.children,
-    this.hint,
-  });
-
-  final String title;
-  final int totalCents;
-  final List<Widget> children;
-
-  /// O que entra na seção.
-  final String? hint;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = _sectionStyle(context);
-    return ExpansionTile(
-      initiallyExpanded: true,
-      shape: const Border(),
-      title: Row(
-        children: [
-          Expanded(child: Text(title, style: style)),
-          Text(formatCents(totalCents), style: style),
-        ],
-      ),
-      subtitle: hint == null
-          ? null
-          : Text(hint!, style: Theme.of(context).textTheme.bodySmall),
-      children: children,
-    );
-  }
-}
-
-TextStyle? _sectionStyle(BuildContext context) => Theme.of(context)
-    .textTheme
-    .titleSmall
-    ?.copyWith(color: Theme.of(context).colorScheme.primary);
-
-/// Total geral no topo de uma aba: receitas, cartões, despesas e o que sobra.
-class TotalsStrip extends StatelessWidget {
-  const TotalsStrip({
-    super.key,
-    required this.summary,
-    required this.balanceLabel,
-  });
-
-  final MonthSummary summary;
-  final String balanceLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final balance = summary.forecastBalanceCents;
-    return Card(
-      margin: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Column(
-          children: [
-            ValueRow('Receitas', summary.incomesCents),
-            ValueRow('Cartões', -summary.invoicesCents),
-            ValueRow('Despesas', -summary.expensesCents),
-            ValueRow(
-              balanceLabel,
-              balance,
-              bold: true,
-              color: balanceColor(context, balance),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

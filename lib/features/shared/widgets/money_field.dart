@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/money/money.dart';
+import '../../../design_system/design_system.dart';
 
 /// Máscara de moeda: os dígitos entram pela direita, a partir dos centavos
 /// (1, 2, 3, 4 → R$ 0,01, R$ 0,12, R$ 1,23, R$ 12,34). Apagar desfaz da direita.
@@ -62,6 +63,7 @@ class MoneyField extends StatelessWidget {
       controller: controller,
       autofocus: autofocus,
       onChanged: onChanged,
+      style: AppTypography.moneyMedium(context.appColors.textPrimary),
       // O cursor fica sempre no fim: a edição é só pela direita.
       enableInteractiveSelection: false,
       decoration: InputDecoration(labelText: label, hintText: 'R\$ 0,00'),

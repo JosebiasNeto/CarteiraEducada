@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/money/money.dart';
+import '../../../design_system/design_system.dart';
 import '../../../domain/models/models.dart';
 import '../../home/store/month_store.dart';
 import 'form_fields.dart';
@@ -47,9 +48,12 @@ Future<void> showEntrySheet(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (entry.isFromBase)
-              Text('Valor do mês base: ${formatCents(entry.baseCents)}')
-            else
+            if (entry.isFromBase) ...[
+              AppSheetNotice(
+                'Valor do mês base: ${formatCents(entry.baseCents)}',
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ] else ...[
               TextFormField(
                 controller: name,
                 decoration: const InputDecoration(
@@ -60,24 +64,34 @@ Future<void> showEntrySheet(
                     ? 'Informe a descrição'
                     : null,
               ),
-            if (entry.isMoved)
-              Text('Origem: ${entry.referenceMonthKey!.label}'),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            if (entry.isMoved) ...[
+              AppSheetNotice(
+                'Origem: ${entry.referenceMonthKey!.label}',
+                tone: AppBadgeTone.gold,
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
             MoneyField(key: const Key('entry-value'), controller: value),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.lg),
             FilledButton(
               key: const Key('entry-save'),
               child: const Text('Salvar'),
               onPressed: () =>
                   submit((e, cents) => store.adjust(e, valueCents: cents)),
             ),
-            if (!entry.isDone)
+            if (!entry.isDone) ...[
+              const SizedBox(height: AppSpacing.sm),
               OutlinedButton.icon(
                 key: const Key('entry-confirm'),
-                icon: const Icon(Icons.check),
+                icon: const Icon(Icons.check_rounded),
                 label: const Text('Salvar como executada'),
                 onPressed: () =>
                     submit((e, cents) => store.confirm(e, valueCents: cents)),
               ),
+            ],
+            const SizedBox(height: AppSpacing.xs),
             TextButton(
               key: const Key('entry-move-next'),
               child: Text('Mover para ${entry.monthKey.next.label}'),
@@ -157,8 +171,16 @@ Future<void> showCardSheet(
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Meta: ${formatCents(goal)}'),
-          if (card.isMoved) Text('Origem: ${card.referenceMonthKey!.label}'),
+          AppSheetNotice(
+            'Meta: ${formatCents(goal)}',
+            icon: Icons.credit_card_rounded,
+            tone: AppBadgeTone.gold,
+          ),
+          if (card.isMoved) ...[
+            const SizedBox(height: AppSpacing.sm),
+            AppSheetNotice('Origem: ${card.referenceMonthKey!.label}'),
+          ],
+          const SizedBox(height: AppSpacing.md),
           MoneyField(
             key: const Key('card-actual-field'),
             controller: actual,
@@ -166,12 +188,13 @@ Future<void> showCardSheet(
             allowEmpty: true,
             autofocus: true,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
           FilledButton(
             key: const Key('card-save-actual'),
             child: const Text('Salvar'),
             onPressed: () => run(() => store.setCardActual(card, cents())),
           ),
+          const SizedBox(height: AppSpacing.sm),
           if (card.isDone)
             TextButton(
               key: const Key('card-undo-paid'),
@@ -181,7 +204,7 @@ Future<void> showCardSheet(
           else
             OutlinedButton.icon(
               key: const Key('card-confirm-paid'),
-              icon: const Icon(Icons.check),
+              icon: const Icon(Icons.check_rounded),
               label: const Text('Salvar como paga'),
               onPressed: () => run(
                 () => store.confirm(
@@ -225,7 +248,7 @@ class _RemoveButton extends StatelessWidget {
   Widget build(BuildContext context) => TextButton(
     key: const Key('entry-remove'),
     style: TextButton.styleFrom(
-      foregroundColor: Theme.of(context).colorScheme.error,
+      foregroundColor: context.appColors.negative,
     ),
     child: Text(entry.isFromBase ? 'Remover só deste mês' : 'Excluir'),
     onPressed: () async {

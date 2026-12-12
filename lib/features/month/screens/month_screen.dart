@@ -1,12 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:signals/signals_flutter.dart';
 
 import '../../../app/setup.dart';
+import '../../../design_system/design_system.dart';
 import '../../expenses/screens/expenses_screen.dart';
 import '../../home/store/month_store.dart';
 import '../../incomes/screens/incomes_screen.dart';
-import '../../shared/widgets/form_fields.dart';
-import '../../shared/widgets/month_header.dart';
 
 /// Mês atual: receitas e despesas do mês selecionado, previstas e avulsas, cada
 /// grupo com o seu total. Os cartões só aparecem no Início.
@@ -24,25 +23,37 @@ class MonthScreen extends StatelessWidget {
           Expanded(
             // Sem lista preguiçosa: ela esqueceria as seções recolhidas.
             child: SingleChildScrollView(
-              padding: const EdgeInsets.only(bottom: 24),
+              padding: const EdgeInsets.only(
+                top: AppSpacing.sm,
+                bottom: 28,
+              ),
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-                    child: Watch(
-                      (context) => TotalCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
+                    child: SignalBuilder(
+                      builder: (context) => TotalCard(
                         'Receitas totais',
                         store.summary.value.incomesCents,
+                        icon: Icons.arrow_upward_rounded,
+                        tone: AppTotalTone.income,
                       ),
                     ),
                   ),
                   const IncomesSections(),
+                  const SizedBox(height: AppSpacing.lg),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-                    child: Watch(
-                      (context) => TotalCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
+                    child: SignalBuilder(
+                      builder: (context) => TotalCard(
                         'Despesas gerais',
                         store.summary.value.expensesCents,
+                        icon: Icons.arrow_downward_rounded,
+                        tone: AppTotalTone.expense,
                       ),
                     ),
                   ),

@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/money/money.dart';
+import '../../../design_system/design_system.dart';
 import '../../../domain/models/models.dart';
 import '../../home/store/month_store.dart';
 import 'form_fields.dart';
@@ -37,7 +38,9 @@ Future<void> showOneOffSheet(
               validator: (v) =>
                   v == null || v.trim().isEmpty ? 'Informe a descrição' : null,
             ),
+            const SizedBox(height: AppSpacing.md),
             MoneyField(controller: value),
+            const SizedBox(height: AppSpacing.sm),
             SwitchListTile(
               key: const Key('oneoff-done'),
               contentPadding: EdgeInsets.zero,
@@ -45,7 +48,7 @@ Future<void> showOneOffSheet(
               value: isDone,
               onChanged: (v) => setState(() => isDone = v),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
             FilledButton(
               key: const Key('oneoff-save'),
               child: const Text('Adicionar'),

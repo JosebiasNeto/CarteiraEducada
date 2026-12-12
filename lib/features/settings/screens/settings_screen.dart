@@ -1,6 +1,7 @@
+import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:signals/signals_flutter.dart';
 
@@ -8,9 +9,11 @@ import '../../../app/setup.dart';
 import '../../../core/money/money.dart';
 import '../../../core/month/month_key.dart';
 import '../../../data/backup/backup_service.dart';
+import '../../../design_system/design_system.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/rules/backup_import.dart';
-import '../../shared/widgets/entry_tile.dart';
+import '../../security/screens/pin_setup_screen.dart';
+import '../../security/store/app_lock_store.dart';
 import '../../shared/widgets/form_fields.dart';
 import '../store/base_store.dart';
 import '../widgets/base_item_sheets.dart';
@@ -26,81 +29,269 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = getIt<BaseStore>();
     final backup = getIt<BackupService>();
+    final lock = getIt<AppLockStore>();
+    final colors = context.appColors;
+    final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Configurações')),
-      body: Watch((context) {
+      body: SignalBuilder(
+        builder: (context) {
         final annual = store.activeAnnual.value;
         final settings = store.settings.value;
+        final lockConfig = lock.config.value;
+        final lockEnabled = lockConfig.hasPin;
+        final bioAvailable = lock.biometricAvailable.value;
 
         return ListView(
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: const EdgeInsets.only(bottom: AppSpacing.xxxl),
           children: [
             const SectionHeader('Investimento'),
-            ListTile(
-              key: const Key('initial-investment'),
-              leading: const Icon(Icons.savings_outlined),
-              title: const Text('Valor investido inicial'),
-              subtitle: Text('No começo de ${settings.firstMonth.label}'),
-              trailing: Text(formatCents(settings.initialInvestmentCents)),
-              onTap: () => _editInitial(context, store, settings),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: AppCard(
+                child: ListTile(
+                  key: const Key('initial-investment'),
+                  leading: const AppIconBadge(
+                    Icons.savings_outlined,
+                    tone: AppBadgeTone.gold,
+                  ),
+                  title: const Text('Valor investido inicial'),
+                  subtitle: Text('No começo de ${settings.firstMonth.label}'),
+                  trailing: Text(
+                    formatCents(settings.initialInvestmentCents),
+                    style: AppTypography.moneyMedium(colors.textPrimary),
+                  ),
+                  onTap: () => _editInitial(context, store, settings),
+                ),
+              ),
             ),
             for (final (kind, title, label) in const [
               (FlowKind.expense, 'Despesas anuais', 'Adicionar despesa anual'),
               (FlowKind.income, 'Receitas anuais', 'Adicionar receita anual'),
             ]) ...[
               SectionHeader(title),
-              for (final a in annual)
-                if (a.currentOrNext(store.today).kind == kind)
-                  _annualTile(context, store, a),
-              AddTile(
-                key: Key('add-annual-${kind.name}'),
-                label: label,
-                onTap: () => showAnnualSheet(context, store, newKind: kind),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                child: Builder(
+                  builder: (context) {
+                    final items = annual
+                        .where((a) => a.currentOrNext(store.today).kind == kind)
+                        .toList();
+                    return AppCard(
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < items.length; i++) ...[
+                            if (i > 0)
+                              Divider(
+                                height: 1,
+                                indent: 16,
+                                color: colors.border,
+                              ),
+                            _annualTile(context, store, items[i]),
+                          ],
+                          if (items.isNotEmpty)
+                            Divider(height: 1, color: colors.border),
+                          AddTile(
+                            key: Key('add-annual-${kind.name}'),
+                            label: label,
+                            onTap: () =>
+                                showAnnualSheet(context, store, newKind: kind),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
               ),
             ],
             const SectionHeader('Relatórios'),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                0,
+                AppSpacing.xl,
+                AppSpacing.sm,
+              ),
               child: Text(
                 'Cada relatório tem os próprios dados. Toque em um para usá-lo '
                 'em todo o app.',
+                style: textTheme.bodySmall?.copyWith(color: colors.textSecondary),
               ),
             ),
-            ReportsSection(store: store),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: AppCard(child: ReportsSection(store: store)),
+            ),
             const SectionHeader('Backup e conversa com IA'),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                0,
+                AppSpacing.xl,
+                AppSpacing.sm,
+              ),
               child: Text(
                 'O mesmo arquivo serve para guardar seus dados e para conversar '
                 'com a IA que você já usa (ChatGPT, Claude, Gemini). Envie o '
                 'arquivo para ela, peça mudanças e importe o arquivo que ela '
                 'devolver: ele vira um relatório novo. O app não envia nada '
                 'sozinho: você escolhe com quem compartilhar.',
+                style: textTheme.bodySmall?.copyWith(color: colors.textSecondary),
               ),
             ),
-            ListTile(
-              key: const Key('backup-export'),
-              leading: const Icon(Icons.ios_share),
-              title: const Text('Exportar relatório ativo'),
-              subtitle: Text(
-                settings.lastBackupAt == null
-                    ? 'Nenhum backup feito ainda'
-                    : 'Último backup: ${formatBackupDate(settings.lastBackupAt!)}',
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: AppCard(
+                child: Column(
+                  children: [
+                    ListTile(
+                      key: const Key('backup-export'),
+                      leading: const AppIconBadge(
+                        Icons.ios_share_rounded,
+                        tone: AppBadgeTone.gold,
+                      ),
+                      title: const Text('Exportar relatório ativo'),
+                      subtitle: Text(
+                        settings.lastBackupAt == null
+                            ? 'Nenhum backup feito ainda'
+                            : 'Último backup: '
+                                  '${formatBackupDate(settings.lastBackupAt!)}',
+                      ),
+                      trailing: Icon(
+                        Icons.chevron_right_rounded,
+                        color: colors.textMuted,
+                      ),
+                      onTap: () => _exportBackup(context, store, backup),
+                    ),
+                    Divider(height: 1, indent: 68, color: colors.border),
+                    ListTile(
+                      key: const Key('backup-restore'),
+                      leading: const AppIconBadge(
+                        Icons.file_open_outlined,
+                        tone: AppBadgeTone.neutral,
+                      ),
+                      title: const Text('Importar arquivo'),
+                      subtitle: const Text(
+                        'Backup ou arquivo da IA. Sempre cria um relatório novo',
+                      ),
+                      trailing: Icon(
+                        Icons.chevron_right_rounded,
+                        color: colors.textMuted,
+                      ),
+                      onTap: () => _importBackup(context, store, backup),
+                    ),
+                  ],
+                ),
               ),
-              onTap: () => _exportBackup(context, store, backup),
             ),
-            ListTile(
-              key: const Key('backup-restore'),
-              leading: const Icon(Icons.file_open_outlined),
-              title: const Text('Importar arquivo'),
-              subtitle: const Text(
-                'Backup ou arquivo da IA. Sempre cria um relatório novo',
+            const SectionHeader('Segurança'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: AppCard(
+                child: Column(
+                  children: <Widget>[
+                    SwitchListTile.adaptive(
+                      key: const Key('security-lock-toggle'),
+                      secondary: AppIconBadge(
+                        lockEnabled
+                            ? Icons.lock_rounded
+                            : Icons.lock_open_rounded,
+                        tone: lockEnabled
+                            ? AppBadgeTone.gold
+                            : AppBadgeTone.neutral,
+                      ),
+                      title: const Text('Bloqueio com PIN'),
+                      subtitle: Text(
+                        lockEnabled
+                            ? 'Exige PIN de 6 dígitos ao abrir o app'
+                            : 'Proteja seus dados com PIN de 6 dígitos e biometria',
+                      ),
+                      value: lockEnabled,
+                      onChanged: (value) =>
+                          unawaited(_togglePinLock(context, lock, value)),
+                    ),
+                    if (lockEnabled) ...<Widget>[
+                      Divider(height: 1, indent: 68, color: colors.border),
+                      ListTile(
+                        key: const Key('security-change-pin'),
+                        leading: const AppIconBadge(
+                          Icons.password_rounded,
+                          tone: AppBadgeTone.neutral,
+                        ),
+                        title: const Text('Alterar PIN'),
+                        subtitle: const Text(
+                          'Trocar os 6 dígitos usados no bloqueio',
+                        ),
+                        trailing: Icon(
+                          Icons.chevron_right_rounded,
+                          color: colors.textMuted,
+                        ),
+                        onTap: () => unawaited(
+                          Navigator.of(context).push<bool>(
+                            MaterialPageRoute<bool>(
+                              fullscreenDialog: true,
+                              builder: (_) => const PinSetupScreen(
+                                mode: PinSetupMode.change,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (bioAvailable) ...<Widget>[
+                        Divider(height: 1, indent: 68, color: colors.border),
+                        SwitchListTile.adaptive(
+                          key: const Key('security-biometric-toggle'),
+                          secondary: const AppIconBadge(
+                            Icons.fingerprint_rounded,
+                            tone: AppBadgeTone.gold,
+                          ),
+                          title: const Text('Digital ou Face ID'),
+                          subtitle: const Text(
+                            'Usar biometria além do PIN de 6 dígitos',
+                          ),
+                          value: lockConfig.biometricEnabled,
+                          onChanged: (value) =>
+                              unawaited(lock.setBiometricEnabled(value)),
+                        ),
+                      ],
+                    ],
+                  ],
+                ),
               ),
-              onTap: () => _importBackup(context, store, backup),
             ),
           ],
         );
       }),
+    );
+  }
+
+  Future<void> _togglePinLock(
+    BuildContext context,
+    AppLockStore lock,
+    bool enable,
+  ) async {
+    if (enable) {
+      await lock.refreshBiometricAvailability();
+      if (!context.mounted) return;
+      await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(
+          fullscreenDialog: true,
+          builder: (_) => const PinSetupScreen(mode: PinSetupMode.create),
+        ),
+      );
+      return;
+    }
+
+    if (lock.isBiometricEnabled && lock.biometricAvailable.value) {
+      final ok = await lock.disableWithBiometrics();
+      if (ok || !context.mounted) return;
+    }
+
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        fullscreenDialog: true,
+        builder: (_) => const PinSetupScreen(mode: PinSetupMode.verify),
+      ),
     );
   }
 
@@ -109,6 +300,7 @@ class SettingsScreen extends StatelessWidget {
     BaseStore store,
     AnnualItem item,
   ) {
+    final colors = context.appColors;
     final shown = item.currentOrNext(store.today);
     final activeNow = item.at(store.today) != null;
     final parts = [
@@ -119,7 +311,10 @@ class SettingsScreen extends StatelessWidget {
     return ListTile(
       title: Text(shown.name),
       subtitle: Text(parts.join(' · ')),
-      trailing: Text(formatCents(shown.amountCents)),
+      trailing: Text(
+        formatCents(shown.amountCents),
+        style: AppTypography.moneyMedium(colors.textPrimary),
+      ),
       onTap: () => showAnnualSheet(context, store, item: item),
     );
   }
@@ -130,9 +325,11 @@ class SettingsScreen extends StatelessWidget {
     BackupService backup,
   ) async {
     try {
-      final shared = await backup.exportAndShare();
+      final shared = await getIt<AppLockStore>().runWithoutRelock(
+        backup.exportAndShare,
+      );
       if (shared) {
-        store.notice.value = 'Backup exportado com sucesso.';
+        store.showNotice('Backup exportado com sucesso.');
       }
     } catch (e) {
       if (!context.mounted) return;
@@ -146,7 +343,9 @@ class SettingsScreen extends StatelessWidget {
     BackupService backup,
   ) async {
     try {
-      final plan = await backup.pickAndPreview();
+      final plan = await getIt<AppLockStore>().runWithoutRelock(
+        backup.pickAndPreview,
+      );
       if (plan == null || !context.mounted) return;
       final confirmed = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
@@ -238,15 +437,17 @@ class SettingsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
+            const AppSheetNotice(
               'Quanto você tinha no começo do mês. A partir dele, o app calcula '
               'o valor investido.',
             ),
+            const SizedBox(height: AppSpacing.md),
             MoneyField(
               key: const Key('initial-field'),
               controller: value,
               autofocus: true,
             ),
+            const SizedBox(height: AppSpacing.md),
             Row(
               children: [
                 Expanded(
@@ -265,7 +466,7 @@ class SettingsScreen extends StatelessWidget {
                         : null,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   flex: 2,
                   child: DropdownButtonFormField<int>(
@@ -281,7 +482,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.lg),
             FilledButton(
               key: const Key('initial-save'),
               child: const Text('Salvar'),

@@ -16,9 +16,8 @@ class InvalidBackupException implements Exception {
 
 /// Orquestra a exportação e a importação do arquivo único (D8 e D20).
 class BackupService {
-  BackupService({required FinanceRepository repository, BackupIO? io})
-    : _repository = repository,
-      _io = io ?? const SystemBackupIO();
+  BackupService({required this._repository, BackupIO? io})
+    : _io = io ?? const SystemBackupIO();
 
   final FinanceRepository _repository;
   final BackupIO _io;

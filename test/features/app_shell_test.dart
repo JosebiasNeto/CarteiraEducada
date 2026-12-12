@@ -6,7 +6,7 @@ import 'package:carteira_educada/domain/models/models.dart';
 import 'package:carteira_educada/features/settings/store/base_store.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const dec = MonthKey(2026, 12);

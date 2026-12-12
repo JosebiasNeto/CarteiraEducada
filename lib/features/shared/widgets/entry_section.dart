@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:signals/signals_flutter.dart';
 
 import '../../../app/setup.dart';
+import '../../../design_system/design_system.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/rules/month_summary.dart';
 import '../../home/store/month_store.dart';
@@ -41,26 +42,44 @@ class EntrySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = getIt<MonthStore>();
-    return Watch(
-      (context) => CollapsibleSection(
+    final colors = context.appColors;
+    return SignalBuilder(
+      builder: (context) {
+      final list = entries.toList();
+      return CollapsibleSection(
         title: title,
-        totalCents: totalOf(entries),
+        totalCents: totalOf(list),
         children: [
-          for (final e in entries)
+          for (var i = 0; i < list.length; i++) ...[
+            if (i > 0) Divider(height: 1, indent: 52, color: colors.border),
             EntryTile(
-              entry: e,
-              subtitle: entryTags(e),
-              onTap: () => showEntrySheet(context, store, e),
-              onToggle: () => e.isDone ? store.undo(e) : store.confirm(e),
+              entry: list[i],
+              subtitle: entryTags(list[i]),
+              onTap: () => showEntrySheet(context, store, list[i]),
+              onToggle: () =>
+                  list[i].isDone ? store.undo(list[i]) : store.confirm(list[i]),
             ),
-          if (entries.isEmpty && emptyText != null)
+          ],
+          if (list.isEmpty && emptyText != null)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Text(emptyText!),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
+              ),
+              child: Text(
+                emptyText!,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
             ),
-          if (onAdd != null) AddTile(label: addLabel!, onTap: onAdd!),
+          if (onAdd != null) ...[
+            if (list.isNotEmpty || emptyText != null)
+              Divider(height: 1, color: colors.border),
+            AddTile(label: addLabel!, onTap: onAdd!),
+          ],
         ],
-      ),
-    );
+      );
+    });
   }
 }

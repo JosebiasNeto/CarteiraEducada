@@ -12,7 +12,7 @@ import 'package:carteira_educada/features/shared/widgets/entry_tile.dart';
 import 'package:carteira_educada/features/shared/widgets/form_fields.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const nov = MonthKey(2026, 11);

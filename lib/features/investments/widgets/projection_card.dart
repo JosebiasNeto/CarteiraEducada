@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:signals/signals_flutter.dart';
 
 import '../../../core/money/money.dart';
 import '../../../core/month/month_key.dart';
+import '../../../design_system/design_system.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/rules/backup_import.dart';
 import '../../../domain/rules/investment_projection.dart';
-import '../../shared/widgets/form_fields.dart';
 import '../store/investment_store.dart';
 
 /// Patrimônio e renda passiva ao longo dos anos, com a taxa editável.
@@ -23,57 +23,113 @@ class ProjectionCard extends StatelessWidget {
   final MonthKey month;
 
   @override
-  Widget build(BuildContext context) => Watch((context) {
-    final points = store.projectionFrom(month);
-    final largest = points.fold(
-      0,
-      (max, p) => p.balanceCents > max ? p.balanceCents : max,
-    );
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final textTheme = Theme.of(context).textTheme;
+    return SignalBuilder(
+      builder: (context) {
+      final points = store.projectionFrom(month);
+      final largest = points.fold(
+        0,
+        (max, p) => p.balanceCents > max ? p.balanceCents : max,
+      );
+      return AppCard(
+        padding: AppSpacing.cardPadding,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Projeção', style: Theme.of(context).textTheme.titleMedium),
-            Text(
-              'Investindo ${formatCents(store.monthlyCents.value)} por mês, '
-              'a sobra do Mês base.',
-            ),
-            ListTile(
-              key: const Key('annual-rate'),
-              contentPadding: EdgeInsets.zero,
-              title: Text('${formatRate(settings.annualRateBps)} ao ano'),
-              subtitle: settings.selicUpdatedAt == null
-                  ? null
-                  : Text(
-                      'Selic de ${formatBackupDate(settings.selicUpdatedAt!)}',
-                    ),
-              trailing: const Icon(Icons.edit_outlined),
-              onTap: () => _editRate(context),
-            ),
-            Watch(
-              (context) => OutlinedButton.icon(
-                key: const Key('update-selic'),
-                icon: const Icon(Icons.refresh),
-                label: Text(
-                  store.updatingSelic.value ? 'Buscando...' : 'Atualizar Selic',
+            Row(
+              children: [
+                const AppIconBadge(
+                  Icons.auto_graph_rounded,
+                  tone: AppBadgeTone.gold,
+                  size: 34,
+                  iconSize: 18,
                 ),
-                onPressed: store.updatingSelic.value ? null : store.updateSelic,
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Projeção', style: textTheme.titleMedium),
+                      Text(
+                        'Investindo ${formatCents(store.monthlyCents.value)} '
+                        'por mês, a sobra do Mês base.',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppCard(
+              tone: AppCardTone.subtle,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.xs,
+                AppSpacing.md,
+                AppSpacing.md,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ListTile(
+                    key: const Key('annual-rate'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      '${formatRate(settings.annualRateBps)} ao ano',
+                      style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    subtitle: settings.selicUpdatedAt == null
+                        ? null
+                        : Text(
+                            'Selic de '
+                            '${formatBackupDate(settings.selicUpdatedAt!)}',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                    trailing: Icon(
+                      Icons.edit_outlined,
+                      size: 20,
+                      color: colors.brandGoldText,
+                    ),
+                    onTap: () => _editRate(context),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  SignalBuilder(
+                    builder: (context) => OutlinedButton.icon(
+                      key: const Key('update-selic'),
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: Text(
+                        store.updatingSelic.value
+                            ? 'Buscando...'
+                            : 'Atualizar Selic',
+                      ),
+                      onPressed:
+                          store.updatingSelic.value ? null : store.updateSelic,
+                    ),
+                  ),
+                ],
               ),
             ),
             for (final p in points) _ProjectionRow(point: p, largest: largest),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.lg),
             Text(
               'Estimativa com juros compostos, sem descontar impostos. Os valores de hoje '
               'descontam uma inflação de ${formatRate(projectionInflationBps)} ao ano.',
-              style: Theme.of(context).textTheme.bodySmall,
+              style: textTheme.bodySmall?.copyWith(color: colors.textMuted),
             ),
           ],
         ),
-      ),
-    );
-  });
+      );
+    });
+  }
 
   Future<void> _editRate(BuildContext context) {
     final rate = TextEditingController(
@@ -102,7 +158,7 @@ class ProjectionCard extends StatelessWidget {
               validator: (v) =>
                   parseRate(v ?? '') == null ? 'Taxa entre 0 e 100%' : null,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.lg),
             FilledButton(
               key: const Key('rate-save'),
               child: const Text('Salvar'),
@@ -128,12 +184,13 @@ class _ProjectionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final colors = context.appColors;
+    final textTheme = Theme.of(context).textTheme;
     final fraction = largest == 0 || point.balanceCents < 0
         ? 0.0
-        : point.balanceCents / largest;
+        : (point.balanceCents / largest).clamp(0.0, 1.0);
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.only(top: AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -142,27 +199,35 @@ class _ProjectionRow extends StatelessWidget {
             point.balanceCents,
             bold: true,
           ),
-          FractionallySizedBox(
-            widthFactor: fraction,
+          const SizedBox(height: AppSpacing.xs),
+          ClipRRect(
+            borderRadius: AppRadii.pillAll,
             child: Container(
-              height: 8,
-              decoration: BoxDecoration(
-                color: cs.primary,
-                borderRadius: const BorderRadius.horizontal(
-                  right: Radius.circular(4),
+              height: 9,
+              width: double.infinity,
+              color: colors.subtle,
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: fraction,
+                child: Container(
+                  height: 9,
+                  decoration: const BoxDecoration(
+                    color: AppPalette.gold,
+                    borderRadius: AppRadii.pillAll,
+                  ),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.xs + 2),
           Text(
             'Renda passiva: ${formatCents(point.monthlyIncomeCents)} por mês',
-            style: Theme.of(context).textTheme.bodySmall,
+            style: textTheme.bodySmall?.copyWith(color: colors.textSecondary),
           ),
           Text(
             'Em valores de hoje: ${formatCents(point.monthlyIncomeTodayCents)} '
             'por mês (patrimônio ${formatCents(point.balanceTodayCents)})',
-            style: Theme.of(context).textTheme.bodySmall,
+            style: textTheme.bodySmall?.copyWith(color: colors.textMuted),
           ),
         ],
       ),

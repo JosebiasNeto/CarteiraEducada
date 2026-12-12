@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/money/money.dart';
 import '../../../core/month/month_key.dart';
+import '../../../design_system/design_system.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/rules/base_versioning.dart';
 import '../../shared/widgets/form_fields.dart';
@@ -29,7 +30,11 @@ Future<void> showRecurringSheet(
   final isIncome = kind == FlowKind.income;
   int? cardId = current?.paidWithCardId;
   var move = current?.isInvestmentMove ?? false;
-  var applyFrom = _initialApplyFrom(current?.validFrom, applyFromChoices, store.today);
+  var applyFrom = _initialApplyFrom(
+    current?.validFrom,
+    applyFromChoices,
+    store.today,
+  );
 
   return showFormSheet<void>(
     context,
@@ -58,8 +63,10 @@ Future<void> showRecurringSheet(
                 ),
                 validator: _required,
               ),
+              const SizedBox(height: AppSpacing.md),
               MoneyField(key: const Key('base-value'), controller: value),
-              if (!isIncome && !move && cardsAtMonth.isNotEmpty)
+              if (!isIncome && !move && cardsAtMonth.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.md),
                 DropdownButtonFormField<int?>(
                   initialValue: validCardId,
                   decoration: const InputDecoration(labelText: 'Pagamento'),
@@ -76,8 +83,10 @@ Future<void> showRecurringSheet(
                   ],
                   onChanged: (v) => setState(() => cardId = v),
                 ),
+              ],
               // Só em itens antigos: hoje a sobra já entra no investimento.
-              if (current?.isInvestmentMove ?? false)
+              if (current?.isInvestmentMove ?? false) ...[
+                const SizedBox(height: AppSpacing.sm),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(
@@ -88,16 +97,18 @@ Future<void> showRecurringSheet(
                   value: move,
                   onChanged: (v) => setState(() => move = v),
                 ),
+              ],
+              const SizedBox(height: AppSpacing.md),
               _ApplyFromField(
                 value: applyFrom,
                 choices: applyFromChoices,
                 onChanged: (m) => setState(() => applyFrom = m),
               ),
-              const SizedBox(height: 6),
-              const Text(
+              const SizedBox(height: AppSpacing.md),
+              const AppSheetNotice(
                 'Meses anteriores ao escolhido não mudam. Num mês que já passou, o item só vale depois de confirmado. Nos outros, só muda o que ainda está previsto e sem ajuste.',
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.lg),
               FilledButton(
                 key: const Key('base-save'),
                 child: const Text('Salvar'),
@@ -120,15 +131,20 @@ Future<void> showRecurringSheet(
                   if (context.mounted) Navigator.pop(context);
                 },
               ),
-              if (item != null)
+              if (item != null) ...[
+                const SizedBox(height: AppSpacing.xs),
                 TextButton(
                   key: const Key('base-archive'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: context.appColors.negative,
+                  ),
                   onPressed: () async {
                     await store.archiveRecurring(item, endFrom: applyFrom);
                     if (context.mounted) Navigator.pop(context);
                   },
                   child: Text('Encerrar a partir de ${applyFrom.label}'),
                 ),
+              ],
             ],
           ),
         );
@@ -151,7 +167,11 @@ Future<void> showCardEditSheet(
     text: current == null ? '' : formatCents(current.goalCents),
   );
   final formKey = GlobalKey<FormState>();
-  var applyFrom = _initialApplyFrom(current?.validFrom, applyFromChoices, store.today);
+  var applyFrom = _initialApplyFrom(
+    current?.validFrom,
+    applyFromChoices,
+    store.today,
+  );
 
   return showFormSheet<void>(
     context,
@@ -168,6 +188,7 @@ Future<void> showCardEditSheet(
               decoration: const InputDecoration(labelText: 'Apelido'),
               validator: _required,
             ),
+            const SizedBox(height: AppSpacing.md),
             TextFormField(
               controller: digits,
               keyboardType: TextInputType.number,
@@ -179,19 +200,21 @@ Future<void> showCardEditSheet(
                 labelText: 'Últimos 4 dígitos (opcional)',
               ),
             ),
+            const SizedBox(height: AppSpacing.md),
             MoneyField(
               key: const Key('card-goal'),
               controller: goal,
               label: 'Meta mensal',
             ),
+            const SizedBox(height: AppSpacing.md),
             _ApplyFromField(
               value: applyFrom,
               choices: applyFromChoices,
               onChanged: (m) => setState(() => applyFrom = m),
             ),
-            const SizedBox(height: 6),
-            const Text('Meses anteriores mantêm a meta antiga.'),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
+            const AppSheetNotice('Meses anteriores mantêm a meta antiga.'),
+            const SizedBox(height: AppSpacing.lg),
             FilledButton(
               key: const Key('card-save'),
               child: const Text('Salvar'),
@@ -214,15 +237,20 @@ Future<void> showCardEditSheet(
                 if (context.mounted) Navigator.pop(context);
               },
             ),
-            if (card != null)
+            if (card != null) ...[
+              const SizedBox(height: AppSpacing.xs),
               TextButton(
                 key: const Key('card-archive'),
+                style: TextButton.styleFrom(
+                  foregroundColor: context.appColors.negative,
+                ),
                 onPressed: () async {
                   await store.archiveCard(card, endFrom: applyFrom);
                   if (context.mounted) Navigator.pop(context);
                 },
                 child: Text('Encerrar a partir de ${applyFrom.label}'),
               ),
+            ],
           ],
         ),
       ),
@@ -249,7 +277,11 @@ Future<void> showAnnualSheet(
   final formKey = GlobalKey<FormState>();
   var kind = current?.kind ?? newKind;
   var monthOfYear = current?.monthOfYear ?? store.today.month;
-  var applyFrom = _initialApplyFrom(current?.validFrom, applyFromChoices, store.today);
+  var applyFrom = _initialApplyFrom(
+    current?.validFrom,
+    applyFromChoices,
+    store.today,
+  );
 
   return showFormSheet<void>(
     context,
@@ -268,6 +300,7 @@ Future<void> showAnnualSheet(
               selected: {kind},
               onSelectionChanged: (s) => setState(() => kind = s.single),
             ),
+            const SizedBox(height: AppSpacing.md),
             TextFormField(
               key: const Key('annual-name'),
               controller: name,
@@ -277,6 +310,7 @@ Future<void> showAnnualSheet(
               ),
               validator: _required,
             ),
+            const SizedBox(height: AppSpacing.md),
             DropdownButtonFormField<int>(
               initialValue: monthOfYear,
               decoration: const InputDecoration(labelText: 'Mês de pagamento'),
@@ -289,17 +323,19 @@ Future<void> showAnnualSheet(
               ],
               onChanged: (v) => setState(() => monthOfYear = v ?? monthOfYear),
             ),
+            const SizedBox(height: AppSpacing.md),
             MoneyField(
               key: const Key('annual-value'),
               controller: value,
               label: 'Valor inteiro',
             ),
+            const SizedBox(height: AppSpacing.md),
             _ApplyFromField(
               value: applyFrom,
               choices: applyFromChoices,
               onChanged: (m) => setState(() => applyFrom = m),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.lg),
             FilledButton(
               child: const Text('Salvar'),
               onPressed: () async {
@@ -321,14 +357,19 @@ Future<void> showAnnualSheet(
                 if (context.mounted) Navigator.pop(context);
               },
             ),
-            if (item != null)
+            if (item != null) ...[
+              const SizedBox(height: AppSpacing.xs),
               TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: context.appColors.negative,
+                ),
                 onPressed: () async {
                   await store.archiveAnnual(item, endFrom: applyFrom);
                   if (context.mounted) Navigator.pop(context);
                 },
                 child: Text('Encerrar a partir de ${applyFrom.label}'),
               ),
+            ],
           ],
         ),
       ),

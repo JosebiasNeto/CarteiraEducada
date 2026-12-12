@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:signals/signals_flutter.dart';
 
 import '../../../app/setup.dart';
@@ -14,7 +14,8 @@ class IncomesSections extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = getIt<MonthStore>();
-    return Watch((context) {
+    return SignalBuilder(
+      builder: (context) {
       final incomes = store.entries.value.where(
         (e) => e.kind == EntryKind.income,
       );
