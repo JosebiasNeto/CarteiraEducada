@@ -10,7 +10,7 @@ Você está em uma sessão de auditoria independente. **Não assuma que o códig
 
 ## Entradas Obrigatórias
 1. `git diff` (staged + unstaged + novos arquivos da entrega).
-2. `AGENTS.md`, `ROADMAP.md` e `.agents/skills/signals-audit/SKILL.md`.
+2. `AGENTS.md`, `docs/DECISOES.md` e `.agents/skills/signals-audit/SKILL.md`.
 3. Resultado real de `./tool/check_boundaries.sh`, `dart analyze --fatal-infos --fatal-warnings` e `flutter test`.
 
 ## O que Verificar
@@ -18,7 +18,7 @@ Você está em uma sessão de auditoria independente. **Não assuma que o códig
 2. **Auditoria Signals + Performance:** aplicar 100% do checklist de `.agents/skills/signals-audit/SKILL.md`.
 3. **Bugs Lógicos e Banco (Drift):** migrações de esquema preservando dados existentes, race conditions após `await`, `unawaited_futures`, `use_build_context_synchronously`, cálculos em `lib/domain/rules/` cobertos por testes em `test/domain/`.
 4. **Design System:** telas e sheets consomem `lib/design_system/` (`context.appColors`, `AppTypography`, `AppSpacing`, `AppCard`, etc.), funcionando em temas claro e escuro.
-5. **Documentação:** `CHANGELOG.md` e `ROADMAP.md` (quando aplicável) refletem exatamente o que está no código.
+5. **Documentação:** `CHANGELOG.md` reflete exatamente o que está no código (o roadmap fica no Trello).
 
 ## Formato Obrigatório de Saída
 
@@ -30,7 +30,7 @@ Você está em uma sessão de auditoria independente. **Não assuma que o códig
 - `dart analyze --fatal-infos --fatal-warnings`: PASSOU / FALHOU (detalhar)
 - `flutter test`: PASSOU / FALHOU (X testes)
 - Auditoria `signals-audit`: PASSOU / FALHOU
-- `CHANGELOG.md` / `ROADMAP.md` atualizados: Sim / Não
+- `CHANGELOG.md` atualizado: Sim / Não
 
 ## 2. Mapa de Mudanças por Camada
 - **Domain (`lib/domain/`):** `caminho` — resumo em 1 linha

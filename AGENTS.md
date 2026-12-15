@@ -51,7 +51,7 @@ Mês atual mostra "Receitas totais" e "Despesas gerais" acima das seções de ca
 - O conjunto de cartões (apelido e final) pode mudar durante o ano.
 - O mês aceita itens avulsos **sem alterar o mês base**.
 
-Detalhes, decisão ainda pendente (D9) e escopo do MVP: `docs/REORGANIZACAO_0_7.md`, `docs/ESTRATEGIA.md` e `ROADMAP.md`.
+Detalhes, decisões (D1–D31) e escopo: `docs/REORGANIZACAO_0_7.md`, `docs/ESTRATEGIA.md`, `docs/DECISOES.md` e o quadro `carteiraeducada` no Trello.
 
 ## Stack
 
@@ -81,7 +81,7 @@ Detalhes, decisão ainda pendente (D9) e escopo do MVP: `docs/REORGANIZACAO_0_7.
 - Regras de cálculo (totais, fatura vs. meta, valor investido, projeção) ficam em Dart puro em `lib/domain/rules/`, sem Flutter e sem Drift, separadas dos widgets e cobertas por testes em `test/domain/`.
 - Arquivos em `snake_case`, classes em `PascalCase`. Lints configurados em `analysis_options.yaml` (com `unawaited_futures`, `cancel_subscriptions`, `close_sinks`, `use_build_context_synchronously` como erro).
 - Commits no padrão Conventional Commits.
-- Atualize o `CHANGELOG.md` a cada entrega e o `ROADMAP.md` quando o escopo ou uma decisão mudar.
+- Atualize o `CHANGELOG.md` a cada entrega e registre mudanças de decisão em `docs/DECISOES.md`. O roadmap fica no quadro `carteiraeducada` no Trello (ao terminar uma tarefa, mova o card para "Pra eu revisar"; nunca mova para "Feito").
 
 ### Como criar uma nova regra
 

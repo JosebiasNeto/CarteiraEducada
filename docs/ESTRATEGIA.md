@@ -1,7 +1,7 @@
 # Estratégia de produto e arquitetura — Carteira Educada
 
 > Versão 5 · 2026-12-03 · Atualizada para a reorganização 0.7.0 (`REORGANIZACAO_0_7.md`). Incorpora as **decisões definitivas do Neto** (✅), inclusive D1, D2 e D12 a D15, e a leitura da planilha original.
-> Este documento não contém código do app. O que está marcado como 🟦 **proposta** só vale depois do OK do Neto (veja a tabela de decisões no `ROADMAP.md`).
+> Este documento não contém código do app. O que está marcado como 🟦 **proposta** só vale depois do OK do Neto (veja a tabela de decisões em `docs/DECISOES.md`).
 
 ## 1. Proposta de valor e público
 

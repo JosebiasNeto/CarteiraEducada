@@ -98,7 +98,7 @@ Mantém a ideia do v2: um JSON com todas as seções, mesmo vazias, cada uma com
 
 **Sem dia nem data de pagamento.** Cada conta está amarrada ao mês. Saíram os campos de dia (despesas e receitas fixas, itens anuais, cartões, despesas e receitas avulsas, rendimentos e prejuízos) e o painel de mover pagamento deixou de pedir dia. O alerta de "data passada" foi removido, junto com `lib/domain/rules/month_pendencies.dart`. Os itens ficam na ordem em que foram cadastrados (mês base) e lançados (avulsos). A descrição do item (o nome) tem uma dica: quem quiser anota o vencimento ali, e isso não entra nas contas.
 
-**Banco:** sem migração. As colunas `day` e `paymentDay` continuam nas tabelas, sem uso, para não arriscar os dados já gravados. As que eram obrigatórias (`paymentDay` e o `day` dos rendimentos) passam a receber `1` por padrão (`clientDefault`). A limpeza fica no `ROADMAP.md`.
+**Banco:** sem migração. As colunas `day` e `paymentDay` continuam nas tabelas, sem uso, para não arriscar os dados já gravados. As que eram obrigatórias (`paymentDay` e o `day` dos rendimentos) passam a receber `1` por padrão (`clientDefault`). A limpeza fica registrada no quadro `carteiraeducada` no Trello.
 
 **Arquivo v3:** continua v3. Não traz mais `dia` nem `diaPagamento`, e as instruções para a IA deixaram de pedir o dia. Arquivos antigos com esses campos são lidos sem aviso, ignorando-os.
 
