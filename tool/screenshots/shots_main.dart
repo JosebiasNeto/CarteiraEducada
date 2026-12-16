@@ -4,11 +4,9 @@
 // Uso: flutter run -t tool/screenshots/shots_main.dart -d <simulador>
 // Não é usada pelo app em produção.
 import 'dart:async';
-import 'dart:ui' as ui;
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'seed_main.dart' as seed;

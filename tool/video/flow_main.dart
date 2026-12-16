@@ -8,7 +8,6 @@ import 'dart:ui' as ui;
 
 import 'package:carteira_educada/features/shared/widgets/money_field.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import '../screenshots/seed_main.dart' as seed;
