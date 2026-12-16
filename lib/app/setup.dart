@@ -2,6 +2,7 @@ import 'package:get_it/get_it.dart';
 
 import '../core/month/month_key.dart';
 import '../data/backup/backup_io.dart';
+import '../data/backup/backup_platform.dart';
 import '../data/backup/backup_service.dart';
 import '../data/db/app_database.dart';
 import '../data/repositories/finance_repository.dart';
@@ -22,6 +23,7 @@ Future<void> setupDependencies({
   MonthKey Function()? today,
   DateTime Function()? now,
   BackupIO? backupIO,
+  BackupPlatform? backupPlatform,
   SelicFetcher selicFetcher = fetchSelic,
   LockStorage? lockStorage,
   BiometricAuth? biometricAuth,
@@ -45,7 +47,16 @@ Future<void> setupDependencies({
   );
   await appLock.load();
 
-  final backup = BackupService(repository: repository, io: backupIO);
+  final resolvedPlatform =
+      backupPlatform ??
+      (database != null
+          ? const NoOpBackupPlatform()
+          : MethodChannelBackupPlatform());
+  final backup = BackupService(
+    repository: repository,
+    io: backupIO,
+    platform: resolvedPlatform,
+  );
   final base = BaseStore(
     repository: repository,
     initialSettings: initialSettings,
@@ -61,7 +72,7 @@ Future<void> setupDependencies({
   getIt
     ..registerSingleton<AppDatabase>(db, dispose: (d) => d.close())
     ..registerSingleton<FinanceRepository>(repository)
-    ..registerSingleton<BackupService>(backup)
+    ..registerSingleton<BackupService>(backup, dispose: (s) => s.dispose())
     ..registerSingleton<AppLockStore>(appLock, dispose: (s) => s.dispose())
     ..registerSingleton<BaseStore>(base, dispose: (s) => s.dispose())
     ..registerSingleton<InvestmentStore>(

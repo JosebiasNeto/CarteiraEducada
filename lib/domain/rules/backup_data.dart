@@ -1,8 +1,9 @@
+import '../../core/app_info.dart';
 import '../../core/month/month_key.dart';
 import '../models/models.dart';
 
 const backupAppId = 'carteira_educada';
-const backupAppVersion = '0.8.3';
+const backupAppVersion = appVersion;
 
 /// Chaves das configurações gravadas que também vão no arquivo.
 const settingFirstMonth = 'firstMonth';

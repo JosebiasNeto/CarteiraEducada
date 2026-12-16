@@ -133,7 +133,21 @@ void main() {
       final json = _exported(_empty);
       expect(json['app'], backupAppId);
       expect(json['versaoFormato'], 3);
-      expect(json['instrucoesParaIA'], contains('comoDevolverUmArquivo'));
+      final ai = json['instrucoesParaIA'] as Map<String, dynamic>;
+      expect(
+        ai.keys,
+        containsAll([
+          'arquiteturaDoCarteiraEducada',
+          'comoMontarComFaturaDeCartao',
+          'comoMontarComExtratoBancario',
+          'comoMontarEmConversaDoZero',
+          'comoDevolverUmArquivo',
+        ]),
+      );
+      expect(
+        jsonEncode(ai['comoMontarComFaturaDeCartao']),
+        contains('assinaturas recorrentes'),
+      );
       for (final s in backupSections) {
         final section = json[s.key] as Map<String, dynamic>;
         expect(section['descricao'], isNotEmpty, reason: s.key);
@@ -233,10 +247,58 @@ void main() {
       expect(backupRows(plan.data), backupRows(_sample));
     });
 
-    test('leva o nome do relatório no arquivo', () {
-      final json = _exported(_import(encodeBackupJson(_sample)).data);
+    test('leva o nome do relatório no arquivo e preserva na leitura', () {
+      final exportedText = encodeBackupJson(_import(encodeBackupJson(_sample)).data);
+      final json = jsonDecode(exportedText) as Map<String, dynamic>;
       expect(json['nomeRelatorio'], 'Teste');
+      final parsed = parseAndValidateBackup(exportedText, today: dec);
+      expect((parsed as BackupParseSuccess).data.reportName, 'Teste');
       expect(_import(json).warnings, isEmpty);
+    });
+
+    test('extrai o JSON principal mesmo com texto e exemplo antes', () {
+      final raw = encodeBackupJson(_sample);
+      final response = '''
+Claro! Aqui está um mini exemplo do que ajustei:
+```json
+{"exemplo": 123}
+```
+
+Agora sim, o relatório completo:
+```json
+$raw
+```
+''';
+      final parsed = parseAndValidateBackup(response, today: dec);
+      expect(parsed, isA<BackupParseSuccess>());
+      final ok = parsed as BackupParseSuccess;
+      expect(ok.data.cards.single.nickname, 'Roxinho');
+    });
+
+    test('cartão novo com fatura em faturasDosMeses entra sem avisos nem duplicação', () {
+      final json = _exported(_empty);
+      (json['cartoes']['itens'] as List).add({
+        'id': 1,
+        'apelido': 'Nubank',
+        'ultimosDigitos': '1234',
+        'metaCentavos': 250000,
+        'validoDesde': '2026-12',
+      });
+      (json['faturasDosMeses']['itens'] as List).add({
+        'mes': '2026-12',
+        'cartaoId': 1,
+        'nome': 'Nubank •1234',
+        'valorAtualCentavos': 234050,
+        'situacao': 'previsto',
+        'observacao': 'Assinaturas + parcelas',
+      });
+      final plan = _import(json);
+      expect(plan.warnings, isEmpty);
+      expect(plan.data.cards.single.nickname, 'Nubank');
+      final invoices = plan.data.entries.where((e) => e.kind == EntryKind.card);
+      expect(invoices, hasLength(1));
+      expect(invoices.single.goalCents, 250000);
+      expect(invoices.single.actualCents, 234050);
     });
 
     test('item ajustado só no mês sobrevive à importação', () {

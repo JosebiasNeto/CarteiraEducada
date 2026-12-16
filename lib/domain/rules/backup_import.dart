@@ -1,6 +1,7 @@
 import '../../core/month/month_key.dart';
 import '../models/models.dart';
 import 'backup_codec.dart';
+import 'backup_diff.dart';
 import 'card_expenses.dart';
 import 'month_generator.dart';
 
@@ -10,11 +11,20 @@ class ReportImport {
     required this.name,
     required this.data,
     required this.warnings,
+    this.diff,
   });
 
   final String name;
   final BackupData data;
   final List<String> warnings;
+  final BackupDiff? diff;
+
+  ReportImport copyWith({String? name, BackupDiff? diff}) => ReportImport(
+    name: name ?? this.name,
+    data: data,
+    warnings: warnings,
+    diff: diff ?? this.diff,
+  );
 }
 
 /// Monta um relatório novo só com o conteúdo do arquivo, sem gravar nada.

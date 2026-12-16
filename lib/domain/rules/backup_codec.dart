@@ -264,21 +264,79 @@ BackupParseResult parseAndValidateBackup(String rawJson, {MonthKey? today}) {
   return _Reader(decoded, month, [], entriesFollowBase: true).read();
 }
 
-/// Aceita texto em volta do JSON (ex.: bloco de código da IA).
+/// Aceita texto em volta do JSON (ex.: resposta da IA com blocos ```json```).
 Object? _decodeLenient(String raw) {
-  final start = raw.indexOf('{');
-  final end = raw.lastIndexOf('}');
-  for (final text in [
-    raw,
-    if (start >= 0 && end > start) raw.substring(start, end + 1),
-  ]) {
+  final trimmed = raw.trim();
+  if (trimmed.isNotEmpty) {
     try {
-      return jsonDecode(text);
+      return jsonDecode(trimmed);
+    } on FormatException {
+      // Continua para extração dentro de texto/Markdown.
+    }
+  }
+
+  Object? fallbackMap;
+  Object? preferredMap;
+  for (final candidate in _extractBalancedJsonObjects(raw)) {
+    try {
+      final decoded = jsonDecode(candidate);
+      if (decoded is Map<String, Object?>) {
+        fallbackMap = decoded;
+        if (decoded['app'] == backupAppId ||
+            isBackupV2(decoded) ||
+            backupSections.any((s) => decoded.containsKey(s.key))) {
+          preferredMap = decoded;
+        }
+      }
     } on FormatException {
       continue;
     }
   }
-  return null;
+  if (preferredMap != null) return preferredMap;
+
+  final start = raw.indexOf('{');
+  final end = raw.lastIndexOf('}');
+  if (start >= 0 && end > start) {
+    try {
+      return jsonDecode(raw.substring(start, end + 1));
+    } on FormatException {
+      // Ignora e devolve fallbackMap se houver.
+    }
+  }
+  return fallbackMap;
+}
+
+/// Extrai objetos `{...}` balanceados respeitando strings JSON com escapes.
+Iterable<String> _extractBalancedJsonObjects(String raw) sync* {
+  var depth = 0;
+  var start = -1;
+  var inString = false;
+  var escaped = false;
+  for (var i = 0; i < raw.length; i++) {
+    final ch = raw.codeUnitAt(i);
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch == 0x5C /* \ */) {
+        escaped = true;
+      } else if (ch == 0x22 /* " */) {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch == 0x22 /* " */) {
+      inString = true;
+    } else if (ch == 0x7B /* { */) {
+      if (depth == 0) start = i;
+      depth++;
+    } else if (ch == 0x7D /* } */ && depth > 0) {
+      depth--;
+      if (depth == 0 && start >= 0) {
+        yield raw.substring(start, i + 1);
+        start = -1;
+      }
+    }
+  }
 }
 
 class _FieldError implements Exception {
@@ -316,6 +374,7 @@ class _Reader {
       warnings.add('A seção "$key" não existe no app e foi ignorada.');
     }
     final rows = {for (final s in backupSections) s.key: _readSection(s)};
+    _inheritInvoiceGoals(rows);
     if (errors.isEmpty) {
       _assignIds(rows);
       _checkRules(rows);
@@ -363,6 +422,7 @@ class _Reader {
             section,
             item,
             where: '${section.title}, item ${i + 1}${_nameOf(item)}',
+            allowMissingInvoiceGoal: section.key == 'faturasDosMeses',
           ),
         );
       }
@@ -381,9 +441,16 @@ class _Reader {
     BackupSection section,
     BackupRow raw, {
     String? where,
+    bool allowMissingInvoiceGoal = false,
   }) {
     final place = where ?? section.title;
-    final row = _readFields(section.fields, raw, place, section);
+    final row = _readFields(
+      section.fields,
+      raw,
+      place,
+      section,
+      allowMissingKeys: allowMissingInvoiceGoal ? const {'metaCentavos'} : const {},
+    );
     if (section.hasVersions) {
       // Item novo sem início definido vale a partir do mês atual.
       final isNew = raw['id'] == null && raw['validoDesde'] == null;
@@ -398,8 +465,9 @@ class _Reader {
     Iterable<BackupField> fields,
     BackupRow raw,
     String place,
-    BackupSection section,
-  ) {
+    BackupSection section, {
+    Set<String> allowMissingKeys = const {},
+  }) {
     final keys = {for (final f in fields) f.key};
     for (final key in raw.keys.where((k) => !keys.contains(k))) {
       // O dia do pagamento saiu na 0.7.4: arquivos antigos ainda trazem esses
@@ -417,7 +485,7 @@ class _Reader {
         final value = f.type == BackupFieldType.versions
             ? _readVersions(section, raw[f.key], place)
             : _readValue(f, raw[f.key]);
-        if (value == null && f.required) {
+        if (value == null && f.required && !allowMissingKeys.contains(f.key)) {
           throw const _FieldError('é obrigatório');
         }
         row[f.key] = value ?? f.fallback;
@@ -426,6 +494,27 @@ class _Reader {
       }
     }
     return row;
+  }
+
+  /// Se uma fatura veio sem `metaCentavos`, herda do cartão correspondente.
+  void _inheritInvoiceGoals(Map<String, List<BackupRow>> rows) {
+    final goalsByCardId = <int, int>{
+      for (final card in rows['cartoes']!)
+        if (card['id'] is int && card['metaCentavos'] is int)
+          card['id']! as int: card['metaCentavos']! as int,
+    };
+    for (final invoice in rows['faturasDosMeses']!) {
+      if (invoice['metaCentavos'] != null) continue;
+      final cardId = invoice['cartaoId'];
+      final inherited = cardId is int ? goalsByCardId[cardId] : null;
+      if (inherited != null) {
+        invoice['metaCentavos'] = inherited;
+      } else {
+        errors.add(
+          'Faturas dos meses${_nameOf(invoice)}: "metaCentavos" é obrigatório.',
+        );
+      }
+    }
   }
 
   List<BackupRow> _readVersions(
@@ -617,7 +706,12 @@ class _Reader {
         _buildEntry(r, EntryKind.expense),
       for (final r in rows['faturasDosMeses']!) _buildInvoice(r),
     ];
+    final rawName = decoded['nomeRelatorio'];
+    final reportName = rawName is String && rawName.trim().isNotEmpty
+        ? rawName.trim()
+        : null;
     return BackupData(
+      reportName: reportName,
       appVersion: '${decoded['versaoApp'] ?? backupAppVersion}',
       exportedAt: DateTime.tryParse('${decoded['exportadoEm']}'),
       settings: {

@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:signals/signals_flutter.dart';
 
 import '../../../app/setup.dart';
@@ -17,9 +16,10 @@ import '../../security/screens/pin_setup_screen.dart';
 import '../../security/store/app_lock_store.dart';
 import '../../shared/widgets/form_fields.dart';
 import '../store/base_store.dart';
+import '../widgets/ai_share_sheet.dart';
 import '../widgets/base_item_sheets.dart';
+import '../widgets/import_flow.dart';
 import '../widgets/reports_section.dart';
-import 'import_preview_screen.dart';
 
 /// Configurações: valor investido inicial, despesas e receitas anuais,
 /// relatórios e o arquivo único de backup e conversa com IA.
@@ -123,7 +123,7 @@ class SettingsScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               child: AppCard(child: ReportsSection(store: store)),
             ),
-            const SectionHeader('Backup e conversa com IA'),
+            const SectionHeader('Conversa com IA e backup'),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.xl,
@@ -132,11 +132,10 @@ class SettingsScreen extends StatelessWidget {
                 AppSpacing.sm,
               ),
               child: Text(
-                'O mesmo arquivo serve para guardar seus dados e para conversar '
-                'com a IA que você já usa (ChatGPT, Claude, Gemini). Envie o '
-                'arquivo para ela, peça mudanças e importe o arquivo que ela '
-                'devolver: ele vira um relatório novo. O app não envia nada '
-                'sozinho: você escolhe com quem compartilhar.',
+                'Converse com sua IA (ChatGPT, Gemini, Claude) enviando seu '
+                'relatório em JSON — inclusive junto com faturas de cartão ou '
+                'extratos — e cole ou importe o JSON devolvido para conferir '
+                'as alterações antes de criar um relatório novo.',
                 style: textTheme.bodySmall?.copyWith(color: colors.textSecondary),
               ),
             ),
@@ -146,10 +145,48 @@ class SettingsScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     ListTile(
+                      key: const Key('ai-chat-open'),
+                      leading: const AppIconBadge(
+                        Icons.auto_awesome_rounded,
+                        tone: AppBadgeTone.gold,
+                      ),
+                      title: const Text('Conversar com minha IA'),
+                      subtitle: const Text(
+                        'Prepara o prompt e envia o JSON para sua IA',
+                      ),
+                      trailing: Icon(
+                        Icons.chevron_right_rounded,
+                        color: colors.textMuted,
+                      ),
+                      onTap: () => unawaited(
+                        showAiShareSheet(context, store, backup),
+                      ),
+                    ),
+                    Divider(height: 1, indent: 68, color: colors.border),
+                    ListTile(
+                      key: const Key('backup-paste'),
+                      leading: const AppIconBadge(
+                        Icons.content_paste_go_rounded,
+                        tone: AppBadgeTone.neutral,
+                      ),
+                      title: const Text('Colar JSON da IA'),
+                      subtitle: const Text(
+                        'Importa direto da área de transferência com conferência',
+                      ),
+                      trailing: Icon(
+                        Icons.chevron_right_rounded,
+                        color: colors.textMuted,
+                      ),
+                      onTap: () => unawaited(
+                        openPasteJsonFlow(context, store, backup),
+                      ),
+                    ),
+                    Divider(height: 1, indent: 68, color: colors.border),
+                    ListTile(
                       key: const Key('backup-export'),
                       leading: const AppIconBadge(
                         Icons.ios_share_rounded,
-                        tone: AppBadgeTone.gold,
+                        tone: AppBadgeTone.neutral,
                       ),
                       title: const Text('Exportar relatório ativo'),
                       subtitle: Text(
@@ -173,7 +210,7 @@ class SettingsScreen extends StatelessWidget {
                       ),
                       title: const Text('Importar arquivo'),
                       subtitle: const Text(
-                        'Backup ou arquivo da IA. Sempre cria um relatório novo',
+                        'Backup ou arquivo .json da IA. Cria um relatório novo',
                       ),
                       trailing: Icon(
                         Icons.chevron_right_rounded,
@@ -360,7 +397,7 @@ class SettingsScreen extends StatelessWidget {
       }
     } catch (e) {
       if (!context.mounted) return;
-      await _showError(context, 'Não foi possível exportar', '$e');
+      await showImportErrorDialog(context, 'Não foi possível exportar', '$e');
     }
   }
 
@@ -374,73 +411,20 @@ class SettingsScreen extends StatelessWidget {
         backup.pickAndPreview,
       );
       if (plan == null || !context.mounted) return;
-      final confirmed = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
-          fullscreenDialog: true,
-          builder: (_) => ImportPreviewScreen(plan: plan),
-        ),
-      );
-      if (confirmed != true) return;
-      final id = await backup.createReport(plan);
-      if (!context.mounted) return;
-      if (await _askToActivate(context, plan.name)) {
-        await store.selectReport(id);
-      }
+      await runImportPlan(context, store, backup, plan);
     } on InvalidBackupException catch (e) {
       if (!context.mounted) return;
-      await _showError(context, 'Arquivo inválido', e.message, canCopy: true);
+      await showImportErrorDialog(
+        context,
+        'Arquivo inválido',
+        e.message,
+        canCopy: true,
+      );
     } catch (e) {
       if (!context.mounted) return;
-      await _showError(context, 'Não foi possível importar', '$e');
+      await showImportErrorDialog(context, 'Não foi possível importar', '$e');
     }
   }
-
-  Future<bool> _askToActivate(BuildContext context, String name) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Relatório criado'),
-          content: Text('Quer usar "$name" agora como relatório ativo?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Agora não'),
-            ),
-            FilledButton(
-              key: const Key('activate-report'),
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Usar agora'),
-            ),
-          ],
-        ),
-      ) ??
-      false;
-
-  /// `canCopy`: o texto pode ser colado na IA para ela corrigir o arquivo.
-  Future<void> _showError(
-    BuildContext context,
-    String title,
-    String message, {
-    bool canCopy = false,
-  }) => showDialog<void>(
-    context: context,
-    builder: (context) => AlertDialog(
-      scrollable: true,
-      title: Text(title),
-      content: Text('$message\n\nNada foi alterado no app.'),
-      actions: [
-        if (canCopy)
-          TextButton(
-            onPressed: () => Clipboard.setData(ClipboardData(text: message)),
-            child: const Text('Copiar para a IA'),
-          ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('OK'),
-        ),
-      ],
-    ),
-  );
 
   Future<void> _editInitial(
     BuildContext context,

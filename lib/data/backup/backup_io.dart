@@ -11,6 +11,12 @@ typedef PickedBackup = ({String name, String content});
 /// Abstração de E/S do backup (folha de compartilhamento e seletor de
 /// arquivo), permitindo testes sem plugins nativos.
 abstract class BackupIO {
+  /// Grava o JSON em um arquivo temporário e devolve o caminho completo.
+  Future<String> writeTempBackupFile({
+    required String fileName,
+    required String jsonContent,
+  });
+
   /// Abre a folha de compartilhamento do sistema com o arquivo JSON.
   /// Devolve `true` se o usuário não cancelou (ou se a plataforma não informa).
   Future<bool> shareBackupFile({
@@ -30,17 +36,29 @@ class SystemBackupIO implements BackupIO {
   const SystemBackupIO();
 
   @override
-  Future<bool> shareBackupFile({
+  Future<String> writeTempBackupFile({
     required String fileName,
     required String jsonContent,
   }) async {
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}${Platform.pathSeparator}$fileName');
     await file.writeAsString(jsonContent, flush: true);
+    return file.path;
+  }
+
+  @override
+  Future<bool> shareBackupFile({
+    required String fileName,
+    required String jsonContent,
+  }) async {
+    final path = await writeTempBackupFile(
+      fileName: fileName,
+      jsonContent: jsonContent,
+    );
     final result = await SharePlus.instance.share(
       ShareParams(
         files: [
-          XFile(file.path, mimeType: 'application/json', name: fileName),
+          XFile(path, mimeType: 'application/json', name: fileName),
         ],
         subject: 'Backup Carteira Educada',
         title: fileName,

@@ -25,6 +25,12 @@ class _FakeBackupIO implements BackupIO {
   bool shareReturnsTrue = true;
 
   @override
+  Future<String> writeTempBackupFile({
+    required String fileName,
+    required String jsonContent,
+  }) async => '/tmp/$fileName';
+
+  @override
   Future<bool> shareBackupFile({
     required String fileName,
     required String jsonContent,

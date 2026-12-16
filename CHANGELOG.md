@@ -2,6 +2,20 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+
+- **Conversa com IA via JSON (`lib/domain/rules/ai_prompt.dart`, `backup_schema.dart`):** prompts prontos em 4 objetivos (*Conversar e atualizar*, *Fatura de cartão*, *Montar do zero*, *Extrato bancário*), opção **Copiar tudo (Prompt + JSON)** e manual completo `instrucoesParaIA` no arquivo JSON explicando as 5 abas, fórmulas de sobra/investimento e playbooks passo a passo.
+- **Regra explícita de fatura vs. extrato no modelo JSON:** tudo o que vem na fatura do cartão de crédito (compras avulsas, parcelamentos e assinaturas recorrentes) fica 100% em `cartoes` e `faturasDosMeses`, enquanto `despesasFixas` e `despesasDosMeses` representam apenas gastos pagos direto da conta/caixa.
+- **Colar JSON da IA e conferência com diff (`backup_diff.dart`, `import_preview_screen.dart`, `import_flow.dart`):** botão **Colar JSON da IA** em Configurações (lê direto da área de transferência ou abre editor manual), extração inteligente de blocos ```` ```json ```` mesmo com exemplos no texto, resumo comparativo (*diff*) contra o relatório ativo, e opção de renomear o relatório na tela de conferência.
+- **Integrações nativas Android e iOS:** Bottom Sheet **"Escolha sua IA"** no Android (`<queries>` + `FileProvider` + `Intent.ACTION_SEND` direcionado para ChatGPT, Gemini, Claude, Perplexity, Copilot e DeepSeek) e abertura direta de arquivos `.json` no Carteira Educada via `intent-filter` (Android) e `CFBundleDocumentTypes` + `FlutterSceneLifeCycleDelegate` (iOS), respeitando o bloqueio por PIN.
+
+### Alterado
+
+- `backupAppVersion` sincronizado com `appVersion` (`0.9.0`) e preservação de `nomeRelatorio` na leitura do JSON.
+- `faturasDosMeses` agora aceita criação de fatura de cartão novo com `id` informado pela IA e herda `metaCentavos` do cartão quando omitido.
+
 ## [0.9.0] - 2026-12-11
 
 ### Adicionado

@@ -2,12 +2,107 @@ import Flutter
 import UIKit
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    GeneratedPluginRegistrant.register(with: self)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "IncomingBackupPlugin") {
+      IncomingBackupPlugin.register(with: registrar)
+    }
+  }
+}
+
+private final class IncomingBackupPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
+  private static let channelName = "app.web.carteiraeducada/backup_platform"
+  private static let maxJsonBytes = 10 * 1024 * 1024
+
+  private var channel: FlutterMethodChannel?
+  private var pendingIncomingFile: [String: String]?
+  private var dartReady = false
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let instance = IncomingBackupPlugin()
+    let methodChannel = FlutterMethodChannel(
+      name: channelName,
+      binaryMessenger: registrar.messenger()
+    )
+    instance.channel = methodChannel
+    registrar.addMethodCallDelegate(instance, channel: methodChannel)
+    registrar.addApplicationDelegate(instance)
+    registrar.addSceneDelegate(instance)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "getInstalledAiApps":
+      result([[String: String]]())
+    case "shareFileToApp":
+      result(false)
+    case "getInitialIncomingFile":
+      dartReady = true
+      let payload = pendingIncomingFile
+      pendingIncomingFile = nil
+      result(payload)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions?
+  ) -> Bool {
+    let urls = connectionOptions?.urlContexts.map(\.url) ?? []
+    return handleIncomingURLs(urls)
+  }
+
+  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) -> Bool {
+    let urls = URLContexts.map(\.url)
+    return handleIncomingURLs(urls)
+  }
+
+  func application(
+    _ app: UIApplication,
+    open url: URL,
+    options: [UIApplication.OpenURLOptionsKey: Any] = [:]
+  ) -> Bool {
+    return handleIncomingURLs([url])
+  }
+
+  private func handleIncomingURLs(_ urls: [URL]) -> Bool {
+    for url in urls {
+      guard let payload = readJSONFile(at: url) else { continue }
+      if dartReady, let channel {
+        channel.invokeMethod("onIncomingFile", arguments: payload)
+      } else {
+        pendingIncomingFile = payload
+      }
+      return true
+    }
+    return false
+  }
+
+  private func readJSONFile(at url: URL) -> [String: String]? {
+    let hasAccess = url.startAccessingSecurityScopedResource()
+    defer {
+      if hasAccess {
+        url.stopAccessingSecurityScopedResource()
+      }
+    }
+    guard let data = try? Data(contentsOf: url), data.count <= Self.maxJsonBytes else {
+      return nil
+    }
+    guard let content = String(data: data, encoding: .utf8) else {
+      return nil
+    }
+    let name = url.lastPathComponent.isEmpty ? "Relatorio.json" : url.lastPathComponent
+    return ["name": name, "content": content]
   }
 }

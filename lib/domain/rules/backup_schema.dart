@@ -132,7 +132,9 @@ const _amount = BackupField(
 const _paidWith = BackupField(
   'pagoNoCartaoId',
   BackupFieldType.cardRef,
-  'Preencha se a despesa é paga no cartão; null se sai do caixa.',
+  'Campo opcional legado. Deixe null ao cadastrar a partir de faturas ou '
+      'extratos: tudo que vem na fatura fica só em "cartoes" e '
+      '"faturasDosMeses" (nunca aparece em Mês atual nem soma no caixa).',
   versioned: true,
 );
 const _investmentMove = BackupField(
@@ -294,18 +296,23 @@ const backupSections = [
     key: 'cartoes',
     title: 'Cartões (mês base)',
     description: 'Cartões de crédito, sem limite de quantidade, cada um com '
-        'a sua meta de gasto mensal. Cartão não é despesa fixa.',
+        'a sua meta de gasto mensal. Cartão não é despesa fixa: tudo que é '
+        'cobrado na fatura (compras avulsas, parcelas e assinaturas como '
+        'streaming/academia) fica 100% dentro do cartão e da fatura dele.',
     howTo:
         'Para cadastrar um cartão, pergunte o apelido e a meta mensal. Os '
-        'últimos dígitos são opcionais. Nunca peça '
-        'o número completo. A fatura de cada mês é criada pelo app.',
+        'últimos dígitos são opcionais (até 4 números, nunca o número '
+        'completo). Se o cartão novo já tiver fatura informada em '
+        '"faturasDosMeses", dê a ele um "id" numérico inteiro livre (ex.: 1) e '
+        'use esse mesmo número em "cartaoId" na fatura; caso contrário, use '
+        'id = null.',
     fields: [
       BackupField(
         'id',
         BackupFieldType.id,
         'Mantenha o id dos cartões que já existem. Em cartão novo, use null '
-            'ou, se uma despesa nova for paga nele, um número que nenhum '
-            'cartão use.',
+            'ou, se já for lançar a fatura dele em "faturasDosMeses", um '
+            'número inteiro positivo que nenhum outro cartão use.',
       ),
       BackupField(
         'apelido',
@@ -367,11 +374,16 @@ const backupSections = [
   BackupSection(
     key: 'despesasFixas',
     title: 'Despesas fixas (mês base)',
-    description: 'Contas que se repetem todo mês, como aluguel e escola. Cartão '
-        'e fatura não são despesas fixas e nunca entram aqui: cadastre o cartão '
-        'em "cartoes".',
+    description: 'Contas recorrentes que saem da conta bancária/caixa todo '
+        'mês (boleto, débito automático, Pix, transferência — ex.: aluguel, '
+        'condomínio, luz, água, escola). Cartão, fatura e qualquer cobrança '
+        'que venha na fatura do cartão (inclusive assinaturas como Netflix, '
+        'Spotify, iCloud) NUNCA entram aqui: ficam só em "cartoes" e '
+        '"faturasDosMeses".',
     howTo:
-        'Para cadastrar, pergunte o nome, o valor e se é paga no cartão. O dia do pagamento não existe no app: se a pessoa quiser, ela escreve no nome.',
+        'Para cadastrar, pergunte o nome e o valor (e deixe pagoNoCartaoId = '
+        'null). O dia do pagamento não existe no app: se a pessoa quiser, ela '
+        'escreve no nome.',
     fields: [
       _id,
       _name,
@@ -466,12 +478,15 @@ const backupSections = [
     title: 'Despesas dos meses',
     idKey: null,
     description:
-        'Despesas de cada mês, previstas e avulsas, dos meses anteriores aos '
-        'próximos 12. Faturas não são despesas: ficam em "faturasDosMeses".',
+        'Despesas do caixa/extrato bancário em cada mês (previstas e avulsas, '
+        'dos meses anteriores aos próximos 12). Compras individuais da fatura '
+        'do cartão e pagamento de fatura NUNCA entram aqui: faturas ficam '
+        'somente em "faturasDosMeses".',
     howTo:
-        'Para cadastrar uma despesa que só acontece num mês, crie um item com '
-        'mes, nome e valorPrevistoCentavos. Para tirar uma '
-        'prevista de um mês, use situacao = "removido".',
+        'Para cadastrar uma despesa avulsa que saiu do caixa num mês, crie um '
+        'item com mes, nome, valorPrevistoCentavos (e valorRealCentavos + '
+        'situacao = "executado" se já foi paga). Para tirar uma prevista de um '
+        'mês, use situacao = "removido".',
     fields: [
       _month,
       _originMonth,
@@ -496,35 +511,44 @@ const backupSections = [
     key: 'faturasDosMeses',
     title: 'Faturas dos meses',
     idKey: null,
-    description: 'A fatura de cada cartão em cada mês.',
+    description: 'A fatura consolidada de cada cartão em cada mês. Tudo que '
+        'está na fatura (compras avulsas, parcelamentos e assinaturas) conta '
+        'apenas aqui.',
     howTo:
-        'Não crie faturas: o app cria. Para informar o gasto, preencha '
-        'valorAtualCentavos. Para mudar a meta, mude o cartão.',
+        'Se já existir uma fatura desse cartão no mês, atualize '
+        'valorAtualCentavos, situacao ("previsto" se aberta, "executado" se '
+        'paga) e observacao sem duplicar. Se você cadastrou um cartão novo em '
+        '"cartoes" (com id numérico) e já tem o valor de uma fatura dele '
+        '(ex.: usuário enviou a fatura), crie a linha aqui usando o mesmo '
+        'cartaoId, mes, nome, metaCentavos, valorAtualCentavos e situacao. '
+        'Para meses futuros sem valor conhecido, não precisa criar: o app '
+        'gera automaticamente.',
     fields: [
       _month,
       _originMonth,
       BackupField(
         'cartaoId',
         BackupFieldType.id,
-        'Id do cartão.',
+        'Id do cartão em "cartoes".',
         required: true,
       ),
       _entryName,
       BackupField(
         'metaCentavos',
         BackupFieldType.cents,
-        'Meta do cartão neste mês.',
+        'Meta do cartão neste mês (igual à metaCentavos do cartão; se '
+            'omitido na leitura, o app tenta herdar do cartão).',
         required: true,
       ),
       BackupField(
         'valorPrevistoCentavos',
         BackupFieldType.cents,
-        'Normalmente igual à meta.',
+        'Normalmente igual à metaCentavos.',
       ),
       BackupField(
         'valorAtualCentavos',
         BackupFieldType.cents,
-        'Gasto informado até agora. null enquanto não se sabe.',
+        'Total atual ou pago da fatura até agora. null enquanto não se sabe.',
       ),
       _status,
       _note,
@@ -565,57 +589,188 @@ const backupSections = [
 /// Instruções que vão no topo do arquivo, para a IA que a pessoa já usa.
 const backupAiInstructions = <String, Object?>{
   'oQueEEsteArquivo':
-      'Um relatório completo do Carteira Educada, um app de organização financeira mensal que '
-      'guarda tudo no celular. A pessoa exportou este arquivo para guardar como '
-      'backup ou para conversar com você sobre as finanças dela. Você pode '
-      'responder perguntas, sugerir melhorias e, se ela pedir mudanças, '
-      'devolver um arquivo novo para ela importar no app.',
+      'Um relatório completo do Carteira Educada, um app 100% offline de '
+      'organização financeira mensal que guarda tudo no celular. Este JSON '
+      'serve tanto como backup quanto como documento vivo para conversar com '
+      'você sobre as finanças da pessoa, analisar faturas/extratos, simular '
+      'cenários e devolver um arquivo atualizado para ela importar no app.',
+  'arquiteturaDoCarteiraEducada': <String, Object?>{
+    'as5Abas': <String, String>{
+      '1_Inicio':
+          'Mostra as metas dos cartões (com progresso em % e botão para '
+          'atualizar ou marcar fatura como paga), o total de despesas gerais, '
+          'o total de receitas e o resumo do mês (receita prevista − gasto '
+          'até agora, e receita prevista − gasto previsto).',
+      '2_MesAtual':
+          'Mostra APENAS 4 seções do caixa: receitas previstas, receitas '
+          'avulsas, despesas previstas e despesas avulsas. Não lista cartões '
+          'nem faturas.',
+      '3_MesBase':
+          'É o modelo mensal recorrente: cartões com meta, despesas fixas e '
+          'receitas fixas. A meta de investimento não é digitada; o app '
+          'calcula a "Sobra para investir".',
+      '4_Investimentos':
+          'Mostra apenas o saldo investido no mês, rendimentos, prejuízos e '
+          'a projeção de patrimônio/renda passiva com juros compostos '
+          '(descontando inflação fixa de 4,5% ao ano em valores de hoje).',
+      '5_Configuracoes':
+          'Guarda valor investido inicial (com mês e ano), itens anuais, '
+          'relatórios isolados e exportação/importação deste JSON.',
+    },
+    'formulasPrincipais': <String, String>{
+      'sobraParaInvestirMesBase':
+          'receitasFixas - metasDosCartoes - despesasFixas',
+      'valorInvestido':
+          'investimentoInicial + receitasExecutadas - despesasExecutadas '
+          '- faturasPagas + rendimentos - prejuizos',
+    },
+  },
   'comoOAppFunciona': [
-    'A pessoa monta um mês base: cartões com meta, despesas fixas, receitas '
-        'fixas. O que sobra dele é o quanto se investe por mês, e o app calcula. A '
-        'partir dele e dos itens anuais, o app '
-        'cria o que está previsto em cada mês.',
-    'Cartão e despesa fixa são coisas diferentes. O cartão tem uma meta, e a '
-        'fatura dele entra no gasto do mês como fatura, não como despesa.',
-    'Valor de um item do mês = valor real; se for null, o previsto. O que tem '
-        'situacao "removido" não soma.',
-    'Despesa com pagoNoCartaoId já está na fatura e não soma de novo.',
-    'Enquanto a fatura não é paga, o gasto previsto dela é o maior entre a meta '
-        'e o valor atual. Depois de paga, vale o valor atual.',
-    'Só o que está "executado" muda o valor investido: a sobra entra e a falta '
-        'sai. Rendimentos somam e prejuízos diminuem.',
-    'Não existe reserva de emergência separada: o investimento é um saldo só.',
+    'O usuário monta um mês base (cartões com meta, despesas fixas e '
+        'receitas fixas). A partir dele e dos itens anuais, o app gera cada '
+        'mês e calcula automaticamente a "Sobra para investir".',
+    'REGRA DE OURO DO CARTÃO: cartão não é despesa fixa. Tudo que vem na '
+        'fatura do cartão (compras avulsas, parcelamentos e assinaturas como '
+        'Netflix, Spotify, academia) fica 100% no cartão ("cartoes" e '
+        '"faturasDosMeses"). Despesas fixas e despesas do mês são APENAS o '
+        'que sai direto da conta bancária/caixa (boleto, Pix, débito '
+        'automático, transferência, dinheiro).',
+    'A fatura do cartão é tratada como um pagamento único mensal e conta no '
+        'mês em que é paga (sem lógica de data de fechamento).',
+    'Enquanto a fatura está em aberto ("previsto"), o gasto previsto usa o '
+        'maior entre a meta e o valor atual. Depois de paga ("executado"), '
+        'vale o valorAtualCentavos real (mesmo abaixo da meta; se null, vale '
+        'zero).',
+    'Não existe dia nem data de pagamento no app: tudo é amarrado ao mês '
+        '("AAAA-MM"). Se a pessoa quiser lembrar o vencimento, anote no nome '
+        '(ex.: "Aluguel (dia 10)").',
+    'Itens anuais ("itensAnuais") entram inteiros no mês deles ("mesDoAno").',
+    'Valor de um item do mês = valorRealCentavos; se for null, '
+        'valorPrevistoCentavos. O que tem situacao "removido" não soma.',
+    'Só o que está "executado" muda o valor investido. Rendimentos somam e '
+        'prejuízos diminuem. Não existe reserva de emergência separada: o '
+        'investimento é um saldo único.',
+    'Todo valor monetário é SEMPRE número inteiro em centavos (R\$ 1.500,00 '
+        '= 150000). Nunca use ponto decimal, vírgula ou texto.',
   ],
   'comoLerAsSecoes':
       'Cada seção tem "descricao", "comoCadastrar", "campos" (o que cada campo '
-      'significa) e os dados em "itens" ou "valores". Lista vazia significa '
-      'que não há nada cadastrado. "exemploDeItemNovo" é só um modelo, não é '
-      'dado da pessoa.',
+      'significa) e os dados reais em "itens" ou "valores". Lista vazia [] '
+      'significa que não há nada cadastrado. "exemploDeItemNovo" é apenas um '
+      'modelo ilustrativo, nunca um dado da pessoa.',
+  'comoMontarComFaturaDeCartao': <String, Object?>{
+    'quandoUsar':
+        'Quando a pessoa enviar este JSON junto com uma fatura de cartão de '
+        'crédito (PDF, imagem, CSV ou texto copiado).',
+    'passoAPasso': [
+      '1. Identifique o cartão na seção "cartoes" pelo apelido ou pelos 4 '
+          'últimos dígitos. Se já existir, preserve o id dele; se não existir, '
+          'crie um novo item em "cartoes" com um "id" inteiro positivo livre '
+          '(ex.: 1, ou maior id existente + 1), "apelido", "ultimosDigitos" '
+          '(opcional, só os 4 finais), "metaCentavos" (pergunte ou sugira '
+          'baseado no histórico/fatura e peça confirmação) e "validoDesde".',
+      '2. Registre APENAS a fatura consolidada em "faturasDosMeses" no mês em '
+          'que ela é/será paga. Se a fatura daquele cartaoId + mes já existir, '
+          'atualize "valorAtualCentavos", "situacao" e "observacao" sem criar '
+          'duplicata. Se o cartão for novo e você já tiver o valor dessa fatura, '
+          'crie o registro em "faturasDosMeses" com o mesmo "cartaoId".',
+      '3. NUNCA desmembre compras da fatura em "despesasFixas" ou '
+          '"despesasDosMeses" — NEM MESMO assinaturas recorrentes (Netflix, '
+          'Spotify, iCloud, academia etc.) que estejam na fatura. Se é fatura, '
+          'fica 100% no cartão.',
+      '4. USE OS DETALHES DA FATURA NA CONVERSA: analise os lançamentos para '
+          'resumir por categoria, apontar quanto da meta já está comprometido '
+          'por parcelas e assinaturas nos próximos meses, sugerir ajustes na '
+          'meta e, se ajudar, gravar um resumo curto no campo "observacao" da '
+          'fatura (ex.: "Assinaturas R\$ 120 + parcelas R\$ 480 + avulsos").',
+      '5. Em "situacao" da fatura: use "executado" se a pessoa já pagou a '
+          'fatura, ou "previsto" se a fatura ainda está aberta/a vencer.',
+    ],
+    'exemploCartaoNovoComFatura': <String, Object?>{
+      'em_cartoes': <String, Object?>{
+        'id': 1,
+        'apelido': 'Nubank',
+        'ultimosDigitos': '1234',
+        'metaCentavos': 250000,
+        'validoDesde': '2026-12',
+      },
+      'em_faturasDosMeses': <String, Object?>{
+        'mes': '2026-12',
+        'cartaoId': 1,
+        'nome': 'Nubank •1234',
+        'metaCentavos': 250000,
+        'valorPrevistoCentavos': 250000,
+        'valorAtualCentavos': 234050,
+        'situacao': 'previsto',
+        'observacao': 'Assinaturas R\$ 140 + parcelas R\$ 600',
+      },
+    },
+  },
+  'comoMontarComExtratoBancario': <String, Object?>{
+    'quandoUsar':
+        'Quando a pessoa enviar um extrato de conta corrente/Pix/débito '
+        'automático junto com este JSON.',
+    'regras': [
+      'Entradas recorrentes (salário, pró-labore) → "receitasFixas". Entradas '
+          'pontuais (reembolso, freela) → "receitasDosMeses" com '
+          'origem = "avulso", valorPrevistoCentavos, valorRealCentavos e '
+          'situacao = "executado".',
+      'Contas fixas que saem direto da conta (aluguel, boleto, condomínio, '
+          'energia, água, escola) → "despesasFixas" com pagoNoCartaoId = null.',
+      'Gastos pontuais da conta/Pix/débito → "despesasDosMeses" com '
+          'origem = "avulso", pagoNoCartaoId = null, situacao = "executado".',
+      'PAGAMENTO DE FATURA DE CARTÃO NO EXTRATO: NUNCA crie uma despesa fixa '
+          'nem avulsa para ele. Apenas localize/crie a fatura correspondente '
+          'em "faturasDosMeses" e marque situacao = "executado" com '
+          'valorAtualCentavos = valor pago.',
+    ],
+  },
+  'comoMontarEmConversaDoZero': [
+    'Conduza em etapas curtas (uma pergunta ou grupo por mensagem, sem '
+        'sobrecarregar a pessoa):',
+    '1. Quanto tinha investido no início do mês atual (ou de um mês anterior) '
+        '→ "investimentoInicial".',
+    '2. Receitas fixas mensais (nome e valor) → "receitasFixas".',
+    '3. Despesas fixas pagas fora do cartão (boleto, Pix, débito automático) '
+        '→ "despesasFixas".',
+    '4. Cartões de crédito (apelido, últimos 4 dígitos opcionais e meta mensal '
+        'de gastos) → "cartoes". Avise que ela pode mandar faturas em PDF/foto '
+        'se quiser.',
+    '5. Itens anuais (IPVA, IPTU, 13º, férias, seguros) → "itensAnuais".',
+    '6. Ajustes ou lançamentos pontuais do mês atual → "receitasDosMeses", '
+        '"despesasDosMeses", "faturasDosMeses" e "rendimentosEPrejuizos".',
+    'Antes de gerar o JSON final, mostre um resumo em R\$ com a "Sobra para '
+        'investir" calculada e peça confirmação.',
+  ],
   'comoDevolverUmArquivo': [
     'O arquivo que você devolver vira um relatório NOVO e completo no app, do '
-        'zero. Ele não é somado nem comparado com os dados que já estão lá.',
-    'Por isso, devolva TODAS as seções e TODOS os itens, inclusive os que não '
-        'mudaram, com todos os campos e o mesmo id. O que você deixar de fora '
-        'não vai existir no relatório novo. Nunca devolva só o que mudou.',
-    'Os dados são "itens" e "valores". Você pode omitir "instrucoesParaIA", '
-        '"descricao", "comoCadastrar", "campos" e "exemploDeItemNovo".',
-    'O relatório recebe o nome do arquivo, sem a extensão. Escolha um nome de '
-        'arquivo que a pessoa reconheça.',
+        'zero. Ele não é mesclado com os relatórios existentes e não apaga '
+        'nada do que já está salvo.',
+    'Por isso, devolva TODAS as seções e TODOS os itens existentes com o '
+        'mesmo id (além do que foi criado/editado). Nunca devolva só o diff.',
+    'Para economizar tokens e evitar cortes: você PODE OMITIR '
+        '"instrucoesParaIA", "descricao", "comoCadastrar", "campos" e '
+        '"exemploDeItemNovo", devolvendo apenas o cabeçalho ("app", '
+        '"versaoFormato", "versaoApp", "nomeRelatorio", "exportadoEm") e os '
+        'dados ("valores" ou "itens") de cada seção.',
+    'Preencha "nomeRelatorio" com um nome curto que a pessoa reconheça (ex.: '
+        '"Dezembro 2026 - Atualizado"). O app usa esse nome ao colar o JSON.',
+    'Devolva o JSON completo dentro de um único bloco de código ```json ... ``` '
+        '(para a pessoa usar o botão "Colar JSON" no app) e, se a plataforma '
+        'permitir, também para download como .json UTF-8 válido, sem '
+        'comentários e sem "...".',
+    'Mantenha "app": "carteira_educada" e "versaoFormato": 3.',
+    'Dinheiro é sempre inteiro em centavos: R\$ 1.500,00 é 150000.',
     'Pergunte o que faltar antes de cadastrar. Não invente valores.',
-    'Devolva um arquivo .json válido, em UTF-8, sem comentários e sem "..." no '
-        'lugar de dados.',
-    'Mantenha "app" e "versaoFormato".',
-    'Dinheiro é sempre inteiro em centavos: R\$ 1.500,00 é 150000. Nunca use '
-        'ponto, vírgula ou texto.',
-    'Para mudar um item fixo, anual ou cartão, mude só o item. Do mês atual em '
-        'diante, o que está previsto e sem alteração acompanha sozinho.',
-    'Para mudar só a partir de um mês futuro, copie os valores atuais para '
-        '"versoesAnteriores", com validoAte no mês anterior à mudança, e '
-        'preencha validoDesde com o mês da mudança.',
-    'Para encerrar um item fixo, anual ou cartão, preencha validoAte.',
-    'Não crie receitas, despesas ou faturas de um mês para itens fixos, anuais '
-        'ou cartões novos: o app cria.',
-    'O app confere o arquivo e mostra um resumo. O relatório só é criado com a '
-        'confirmação da pessoa, e os outros relatórios não mudam.',
+    'Para mudar um item fixo, anual ou cartão a partir de hoje, mude o item; '
+        'do mês atual em diante, lançamentos previstos sem alteração '
+        'acompanham sozinhos. Para mudar só a partir de um mês futuro, copie '
+        'os valores antigos para "versoesAnteriores" (com validoAte no mês '
+        'anterior à mudança) e preencha validoDesde com o mês da mudança. Para '
+        'encerrar um item sem perder histórico, preencha validoAte.',
+    'Não crie lançamentos mensais para itens fixos, anuais ou cartões novos '
+        'que ainda não tenham valor real/fatura informados: o app gera.',
+    'O app valida tudo e mostra a tela de conferência (com resumo das '
+        'alterações) antes de criar o relatório.',
   ],
 };
