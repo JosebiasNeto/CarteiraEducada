@@ -6,6 +6,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ### Adicionado
 
+- **Fase 0 — Arquitetura AI-First via MCP e Firestore Read-Only:**
+  - Especificação técnica completa em `docs/ARQUITETURA_MCP.md` (modelo Firestore, servidor MCP remoto com OAuth 2.1, engine de mutações e algoritmo de Desfazer ordenado em cascata, prompts com orientação de Open Finance pelo usuário e UI personalizável).
+  - Regras de segurança `firestore.rules` (escrita financeira bloqueada no cliente; único documento gravável pelo cliente é `users/{uid}/preferences/ui`; coleções OAuth internas bloqueadas), `firestore.indexes.json` e configuração em `firebase.json`.
+  - Decisões **D33–D35** em `docs/DECISOES.md`, `docs/ESTRATEGIA.md` (v6), `AGENTS.md` e `tool/check_boundaries.sh` atualizados para a nova arquitetura.
+
 - **Conversa com IA via JSON (`lib/domain/rules/ai_prompt.dart`, `backup_schema.dart`):** prompts prontos em 4 objetivos (*Conversar e atualizar*, *Fatura de cartão*, *Montar do zero*, *Extrato bancário*), opção **Copiar tudo (Prompt + JSON)** e manual completo `instrucoesParaIA` no arquivo JSON explicando as 5 abas, fórmulas de sobra/investimento e playbooks passo a passo.
 - **Regra explícita de fatura vs. extrato no modelo JSON:** tudo o que vem na fatura do cartão de crédito (compras avulsas, parcelamentos e assinaturas recorrentes) fica 100% em `cartoes` e `faturasDosMeses`, enquanto `despesasFixas` e `despesasDosMeses` representam apenas gastos pagos direto da conta/caixa.
 - **Colar JSON da IA e conferência com diff (`backup_diff.dart`, `import_preview_screen.dart`, `import_flow.dart`):** botão **Colar JSON da IA** em Configurações (lê direto da área de transferência ou abre editor manual), extração inteligente de blocos ```` ```json ```` mesmo com exemplos no texto, resumo comparativo (*diff*) contra o relatório ativo, e opção de renomear o relatório na tela de conferência.

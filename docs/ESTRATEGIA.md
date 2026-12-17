@@ -1,29 +1,31 @@
 # Estratégia de produto e arquitetura — Carteira Educada
 
-> Versão 5 · 2026-12-03 · Atualizada para a reorganização 0.7.0 (`REORGANIZACAO_0_7.md`). Incorpora as **decisões definitivas do Neto** (✅), inclusive D1, D2 e D12 a D15, e a leitura da planilha original.
-> Este documento não contém código do app. O que está marcado como 🟦 **proposta** só vale depois do OK do Neto (veja a tabela de decisões em `docs/DECISOES.md`).
+> Versão 6 · 2026-12-17 · Atualizada para a virada **AI-First via MCP + Cloud Firestore Read-Only** (`docs/ARQUITETURA_MCP.md`). Incorpora as **decisões definitivas do Neto** (✅), inclusive **D33–D35**, mantendo as regras financeiras fundamentais do Carteira Educada.
+> Este documento descreve o produto e suas regras. O detalhe técnico de coleções Firestore, tools MCP e Undo em cascata fica em `docs/ARQUITETURA_MCP.md`.
 
 ## 1. Proposta de valor e público
 
-**Em uma frase:** a organização financeira do mês em um app que já sabe quais são as suas contas. Você só confirma o que aconteceu.
+**Em uma frase:** um organizador financeiro **AI-first**: você conversa com sua IA favorita (ChatGPT, Claude ou Gemini) conectada via **MCP**, e o app Carteira Educada mostra seus dados financeiros organizados em tempo real com múltiplas visualizações — sem você precisar preencher formulários.
 
-O usuário monta **uma vez** o seu **mês base** (salário, aluguel, escola, assinaturas, cartões com meta). Todo mês o app já abre preenchido. O trabalho do usuário passa a ser **marcar o que foi executado** ("recebi", "paguei"), **ajustar** o que mudou naquele mês e **atualizar a fatura** de cada cartão para ver se está dentro da meta. A sobra do que foi executado entra no investimento e a falta sai dele.
+Na prática:
+- **Entrada 100% pela IA (MCP):** a IA conduz perguntas curtas para montar o **mês base** junto com você, orienta sobre **Open Finance** (você pode conectar seu **Belvo** por conta própria na sua IA, se quiser) ou pede **extratos bancários e faturas de cartão dos últimos meses**, atualizando tudo direto no seu painel.
+- **App 100% visual e somente leitura nos dados financeiros:** você acompanha metas dos cartões, mês atual, mês base, patrimônio, projeção e insights em múltiplas interfaces e paletas de cores personalizáveis.
+- **Controle e segurança com Histórico da IA + Desfazer em cascata:** cada item alterado pela IA aparece separado no histórico do app, onde você pode **desfazer de forma ordenada** (ex.: ao desfazer a criação de um cartão, todas as faturas/lançamentos vinculados a ele são desfeitos automaticamente em ordem).
 
 **Diferenciais**
 
-- **Sem conta, sem login e sem assinatura.** Funciona sem internet (só o botão "Atualizar Selic" a usa). Os dados nunca saem do aparelho, a não ser que o usuário exporte um backup.
-- **Pagamento único** (~R$ 19,90), sem compras no app. A maior parte dos apps de finanças do mercado cobra assinatura, pede cadastro ou conexão com o banco.
-- **Método simples (mês base + confirmação)** em vez de anotar cada gasto. Leva poucos minutos por semana.
-- **Meta por cartão de crédito**, que é onde o orçamento costuma estourar.
-- **Visão de futuro:** os próximos meses aparecem já preenchidos, com as despesas anuais (IPVA, IPTU, matrícula) no mês certo, e podem ser editados para programar receitas e despesas futuras.
+- **Visualizador de alta clareza para quem usa IA no dia a dia:** a IA conversa e estrutura os dados; o Carteira Educada entrega a parte visual, os cálculos exatos em centavos e a organização mensal que o chat não consegue manter sozinho.
+- **Conexão universal via MCP (OAuth 2.1):** funciona direto no ChatGPT, Claude e Gemini com login da mesma conta Firebase do aplicativo.
+- **Sem acesso direto nosso a senhas bancárias:** não contratamos nem operamos Open Finance em nome do usuário; orientamos o uso próprio (Belvo) ou envio de extratos e faturas na conversa.
+- **Método simples (mês base + metas por cartão + confirmação)** herdado da planilha Carteira Educada.
+- **Visão de futuro:** os próximos meses aparecem já preenchidos, com as despesas anuais (IPVA, IPTU, matrícula) no mês certo.
 
 **Público principal**
 
-- Pessoas com renda previsível (CLT, servidor, autônomo com receita regular) e um ou mais cartões, que hoje usam planilha (inclusive a própria Carteira Educada), caderno ou nada.
-- Quem desistiu de apps que exigem lançar cada gasto ou que pedem acesso ao banco.
-- Quem valoriza privacidade e não quer assinatura.
+- Pessoas com renda previsível ou variável acompanhada por IA, com um ou mais cartões, que já usam ChatGPT/Claude/Gemini e querem ver suas finanças organizadas em um painel vivo sem digitação manual.
+- Quem quer flexibilidade de conversar (mandar PDF de fatura, extrato ou conversar por voz/texto) sem perder o rigor das regras de mês base, fatura única e projeção patrimonial.
 
-**Fora do público (por enquanto):** controle de empresa, de vários usuários ou de casal com aparelhos sincronizados (exigiria nuvem), e quem quer importação automática de extrato.
+**Fora do público (por enquanto):** controle contábil/fiscal de empresa e agregação bancária direta dentro do app.
 
 ## 2. A planilha original e os conceitos
 
@@ -225,14 +227,12 @@ Notas:
 
 ## 8. Arquitetura recomendada
 
-### 8.1 Banco local — **Drift (SQLite)** · ✅ D2
+### 8.1 Persistência e sincronização — **Cloud Firestore + MCP (`mcp-server/`)** · ✅ D33
 
-- O modelo é **relacional** (versões, origens, meses) e precisa de **transações** (gerar um mês e aplicar a edição do mês base são operações atômicas).
-- **Consultas reativas** (`watch`): a tela se atualiza sozinha quando um lançamento muda.
-- **Migrações com ferramentas de teste** (dump do esquema e teste de migração entre versões): essencial num app sem servidor, em que o banco do usuário é o único dado que existe.
-- Tipagem forte e SQL verificado em tempo de compilação.
-- Por que não as outras: `sqflite` exige SQL à mão sem tipagem nem reatividade; Hive CE e similares são chave-valor e não servem bem para consultas por mês com relações e migrações.
-- Custo: geração de código (`build_runner`). Aceitável.
+- **Fonte única de verdade na nuvem (Cloud Firestore):** permite que ChatGPT, Claude e Gemini escrevam diretamente via servidor **MCP remoto** (Firebase Functions v2 / Cloud Run + OAuth 2.1 ligado ao Firebase Auth) enquanto o app reflete tudo ao vivo via `snapshots()`, inclusive com cache offline nativo do Firestore.
+- **App 100% leitura nos dados financeiros:** as `firestore.rules` bloqueiam escrita do cliente em todas as coleções financeiras; apenas `users/{uid}/preferences/ui` (tema, cores, modo de interface) é gravável pelo cliente.
+- **Histórico auditável e Undo ordenado (✅ D35):** toda mutação do MCP grava em `mutations/` com `seq`, `entityKey`, `dependsOnEntities` e snapshots `before`/`after`. O app exibe cada ação da IA e permite desfazer de forma ordenada (com cascata automática de dependentes) via Cloud Function `undoMutation`.
+- *(Histórico: entre a 0.1.0 e a 0.9.0, o app usou banco local Drift/SQLite pela D2 e exportação/importação JSON pelas D8/D20/D32, substituídos na v2 pela arquitetura MCP + Firestore.)*
 
 ### 8.2 Gerenciamento de estado — **Signals** (`package:signals`), igual ao dpa · ✅ D1
 
@@ -294,16 +294,12 @@ Codegen do Drift: `dart run build_runner build --force-jit` (o `--force-jit` é 
 
 Em uso: `drift`, `drift_flutter`, `path_provider`, `signals`, `get_it` e `flutter_localizations` (SDK). Dev: `drift_dev` e `build_runner`. Previstas: `share_plus` (exportar backup pela folha de compartilhamento do sistema), `file_picker` (restaurar). Fontes no próprio app, sem download em tempo de execução. Nenhuma usa a internet; confira isso em cada dependência nova. A permissão `INTERNET` do Android existe só para o botão "Atualizar Selic", feito com `dart:io`. No iOS, HTTPS não exige configuração.
 
-## 9. Backup e exportação (✅ D8)
+## 9. Conversa com IA via MCP e Open Finance orientado (✅ D33, D34, D35)
 
-- **Um arquivo só (✅ D20):** o mesmo JSON serve de backup, de restauração e de conversa com a IA que a pessoa já usa. O arquivo leva o nome do relatório ativo, no formato v3 (`versaoFormato`), com instruções para a IA e todas as seções descritas, mesmo vazias.
-- **Exportar:** pela folha de compartilhamento do sistema. O usuário escolhe onde salvar ou para qual app enviar. Quem envia é o sistema, não o app.
-- **Importar (✅ D21):** escolher o arquivo → validar → mostrar o **resumo do relatório** (itens por seção e avisos) → confirmar → criar um **relatório novo** numa transação → perguntar se ele passa a ser o ativo. Arquivo inválido nunca é aplicado: os erros podem ser copiados para a IA.
-- **Regras da importação:** o arquivo é o relatório inteiro, sem mescla. Seção ausente fica vazia, com aviso. Do mês atual em diante, o previsto sem alteração segue o mês base do arquivo; o resto prevalece como veio. Os formatos v1 e v2 continuam aceitos e são convertidos.
-- **Catálogo:** campo novo no app entra em `lib/domain/rules/backup_schema.dart`, que gera as descrições, a validação e o resumo da importação.
-- **Lembrete:** se o último backup tiver mais de 30 dias, um aviso discreto no Início.
-- **Backup do sistema:** o banco fica na pasta de dados do app e entra no backup do iCloud e no Auto Backup do Android. Manter isso ativo e explicar na ajuda. É uma rede de segurança que não depende do app.
-- **Sem criptografia no MVP**: o arquivo fica sob controle do usuário. Pós-MVP: exportação **CSV** por mês (para planilha) e bloqueio do app com biometria ou PIN.
+- **Conexão única por usuário:** o usuário conecta a URL do servidor MCP do Carteira Educada no ChatGPT, Claude ou Gemini e autentica via OAuth 2.1 com a mesma conta Firebase do aplicativo.
+- **Entrevista guiada e leitura de documentos:** o MCP fornece tools e prompts que orientam a IA a montar o mês base passo a passo, perguntar sobre **Open Finance** (indicando que o próprio usuário pode usar o **Belvo** por conta própria, se quiser) e, caso não use, solicitar extratos bancários e faturas de cartão dos últimos meses.
+- **Regra rígida da fatura:** compras, parcelamentos e assinaturas recorrentes que vêm na fatura ficam 100% no cartão e na fatura (`cards` + `entries` de cartão), nunca em despesas fixas ou do mês.
+- **Histórico e Desfazer em cascata:** toda alteração da IA fica registrada no Histórico da IA no app, com prévia e reversão ordenada via `undoMutation`.
 
 ## 10. Monetização nas lojas (✅ D7)
 

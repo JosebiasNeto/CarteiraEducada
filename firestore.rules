@@ -1,0 +1,223 @@
+rules_version = '2';
+
+// ============================================================================
+// Carteira Educada v2 — Cloud Firestore Security Rules
+// Arquitetura: AI-First via MCP (Admin SDK) + App Flutter Read-Only
+// ============================================================================
+//
+// Modelo de Dados Assumido (Assumed Data Model)
+// ----------------------------------------------------------------------------
+// Todas as coleções financeiras e de auditoria pertencentes ao usuário são
+// gravadas EXCLUSIVAMENTE no servidor via Firebase Admin SDK (servidor MCP e
+// Cloud Function `undoMutation`). O cliente (App Flutter) possui apenas acesso
+// de leitura (`read`) aos próprios dados e escrita validada em `preferences/ui`.
+//
+// 1. Collection: users/{uid} (somente leitura pelo dono)
+//    - activeReportId: string
+//    - createdAt: timestamp
+//    - updatedAt: timestamp
+//
+// 2. Document: users/{uid}/preferences/ui (ÚNICO documento gravável pelo cliente)
+//    - themeMode: string ('system' | 'light' | 'dark') [obrigatório]
+//    - colorPreset: string ('gold' | 'emerald' | 'sapphire' | 'terracotta' | 'violet' | 'slate') [obrigatório]
+//    - layoutPreset: string ('executive' | 'detailed' | 'visual') [obrigatório]
+//    - density: string ('comfortable' | 'compact') [obrigatório]
+//    - updatedAt: timestamp (== request.time) [obrigatório]
+//
+// 3. Collection: users/{uid}/reports/{reportId} (somente leitura pelo dono)
+//    - name: string, createdAt: timestamp, updatedAt: timestamp
+//
+// 4. Collection: users/{uid}/reports/{reportId}/settings/{settingId} (somente leitura)
+//    - firstMonth: int, initialInvestmentCents: int, annualRateBps: int,
+//      selicUpdatedAt: timestamp|null, onboardingState: string,
+//      openFinanceGuidanceStatus: string
+//
+// 5. Collection: users/{uid}/reports/{reportId}/cards/{cardId} (somente leitura)
+//    - nickname: string, lastDigits: string|null, goalCents: int,
+//      validFrom: int|null, validTo: int|null, sortOrder: int, versions: list
+//
+// 6. Collection: users/{uid}/reports/{reportId}/recurring/{itemId} (somente leitura)
+//    - kind: string, name: string, amountCents: int, isInvestmentMove: bool,
+//      validFrom: int|null, validTo: int|null, sortOrder: int, versions: list
+//
+// 7. Collection: users/{uid}/reports/{reportId}/annual/{itemId} (somente leitura)
+//    - kind: string, name: string, monthOfYear: int, amountCents: int,
+//      isInvestmentMove: bool, validFrom: int|null, validTo: int|null, versions: list
+//
+// 8. Collection: users/{uid}/reports/{reportId}/months/{monthKey} (somente leitura)
+//    - monthKey: int, generatedAt: timestamp
+//
+// 9. Collection: users/{uid}/reports/{reportId}/months/{monthKey}/entries/{entryId} (somente leitura)
+//    - monthKey: int, referenceMonthKey: int|null, kind: string, source: string,
+//      sourceId: string|null, name: string, baseCents: int, plannedCents: int,
+//      actualCents: int|null, goalCents: int|null, isInvestmentMove: bool,
+//      status: string, note: string|null, updatedAt: timestamp
+//
+// 10. Collection: users/{uid}/reports/{reportId}/investmentMoves/{moveId} (somente leitura)
+//     - monthKey: int, amountCents: int, note: string|null, createdAt: timestamp
+//
+// 11. Collection: users/{uid}/reports/{reportId}/insights/{insightId} (somente leitura)
+//     - title: string, body: string, severity: string, monthKey: int|null,
+//       createdAt: timestamp, dismissed: bool
+//
+// 12. Collection: users/{uid}/reports/{reportId}/mutations/{mutationId} (somente leitura)
+//     - seq: int, createdAt: timestamp, toolName: string, clientName: string,
+//       summary: string, entityKey: string, dependsOnEntities: list, ops: list,
+//       status: string, undoneAt: timestamp|null, undoneByRootId: string|null
+//
+// 13. Coleções internas OAuth 2.1 (bloqueadas para todos os clientes):
+//     - oauthClients/{clientId}
+//     - oauthCodes/{codeId}
+//     - oauthTokens/{tokenId}
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ========================================================================
+    // Funções Auxiliares (Helper Functions)
+    // ========================================================================
+
+    // Verifica se a requisição possui usuário autenticado no Firebase Auth.
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Verifica se o usuário autenticado é o proprietário do caminho `uid`.
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    // Garante que o documento enviado contém todos os campos obrigatórios.
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Garante esquema estrito: apenas os campos permitidos podem estar presentes.
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ========================================================================
+    // Validadores de Domínio (Domain Validators)
+    // ========================================================================
+
+    // Valida estritamente o único documento gravável pelo cliente (`preferences/ui`).
+    // Aplicado tanto em `create` quanto em `update` para evitar bypass de esquema,
+    // poluição de campos, adulteração de tipos ou manipulação de timestamp.
+    function validUiPreferences() {
+      let allowedFields = [
+        'themeMode',
+        'colorPreset',
+        'layoutPreset',
+        'density',
+        'updatedAt'
+      ];
+      let data = request.resource.data;
+      return hasOnlyAllowedFields(allowedFields)
+          && hasRequiredFields(allowedFields)
+          && data.themeMode is string
+          && data.themeMode in ['system', 'light', 'dark']
+          && data.colorPreset is string
+          && data.colorPreset in ['gold', 'emerald', 'sapphire', 'terracotta', 'violet', 'slate']
+          && data.layoutPreset is string
+          && data.layoutPreset in ['executive', 'detailed', 'visual']
+          && data.density is string
+          && data.density in ['comfortable', 'compact']
+          && data.updatedAt is timestamp
+          && data.updatedAt == request.time;
+    }
+
+    // ========================================================================
+    // Negação Padrão na Raiz (Default Deny)
+    // ========================================================================
+    // Qualquer caminho não declarado explicitamente abaixo é negado por padrão.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ========================================================================
+    // Coleções Internas do Servidor OAuth 2.1 (Somente Admin SDK)
+    // ========================================================================
+    match /oauthClients/{clientId} {
+      allow read, write: if false;
+    }
+
+    match /oauthCodes/{codeId} {
+      allow read, write: if false;
+    }
+
+    match /oauthTokens/{tokenId} {
+      allow read, write: if false;
+    }
+
+    // ========================================================================
+    // Dados do Usuário (Isolamento por `uid` + App Somente Leitura)
+    // ========================================================================
+    match /users/{uid} {
+      // Perfil raiz do usuário: leitura apenas pelo dono; escrita exclusiva via Admin SDK.
+      allow read: if isOwner(uid);
+      allow write: if false;
+
+      // Único documento gravável diretamente pelo app Flutter: preferências visuais de UI.
+      match /preferences/ui {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validUiPreferences();
+        allow delete: if false;
+      }
+
+      // Relatórios financeiros e todas as subcoleções de domínio e auditoria.
+      // Leitura permitida apenas ao dono autenticado; qualquer escrita é bloqueada
+      // para clientes (executada via transações no servidor MCP ou `undoMutation`).
+      match /reports/{reportId} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+
+        match /settings/{settingId} {
+          allow read: if isOwner(uid);
+          allow write: if false;
+        }
+
+        match /cards/{cardId} {
+          allow read: if isOwner(uid);
+          allow write: if false;
+        }
+
+        match /recurring/{itemId} {
+          allow read: if isOwner(uid);
+          allow write: if false;
+        }
+
+        match /annual/{itemId} {
+          allow read: if isOwner(uid);
+          allow write: if false;
+        }
+
+        match /months/{monthKey} {
+          allow read: if isOwner(uid);
+          allow write: if false;
+
+          match /entries/{entryId} {
+            allow read: if isOwner(uid);
+            allow write: if false;
+          }
+        }
+
+        match /investmentMoves/{moveId} {
+          allow read: if isOwner(uid);
+          allow write: if false;
+        }
+
+        match /insights/{insightId} {
+          allow read: if isOwner(uid);
+          allow write: if false;
+        }
+
+        match /mutations/{mutationId} {
+          allow read: if isOwner(uid);
+          allow write: if false;
+        }
+      }
+    }
+  }
+}

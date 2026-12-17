@@ -10,7 +10,11 @@ Vale para qualquer IA (Claude Code, Antigravity, Cursor). **Responda sempre em p
 
 ## Visão do projeto
 
-App de organização financeira mensal, baseado na planilha **Carteira Educada**. O usuário monta um **mês base** (receitas e despesas recorrentes e **cartões, sem limite de quantidade**, cada um com meta), o app gera cada mês, e o usuário marca o que foi **executado**. O valor investido é calculado a partir disso.
+App de organização financeira mensal **AI-first via MCP** (`docs/ARQUITETURA_MCP.md`, `docs/ESTRATEGIA.md`). Toda a entrada e edição de dados financeiros acontece na conversa com a IA externa (ChatGPT, Claude ou Gemini) conectada ao servidor **MCP remoto** (`mcp-server/`, Cloud Functions v2 / Cloud Run + OAuth 2.1 + Firebase Auth), que grava transacionalmente no **Cloud Firestore** (incluindo orientações de Open Finance pelo próprio usuário via Belvo ou envio de extratos/faturas dos últimos meses).
+
+O aplicativo Flutter atua como painel visual **100% somente leitura** dos dados financeiros em tempo real (`snapshots()`), oferecendo múltiplas interfaces/visualizações, troca de cores/temas (`users/{uid}/preferences/ui`) e o **Histórico da IA** com **Desfazer (Undo) ordenado em cascata** (via Cloud Function `undoMutation`).
+
+> **Transição em andamento (Fases 0–4):** o código atual em `lib/` ainda está sendo migrado do armazenamento local Drift (v0.9.0) para Firebase Auth + Firestore Read-Only + `mcp-server/`. As regras financeiras puras em `lib/domain/` permanecem a fonte de verdade para os cálculos.
 
 ### As 5 abas
 
@@ -58,12 +62,14 @@ Detalhes, decisões (D1–D31) e escopo: `docs/REORGANIZACAO_0_7.md`, `docs/ESTR
 - Flutter (Dart), somente **iOS e Android**. Toolchain de referência: **Flutter 3.50.2 / Dart 3.14** (`sdk: ^3.14.0`), **Gradle 9.5.0**, **AGP 9.3.1** e **Kotlin 2.4.20** (built-in Kotlin).
 - **Imports de UI:** usar `package:material_ui/material_ui.dart` (`package:flutter/material.dart` está depreciado desde o Flutter 3.47).
 - **Design System:** tokens, tema claro/escuro e componentes ficam em `lib/design_system/` (`docs/DESIGN_SYSTEM.md`). Não use cores hardcoded (`Colors.green`, `Colors.amber`, etc.) em `lib/features/`; consuma `context.appColors` e `AppPalette`.
-- **Offline, com duas exceções técnicas/pontuais:** o botão **"Atualizar Selic"** (Investimentos) lê a taxa na API pública do Banco Central, só quando a pessoa toca, sem enviar dados dela (`lib/data/selic/selic_client.dart`, com `dart:io`), e a engine do **Shorebird** (`shorebird.yaml`) consulta `api.shorebird.dev` para verificar e baixar patches OTA, também sem enviar dados do usuário. Por isso, o manifest principal do Android tem a permissão `INTERNET`; o iOS não precisa de nada para HTTPS. Fora isso: sem Firebase, sem backend, sem web e sem outras chamadas de rede. Não adicione dependência que exija internet para coleta/rastreamento (analytics, anúncios, crash report remoto, fontes baixadas em tempo de execução).
+- **Arquitetura AI-First & Rede (em transição para v2):**
+  - Escrita financeira exclusiva via servidor **MCP remoto** (`mcp-server/`, TypeScript, Cloud Functions v2 / Cloud Run + OAuth 2.1) gravando no **Cloud Firestore**; as `firestore.rules` bloqueiam escrita financeira pelo cliente (exceto `users/{uid}/preferences/ui`, de tema/cores/UI).
+  - No app Flutter: apenas Firebase oficial (`firebase_core`, `firebase_auth`, `cloud_firestore`, `cloud_functions`), consulta à Selic do Banco Central (`lib/data/selic/selic_client.dart`) e engine OTA do Shorebird (`shorebird.yaml`). **Proibido** adicionar pacotes de telemetria, analytics, anúncios, crash report remoto, fontes baixadas em tempo de execução ou clientes HTTP genéricos (`http`, `dio`).
 - **Estado: signals v7** (D1). Pacote `signals` (`^7.1.0`), importado como `package:signals/signals_flutter.dart`.
   - Use `SignalBuilder(builder: (context) => ...)` — **proibido** `Watch(...)`, `.watch(context)`, `.unwatch()` e `SignalsMixin`.
   - Stores em `lib/features/<aba>/store/` mantêm signals privados (`signal(...)`) expostos apenas como `ReadonlySignal` (`.readonly()`), guardam `_isDisposed` antes de mutar após `await`, usam `computed(...)` para derivações, `batch()` em múltiplas escritas e encerram `StreamSubscription`/`EffectCleanup` no `dispose()`.
   - Injeção de dependência com `GetIt` em `lib/app/setup.dart`. **Proibido:** Riverpod, Provider, Bloc e `ChangeNotifier` para estado global.
-- **Banco local: Drift (SQLite)** (D2), em `lib/data/db/`. Codegen (`build_runner`) é restrito ao Drift (não usar para `freezed`/`json_serializable`). Depois de mudar tabelas, rode `dart run build_runner build --force-jit` e versione o `*.g.dart` gerado.
+- **Persistência (em migração da v0.9.0 → v2):** atualmente Drift (SQLite) em transição para **Cloud Firestore (somente leitura)** + `firebase_auth` + `cloud_functions` (para `undoMutation`), conforme `docs/ARQUITETURA_MCP.md`. Enquanto o Drift permanecer durante a migração, rode `dart run build_runner build --force-jit` se alterar tabelas.
 - Pacote Dart: `carteira_educada`.
 - Identificador **definitivo** no Android e no iOS: `app.web.carteiraeducada` (D9, de `carteiraeducada.web.app`). Não muda depois de publicado: não troque sem o Neto.
 
@@ -93,7 +99,7 @@ Nenhuma regra entra por antecipação. Toda regra automatizada só nasce quando 
 |---|---|---|---|---|---|
 | **R1** | `lib/core/` e `lib/domain/` são Dart puro (sem Flutter, `material_ui`, Drift, Signals ou `features/`/`data/`) | Acoplamento de regra de negócio com UI/banco | Regras testáveis em Dart puro sem `WidgetTester` ou SQLite | grep no CI, ~0,1s | Invariante permanente do projeto |
 | **R2** | `lib/design_system/` não importa `data/` ou `db/` | Acoplamento visual com persistência | Componentes reutilizáveis e independentes de banco | grep no CI | Deixar de existir `lib/design_system/` |
-| **R3** | Contrato offline: sem pacotes de rede/telemetria em `lib/`, e `HttpClient` só em `lib/data/selic/` | Adição acidental de SDK com rede ou font downloader | Privacidade offline garantida (exceções: Selic e engine Shorebird) | grep no CI | Se o app deixar de ser offline-first |
+| **R3** | Contrato de rede e privacidade: proibido pacotes de telemetria/analytics/crash/anúncios, clientes HTTP genéricos (`http`, `dio`) e fontes remotas em `lib/`; `HttpClient` só em `lib/data/selic/` | Adição acidental de SDK com rastreamento, telemetria ou cliente HTTP arbitrário | Privacidade garantida (permitidos apenas Firebase oficial Auth/Firestore/Functions, Selic e Shorebird) | grep no CI | Invariante permanente do projeto |
 | **R4** | Toolchain atual: proibido `package:flutter/material.dart` e API legada `Watch(` do `signals` v6 | Uso misto de API depreciada após upgrade para Flutter 3.50 / signals v7 | Código uniforme e sem `deprecated_member_use` | grep no CI | Upgrade futuro de API |
 | **R5** | Proibido `Colors.(green\|amber\|red\|orange)` hardcoded em `lib/features/` | Baixo contraste em dark mode antes do Design System (2026-12-09) | Todas as telas respeitam `AppColors` nos temas claro e escuro | grep no CI | Se o Design System for removido |
 

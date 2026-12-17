@@ -28,9 +28,10 @@ if HITS=$(rg -n "(\.\./)+data/|package:carteira_educada/data/" lib/design_system
   fail "[R2] lib/design_system/ não pode importar data/ ou db/" "$HITS"
 fi
 
-# R3. Contrato offline: proibido pacotes de rede/telemetria em lib/, e HttpClient só em selic/.
-if HITS=$(rg -n "package:(http|dio|firebase_|sentry_flutter|google_fonts|datadog_flutter_plugin|rollbar_flutter|bugsnag_flutter)/" lib/ 2>/dev/null); then
-  fail "[R3] proibido adicionar pacotes de rede/telemetria/fontes remotas em lib/" "$HITS"
+# R3. Privacidade e contrato de rede: proibido telemetria/analytics/crash/HTTP genérico/fontes remotas em lib/;
+#     HttpClient só em selic/ (permitidos apenas Firebase oficial: firebase_core, firebase_auth, cloud_firestore, cloud_functions).
+if HITS=$(rg -n "package:(http|dio|firebase_analytics|firebase_crashlytics|firebase_performance|firebase_messaging|sentry_flutter|google_fonts|datadog_flutter_plugin|rollbar_flutter|bugsnag_flutter)/" lib/ 2>/dev/null); then
+  fail "[R3] proibido adicionar pacotes de telemetria/analytics/HTTP genérico/fontes remotas em lib/" "$HITS"
 fi
 if HITS=$(rg -n "\bHttpClient\b" lib/ --glob '!lib/data/selic/**' 2>/dev/null); then
   fail "[R3] uso direto de HttpClient só é permitido em lib/data/selic/" "$HITS"
