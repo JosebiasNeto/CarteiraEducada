@@ -67,3 +67,7 @@ videos/public/audio/
 
 # Relatórios gerados pelo Gradle
 android/build/
+
+# Servidor MCP remoto
+mcp-server/node_modules/
+mcp-server/dist/

@@ -1,0 +1,30 @@
+{
+  "name": "carteira-educada-mcp",
+  "version": "2.0.0",
+  "description": "Servidor MCP remoto (OAuth 2.1 + Firebase Functions v2) e engine de mutações/undo do Carteira Educada v2",
+  "type": "module",
+  "engines": {
+    "node": "22"
+  },
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "dev": "tsx src/local_server.ts",
+    "stdio": "tsx src/stdio.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.4.0",
+    "firebase-functions": "^6.3.2",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.2",
+    "@types/node": "^22.15.3",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.4"
+  }
+}
