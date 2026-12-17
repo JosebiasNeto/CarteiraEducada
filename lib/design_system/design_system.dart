@@ -1,3 +1,4 @@
+export 'components/app_allocation_bar.dart';
 export 'components/app_badge.dart';
 export 'components/app_brand_mark.dart';
 export 'components/app_card.dart';
@@ -5,6 +6,7 @@ export 'components/app_collapsible_section.dart';
 export 'components/app_form_sheet.dart';
 export 'components/app_month_header.dart';
 export 'components/app_section_header.dart';
+export 'components/app_sparkline_chart.dart';
 export 'components/app_total_card.dart';
 export 'components/app_totals_strip.dart';
 export 'components/app_value_row.dart';

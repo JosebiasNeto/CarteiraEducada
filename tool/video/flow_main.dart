@@ -1,12 +1,10 @@
-// Entrada que dirige o app real (com os dados fictícios de
-// tool/screenshots/seed_main.dart) para gravar o vídeo "meta por cartão".
+// Entrada que dirige o app real (com o Modo Demonstração de seed_main.dart)
+// para gravar fluxos de demonstração do Carteira Educada v2.
 // Uso: flutter run -t tool/video/flow_main.dart -d <simulador>
-// Não é usada pelo app em produção. Os toques são eventos de ponteiro reais.
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:carteira_educada/features/shared/widgets/money_field.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
@@ -38,11 +36,6 @@ Future<Element> _wait(bool Function(Element) test, String what) async {
   throw StateError('não achei: $what');
 }
 
-bool Function(Element) _text(String s) => (e) {
-  final w = e.widget;
-  return w is Text && (w.data ?? '').startsWith(s);
-};
-
 bool Function(Element) _key(String k) => (e) => e.widget.key == Key(k);
 
 Future<void> _tapAt(Offset p) async {
@@ -60,31 +53,6 @@ Future<void> tap(bool Function(Element) test, String what) async {
   await _tapAt(box.localToGlobal(box.size.center(Offset.zero)));
 }
 
-Future<void> typeDigits(String digits) async {
-  final field = await _wait(
-    (e) => e.widget is EditableText,
-    'campo de valor',
-  );
-  final c = (field.widget as EditableText).controller;
-  // O campo já traz a fatura atual: apaga antes, como a pessoa faria.
-  while (c.text.isNotEmpty) {
-    final old = c.value;
-    c.value = const CurrencyInputFormatter().formatEditUpdate(
-      old,
-      old.copyWith(text: old.text.substring(0, old.text.length - 1)),
-    );
-    await Future<void>.delayed(const Duration(milliseconds: 90));
-  }
-  for (final d in digits.split('')) {
-    final old = c.value;
-    c.value = const CurrencyInputFormatter().formatEditUpdate(
-      old,
-      old.copyWith(text: old.text + d),
-    );
-    await Future<void>.delayed(const Duration(milliseconds: 380));
-  }
-}
-
 Future<void> pause(double s) =>
     Future<void>.delayed(Duration(milliseconds: (s * 1000).round()));
 
@@ -99,27 +67,16 @@ Future<void> main() async {
 Future<void> _flow() async {
   final views = ui.PlatformDispatcher.instance.views;
   debugPrint('views=${views.length}');
-  // Espera o sinal do script de gravação (arquivo criado fora do app).
   while (!File('/tmp/ce_go').existsSync()) {
     await pause(0.2);
   }
   mark('inicio');
   await pause(1.5);
-  // 1) Início: metas dos cartões.
-  await tap(_text('Azulzinho'), 'barra Azulzinho');
-  mark('abre-fatura-azul');
-  await pause(1.8);
-  await typeDigits('135000');
-  mark('digitou-azul');
-  await pause(1.4);
-  await tap(_key('card-save-actual'), 'Salvar');
-  mark('salvou-azul');
-  await pause(2.4);
-  await tap(_text('Roxinho'), 'barra Roxinho');
-  mark('abre-fatura-roxo');
-  await pause(1.8);
-  await tap(_key('card-confirm-paid'), 'Salvar como paga');
-  mark('pagou-roxo');
-  await pause(3);
+  await tap(_key('home-connect-ai'), 'Conectar IA');
+  mark('conectar-ia');
+  await pause(2.0);
+  await tap(_key('copy-mcp-url'), 'Copiar URL MCP');
+  mark('copiou-url');
+  await pause(2.0);
   mark('fim');
 }

@@ -1,36 +1,17 @@
 import 'package:carteira_educada/app/app.dart';
 import 'package:carteira_educada/app/setup.dart';
 import 'package:carteira_educada/core/month/month_key.dart';
-import 'package:carteira_educada/data/db/app_database.dart';
-import 'package:carteira_educada/domain/models/models.dart';
-import 'package:carteira_educada/features/settings/store/base_store.dart';
-import 'package:drift/drift.dart' show driftRuntimeOptions;
-import 'package:drift/native.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 const dec = MonthKey(2026, 12);
 
 Future<void> pumpApp(WidgetTester tester) async {
-  // Tela de celular alta, para as listas caberem sem rolar.
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
   await tester.runAsync(() async {
-    await setupDependencies(
-      database: AppDatabase(NativeDatabase.memory()),
-      today: () => dec,
-    );
-    await getIt<BaseStore>().completeOnboarding(
-      recurring: const [
-        RecurringItem(
-          id: 0,
-          kind: FlowKind.income,
-          name: 'Salário',
-          amountCents: 500000,
-        ),
-      ],
-    );
+    await setupDependencies(useDemo: true, today: () => dec);
     await Future<void>.delayed(const Duration(milliseconds: 50));
   });
   await tester.pumpWidget(const CarteiraEducadaApp());
@@ -38,11 +19,11 @@ Future<void> pumpApp(WidgetTester tester) async {
 }
 
 void main() {
-  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-
   tearDown(() => getIt.reset());
 
-  testWidgets('cinco abas em português, abrindo no Início', (tester) async {
+  testWidgets('cinco abas em português no modo demonstração, abrindo no Início', (
+    tester,
+  ) async {
     await pumpApp(tester);
     for (final label in [
       'Início',
@@ -55,7 +36,7 @@ void main() {
     }
     expect(find.text('dezembro de 2026'), findsOneWidget);
     expect(find.text('Resumo do mês'), findsOneWidget);
-    expect(find.text('R\$ 5.000,00'), findsWidgets);
+    expect(find.text('Metas dos cartões'), findsOneWidget);
   });
 
   testWidgets('setas navegam entre meses e "Hoje" volta', (tester) async {
@@ -72,17 +53,15 @@ void main() {
     expect(find.text('dezembro de 2026'), findsWidgets);
   });
 
-  testWidgets('marcar uma receita como executada na aba Mês atual', (tester) async {
+  testWidgets('aba Mês atual é 100% leitura e exibe lançamentos da IA', (
+    tester,
+  ) async {
     await pumpApp(tester);
     await tester.tap(find.text('Mês atual'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Salário'));
-    await tester.pumpAndSettle();
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const Key('entry-confirm')));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-    });
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Executado'), findsOneWidget);
+    expect(find.text('Salário'), findsOneWidget);
+    expect(find.textContaining('Executado'), findsWidgets);
+    expect(find.byType(Dismissible), findsNothing);
+    expect(find.textContaining('Adicionar'), findsNothing);
   });
 }

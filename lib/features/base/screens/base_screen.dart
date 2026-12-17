@@ -3,12 +3,12 @@ import 'package:signals/signals_flutter.dart';
 
 import '../../../app/setup.dart';
 import '../../../core/money/money.dart';
+import '../../../core/month/month_key.dart';
 import '../../../design_system/design_system.dart';
 import '../../../domain/models/models.dart';
 import '../../settings/store/base_store.dart';
-import '../../settings/widgets/base_item_sheets.dart';
 
-/// Mês base: o modelo que gera cada mês.
+/// Mês base (100% leitura): o modelo recorrente e anual configurado via IA/MCP.
 class BaseScreen extends StatelessWidget {
   const BaseScreen({super.key});
 
@@ -20,89 +20,179 @@ class BaseScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Mês base')),
       body: SignalBuilder(
         builder: (context) {
-        final recurring = store.activeRecurring.value;
-        final incomes = recurring
-            .where((i) => i.kind == FlowKind.income)
-            .toList();
-        final expenses = recurring
-            .where((i) => i.kind == FlowKind.expense)
-            .toList();
-        final cards = store.activeCards.value;
-        final totals = store.totals.value;
-        // Sem lista preguiçosa: ela esqueceria as seções recolhidas.
-        return SingleChildScrollView(
-          padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: 28),
-          child: Column(
-            children: [
-              TotalsStrip(summary: totals, balanceLabel: 'Sobra para investir'),
-              CollapsibleSection(
-                title: 'Cartões',
-                hint: 'Meta de gasto. Não é despesa fixa.',
-                totalCents: totals.invoicesCents,
-                children: [
-                  for (var i = 0; i < cards.length; i++) ...[
-                    if (i > 0)
-                      Divider(height: 1, indent: 68, color: colors.border),
-                    _cardTile(context, store, cards[i]),
-                  ],
-                  if (cards.isNotEmpty)
-                    Divider(height: 1, color: colors.border),
-                  AddTile(
-                    key: const Key('add-card'),
-                    label: 'Adicionar cartão',
-                    onTap: () => showCardEditSheet(context, store),
+          final recurring = store.activeRecurring.value;
+          final annual = store.activeAnnual.value;
+          final incomes = recurring
+              .where((i) => i.kind == FlowKind.income)
+              .toList();
+          final expenses = recurring
+              .where((i) => i.kind == FlowKind.expense)
+              .toList();
+          final annualExpenses = annual
+              .where((a) => a.currentOrNext(store.today).kind == FlowKind.expense)
+              .toList();
+          final annualIncomes = annual
+              .where((a) => a.currentOrNext(store.today).kind == FlowKind.income)
+              .toList();
+          final cards = store.activeCards.value;
+          final totals = store.totals.value;
+
+          // Sem lista preguiçosa: ela esqueceria as seções recolhidas.
+          return SingleChildScrollView(
+            padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: 28),
+            child: Column(
+              children: [
+                TotalsStrip(
+                  summary: totals,
+                  balanceLabel: 'Sobra para investir',
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.sm,
+                    AppSpacing.lg,
+                    AppSpacing.xs,
                   ),
-                ],
-              ),
-              CollapsibleSection(
-                title: 'Despesas fixas',
-                hint: 'Contas de todo mês, sem os cartões',
-                totalCents: totals.expensesCents,
-                children: [
-                  for (var i = 0; i < expenses.length; i++) ...[
-                    if (i > 0)
-                      Divider(height: 1, indent: 16, color: colors.border),
-                    _recurringTile(context, store, expenses[i]),
-                  ],
-                  if (expenses.isNotEmpty)
-                    Divider(height: 1, color: colors.border),
-                  AddTile(
-                    key: const Key('add-expense'),
-                    label: 'Adicionar despesa fixa',
-                    onTap: () => showRecurringSheet(
-                      context,
-                      store,
-                      kind: FlowKind.expense,
+                  child: AppCard(
+                    padding: AppSpacing.cardPadding,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Alocação do Mês base',
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        AppAllocationBar(
+                          segments: [
+                            AppAllocationSegment(
+                              label: 'Despesas fixas',
+                              valueCents: totals.expensesCents > 0
+                                  ? totals.expensesCents
+                                  : 0,
+                              color: colors.negative,
+                            ),
+                            AppAllocationSegment(
+                              label: 'Metas cartões',
+                              valueCents: totals.invoicesCents > 0
+                                  ? totals.invoicesCents
+                                  : 0,
+                              color: colors.brandGold,
+                            ),
+                            AppAllocationSegment(
+                              label: 'Sobra p/ investir',
+                              valueCents: totals.forecastBalanceCents > 0
+                                  ? totals.forecastBalanceCents
+                                  : 0,
+                              color: colors.positive,
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-              CollapsibleSection(
-                title: 'Receitas fixas',
-                totalCents: totals.incomesCents,
-                children: [
-                  for (var i = 0; i < incomes.length; i++) ...[
-                    if (i > 0)
-                      Divider(height: 1, indent: 16, color: colors.border),
-                    _recurringTile(context, store, incomes[i]),
+                ),
+                CollapsibleSection(
+                  title: 'Cartões',
+                  hint: 'Meta de gasto. Não é despesa fixa.',
+                  totalCents: totals.invoicesCents,
+                  children: [
+                    for (var i = 0; i < cards.length; i++) ...[
+                      if (i > 0)
+                        Divider(height: 1, indent: 68, color: colors.border),
+                      _cardTile(context, store, cards[i]),
+                    ],
+                    if (cards.isEmpty)
+                      _emptyHint(
+                        context,
+                        'Peça à sua IA para cadastrar seus cartões e metas.',
+                      ),
                   ],
-                  if (incomes.isNotEmpty)
-                    Divider(height: 1, color: colors.border),
-                  AddTile(
-                    key: const Key('add-income'),
-                    label: 'Adicionar receita fixa',
-                    onTap: () => showRecurringSheet(
-                      context,
-                      store,
-                      kind: FlowKind.income,
+                ),
+                CollapsibleSection(
+                  title: 'Despesas fixas',
+                  hint: 'Contas de todo mês, sem os cartões',
+                  totalCents: totals.expensesCents,
+                  children: [
+                    for (var i = 0; i < expenses.length; i++) ...[
+                      if (i > 0)
+                        Divider(height: 1, indent: 16, color: colors.border),
+                      _recurringTile(context, store, expenses[i]),
+                    ],
+                    if (expenses.isEmpty)
+                      _emptyHint(
+                        context,
+                        'Nenhuma despesa fixa registrada ainda.',
+                      ),
+                  ],
+                ),
+                CollapsibleSection(
+                  title: 'Receitas fixas',
+                  totalCents: totals.incomesCents,
+                  children: [
+                    for (var i = 0; i < incomes.length; i++) ...[
+                      if (i > 0)
+                        Divider(height: 1, indent: 16, color: colors.border),
+                      _recurringTile(context, store, incomes[i]),
+                    ],
+                    if (incomes.isEmpty)
+                      _emptyHint(
+                        context,
+                        'Nenhuma receita fixa registrada ainda.',
+                      ),
+                  ],
+                ),
+                if (annualExpenses.isNotEmpty)
+                  CollapsibleSection(
+                    title: 'Despesas anuais',
+                    totalCents: annualExpenses.fold<int>(
+                      0,
+                      (sum, a) => sum + a.currentOrNext(store.today).amountCents,
                     ),
+                    children: [
+                      for (var i = 0; i < annualExpenses.length; i++) ...[
+                        if (i > 0)
+                          Divider(height: 1, indent: 16, color: colors.border),
+                        _annualTile(context, store, annualExpenses[i]),
+                      ],
+                    ],
                   ),
-                ],
-              ),
-            ],
-          ),
-        );
-      }),
+                if (annualIncomes.isNotEmpty)
+                  CollapsibleSection(
+                    title: 'Receitas anuais',
+                    totalCents: annualIncomes.fold<int>(
+                      0,
+                      (sum, a) => sum + a.currentOrNext(store.today).amountCents,
+                    ),
+                    children: [
+                      for (var i = 0; i < annualIncomes.length; i++) ...[
+                        if (i > 0)
+                          Divider(height: 1, indent: 16, color: colors.border),
+                        _annualTile(context, store, annualIncomes[i]),
+                      ],
+                    ],
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _emptyHint(BuildContext context, String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
+      child: Text(
+        text,
+        style: Theme.of(context)
+            .textTheme
+            .bodySmall
+            ?.copyWith(color: context.appColors.textSecondary),
+      ),
     );
   }
 
@@ -142,8 +232,6 @@ class BaseScreen extends StatelessWidget {
         formatCents(shown.amountCents),
         style: AppTypography.moneyMedium(colors.textPrimary),
       ),
-      onTap: () =>
-          showRecurringSheet(context, store, kind: item.kind, item: item),
     );
   }
 
@@ -177,7 +265,31 @@ class BaseScreen extends StatelessWidget {
         formatCents(shown.goalCents),
         style: AppTypography.moneyMedium(colors.textPrimary),
       ),
-      onTap: () => showCardEditSheet(context, store, card: card),
+    );
+  }
+
+  Widget _annualTile(BuildContext context, BaseStore store, AnnualItem item) {
+    final colors = context.appColors;
+    final shown = item.currentOrNext(store.today);
+    final activeNow = item.at(store.today) != null;
+    final parts = [
+      MonthKey.monthNames[shown.monthOfYear - 1],
+      if (!activeNow && shown.validFrom != null)
+        'a partir de ${shown.validFrom!.label}',
+    ];
+    return ListTile(
+      title: Text(shown.name),
+      subtitle: Text(
+        parts.join(' · '),
+        style: Theme.of(context)
+            .textTheme
+            .bodySmall
+            ?.copyWith(color: colors.textSecondary),
+      ),
+      trailing: Text(
+        formatCents(shown.amountCents),
+        style: AppTypography.moneyMedium(colors.textPrimary),
+      ),
     );
   }
 }

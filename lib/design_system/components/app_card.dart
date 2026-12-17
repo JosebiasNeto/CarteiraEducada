@@ -45,7 +45,7 @@ class AppCard extends StatelessWidget {
         ),
         borderRadius: radius,
         border: Border.all(
-          color: AppPalette.gold.withValues(alpha: 0.28),
+          color: colors.brandGold.withValues(alpha: 0.28),
         ),
       ),
       AppCardTone.subtle => BoxDecoration(

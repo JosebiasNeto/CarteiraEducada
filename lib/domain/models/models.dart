@@ -646,13 +646,21 @@ const defaultReportName = 'Relatório padrão';
 
 /// Uma estrutura completa e isolada do app (mês base, meses, investimento...).
 class Report {
-  const Report({required this.id, required this.name, this.isActive = false});
+  const Report({
+    required this.id,
+    required this.name,
+    this.isActive = false,
+    this.remoteId,
+  });
 
   final int id;
   final String name;
 
   /// O relatório que as abas mostram e editam.
   final bool isActive;
+
+  /// ID do documento no Cloud Firestore (ex.: `"default"`).
+  final String? remoteId;
 }
 
 /// Taxa inicial da projeção: a Selic de 2026-12-03.

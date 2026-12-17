@@ -1,24 +1,45 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/models/ai_models.dart';
 import '../tokens/app_colors.dart';
 import '../tokens/app_radii.dart';
 import '../tokens/app_typography.dart';
 
 /// Temas claro e escuro oficiais do Carteira Educada.
 abstract final class AppTheme {
-  static ThemeData light() => _build(Brightness.light, AppColors.light);
+  static ThemeData light({
+    AppColorPreset preset = AppColorPreset.gold,
+    AppDensity density = AppDensity.comfortable,
+  }) =>
+      _build(
+        Brightness.light,
+        AppColors.forPreset(preset, Brightness.light),
+        density,
+      );
 
-  static ThemeData dark() => _build(Brightness.dark, AppColors.dark);
+  static ThemeData dark({
+    AppColorPreset preset = AppColorPreset.gold,
+    AppDensity density = AppDensity.comfortable,
+  }) =>
+      _build(
+        Brightness.dark,
+        AppColors.forPreset(preset, Brightness.dark),
+        density,
+      );
 
-  static ThemeData _build(Brightness brightness, AppColors colors) {
+  static ThemeData _build(
+    Brightness brightness,
+    AppColors colors,
+    AppDensity density,
+  ) {
     final isDark = brightness == Brightness.dark;
     final colorScheme = isDark
         ? ColorScheme.dark(
-            primary: AppPalette.gold,
+            primary: colors.brandGold,
             onPrimary: AppPalette.ink,
-            primaryContainer: AppPalette.goldSoftDark,
-            onPrimaryContainer: AppPalette.gold,
-            secondary: AppPalette.goldBright,
+            primaryContainer: colors.brandGoldSoft,
+            onPrimaryContainer: colors.brandGold,
+            secondary: colors.brandGold,
             onSecondary: AppPalette.ink,
             secondaryContainer: AppPalette.inkSubtle,
             onSecondaryContainer: AppPalette.textPrimaryDark,
@@ -34,11 +55,11 @@ abstract final class AppTheme {
             outlineVariant: colors.border,
           )
         : ColorScheme.light(
-            primary: AppPalette.ink,
+            primary: colors.heroSurface,
             onPrimary: Colors.white,
-            primaryContainer: AppPalette.goldSoftLight,
+            primaryContainer: colors.brandGoldSoft,
             onPrimaryContainer: AppPalette.ink,
-            secondary: AppPalette.gold,
+            secondary: colors.brandGold,
             onSecondary: AppPalette.ink,
             secondaryContainer: AppPalette.subtleLight,
             onSecondaryContainer: AppPalette.ink,
@@ -63,6 +84,9 @@ abstract final class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
+      visualDensity: density == AppDensity.compact
+          ? VisualDensity.compact
+          : VisualDensity.standard,
       fontFamily: AppTypography.fontFamily,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: colors.canvas,
@@ -210,7 +234,7 @@ abstract final class AppTheme {
         contentTextStyle: textTheme.bodyMedium?.copyWith(color: Colors.white),
         shape: RoundedRectangleBorder(
           borderRadius: AppRadii.mdAll,
-          side: BorderSide(color: AppPalette.gold.withValues(alpha: 0.35)),
+          side: BorderSide(color: colors.brandGold.withValues(alpha: 0.35)),
         ),
       ),
       dividerTheme: DividerThemeData(

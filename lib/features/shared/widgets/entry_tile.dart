@@ -6,24 +6,17 @@ import '../../../domain/models/models.dart';
 import '../../../domain/rules/entry_state.dart';
 
 export '../../../design_system/design_system.dart'
-    show AddTile, CollapsibleSection, SectionHeader, TotalsStrip;
+    show CollapsibleSection, SectionHeader, TotalsStrip;
 
-/// Linha de um lançamento com estado e valor consumindo o Design System.
+/// Linha somente leitura de um lançamento com estado, origem e valor.
 class EntryTile extends StatelessWidget {
   const EntryTile({
     super.key,
     required this.entry,
-    required this.onTap,
-    required this.onToggle,
     this.subtitle,
   });
 
   final MonthEntry entry;
-  final VoidCallback onTap;
-
-  /// Marca ou desmarca como executado, pelo ícone. Num item previsto, deslizar
-  /// para a direita faz o mesmo.
-  final Future<void> Function() onToggle;
   final String? subtitle;
 
   @override
@@ -53,21 +46,14 @@ class EntryTile extends StatelessWidget {
       color: done ? colors.positive : colors.textMuted,
     );
 
-    final tile = ListTile(
-      onTap: onTap,
+    return ListTile(
       contentPadding: const EdgeInsets.only(
         left: AppSpacing.xs,
         right: AppSpacing.lg,
         top: AppSpacing.xxs,
         bottom: AppSpacing.xxs,
       ),
-      leading: skipped
-          ? SizedBox(width: 48, child: icon)
-          : IconButton(
-              tooltip: done ? 'Desfazer execução' : 'Marcar como executado',
-              icon: icon,
-              onPressed: onToggle,
-            ),
+      leading: SizedBox(width: 48, child: icon),
       title: Text(
         entry.name,
         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
@@ -104,39 +90,6 @@ class EntryTile extends StatelessWidget {
             ),
         ],
       ),
-    );
-
-    if (skipped || done) return tile;
-
-    return Dismissible(
-      key: ValueKey(
-        'swipe-${entry.id ?? entry.originKey ?? entry.name}-'
-        '${entry.monthKey.value}-${entry.effectiveReferenceMonth.value}',
-      ),
-      direction: DismissDirection.startToEnd,
-      background: Container(
-        color: colors.positive,
-        alignment: Alignment.centerLeft,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-        child: const Row(
-          children: [
-            Icon(Icons.check_rounded, color: Colors.white),
-            SizedBox(width: AppSpacing.sm),
-            Text(
-              'Executado',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ),
-      confirmDismiss: (_) async {
-        await onToggle();
-        return false;
-      },
-      child: tile,
     );
   }
 }

@@ -3,54 +3,51 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/app_info.dart';
 import '../../../design_system/design_system.dart';
 
-/// Sobre: versão, ajuda rápida e política de privacidade, tudo offline.
+/// Sobre v2: versão, ajuda rápida (AI-first via MCP) e política de privacidade.
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
   static const List<(String, String)> _help = <(String, String)>[
     (
-      'Como funciona',
-      'Você monta o Mês base (receitas, despesas, cartões e anuais). Todo mês '
-          'nasce dele. No Mês atual, confirme ou ajuste o que aconteceu.',
+      'App 100% leitura, IA no comando via MCP',
+      'Você conecta ChatGPT, Claude ou Gemini ao servidor MCP do Carteira Educada. '
+          'A IA lê sua estrutura, entrevista você, processa extratos/faturas e '
+          'grava no seu Cloud Firestore enquanto o app exibe tudo ao vivo.',
     ),
     (
-      'Investimentos',
-      'O valor investido só muda pelo que você executa, por rendimentos e por '
-          'prejuízos. A projeção usa a sobra do Mês base e uma taxa que você escolhe.',
+      'Open Finance ou extratos',
+      'Se você usa Open Finance via Belvo conectado na sua IA, ela lê seus '
+          'dados por lá. Sem Open Finance, envie faturas de cartão e extratos '
+          'dos últimos meses diretamente na conversa com a IA.',
     ),
     (
-      'Backup',
-      'Em Configurações, exporte um arquivo para guardar ou conversar com uma IA '
-          'e importe de volta. Importar sempre cria um relatório novo.',
+      'Histórico e Undo em cascata',
+      'Cada alteração feita pela IA gera um registro auditável. Em Configurações '
+          '> Histórico da IA você pode desfazer qualquer ação com reversão em '
+          'cascata ordenada.',
     ),
   ];
 
   static const List<(String, String)> _privacy = <(String, String)>[
     (
-      'Seus dados ficam no aparelho',
-      'O Carteira Educada não tem conta, não tem servidor e não coleta nenhum '
-          'dado. Tudo o que você registra fica salvo só neste aparelho.',
+      'Seus dados isolados na sua conta',
+      'Cada usuário possui sua própria conta autenticada no Firebase Auth e '
+          'documentos isolados por UID no Cloud Firestore. Regras de segurança '
+          'impedem alterações financeiras diretas pelo cliente.',
     ),
     (
-      'Internet',
-      'O app funciona sem internet. Ele só se conecta quando você toca em '
-          '"Atualizar Selic" (para buscar a taxa) e para receber correções do '
-          'próprio app. Nenhum dado seu é enviado nessas conexões.',
+      'Conexão segura com sua IA (OAuth 2.1)',
+      'O servidor MCP utiliza OAuth 2.1 com PKCE vinculado à sua conta Firebase. '
+          'O aplicativo nunca solicita nem armazena senhas de bancos.',
     ),
     (
-      'PIN e biometria',
-      'O PIN é guardado só no armazenamento seguro do aparelho e nunca entra no '
-          'backup. A biometria é validada pelo próprio sistema; o app não tem '
-          'acesso à sua digital nem ao seu rosto.',
-    ),
-    (
-      'Backup',
-      'O arquivo de backup só é criado quando você pede, e só vai para onde '
-          'você escolher compartilhar. Quem receber o arquivo vê o que está nele.',
+      'PIN e biometria locais',
+      'O PIN é guardado só no armazenamento seguro do aparelho. A biometria é '
+          'validada pelo próprio sistema; o app não acessa sua digital nem seu rosto.',
     ),
     (
       'Publicidade e terceiros',
-      'Não há anúncios, rastreadores nem análise de uso.',
+      'Não há anúncios, venda de dados, rastreadores nem SDKs de analytics.',
     ),
   ];
 

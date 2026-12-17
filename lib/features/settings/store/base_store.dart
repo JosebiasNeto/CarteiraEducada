@@ -3,23 +3,22 @@ import 'dart:async';
 import 'package:signals/signals_flutter.dart';
 
 import '../../../core/month/month_key.dart';
-import '../../../data/repositories/finance_repository.dart';
+import '../../../data/repositories/finance_data_source.dart';
 import '../../../domain/models/models.dart';
-import '../../../domain/rules/backup_codec.dart';
 import '../../../domain/rules/base_totals.dart';
 
 /// Relatórios e, do relatório ativo, o mês base (recorrentes, cartões, anuais)
-/// e as configurações.
+/// e as configurações — 100% leitura (alimentado pela IA via MCP).
 class BaseStore {
   BaseStore({
-    required FinanceRepository repository,
+    required FinanceDataSource dataSource,
     AppSettings? initialSettings,
-  }) : _repository = repository,
+  }) : _dataSource = dataSource,
        _settings = signal<AppSettings>(
-         initialSettings ?? AppSettings(firstMonth: repository.today),
+         initialSettings ?? AppSettings(firstMonth: dataSource.today),
        );
 
-  final FinanceRepository _repository;
+  FinanceDataSource _dataSource;
 
   final _reports = signal<List<Report>>(const []);
   final _recurring = signal<List<RecurringItem>>(const []);
@@ -27,7 +26,7 @@ class BaseStore {
   final _cards = signal<List<CreditCard>>(const []);
   final Signal<AppSettings> _settings;
 
-  /// Aviso para a interface (ex.: pagamento movido). A tela limpa depois de mostrar.
+  /// Aviso para a interface (ex.: ação concluída/simulação). A tela limpa após exibir.
   final _notice = signal<String?>(null);
 
   late final ReadonlySignal<List<Report>> reports = _reports.readonly();
@@ -41,8 +40,8 @@ class BaseStore {
   final _subs = <StreamSubscription<Object?>>[];
   var _isDisposed = false;
 
-  MonthKey get today => _repository.today;
-  DateTime get now => _repository.now;
+  MonthKey get today => _dataSource.today;
+  DateTime get now => _dataSource.now;
 
   late final activeReport = computed(
     () => _reports.value.where((r) => r.isActive).firstOrNull,
@@ -65,13 +64,6 @@ class BaseStore {
       cards: _cards.value,
     ),
   );
-  late final backupReminderDue = computed(
-    () => isBackupReminderDue(
-      lastBackupAt: _settings.value.lastBackupAt,
-      installedAt: _settings.value.installedAt,
-      now: now,
-    ),
-  );
 
   void showNotice(String message) {
     if (_isDisposed) return;
@@ -87,30 +79,45 @@ class BaseStore {
     if (_isDisposed || _subs.isNotEmpty) return;
     _subs
       ..add(
-        _repository.watchReports().listen((v) {
+        _dataSource.watchReports().listen((v) {
           if (!_isDisposed) _reports.value = v;
         }),
       )
       ..add(
-        _repository.watchRecurring().listen((v) {
+        _dataSource.watchRecurring().listen((v) {
           if (!_isDisposed) _recurring.value = v;
         }),
       )
       ..add(
-        _repository.watchAnnual().listen((v) {
+        _dataSource.watchAnnual().listen((v) {
           if (!_isDisposed) _annual.value = v;
         }),
       )
       ..add(
-        _repository.watchCards().listen((v) {
+        _dataSource.watchCards().listen((v) {
           if (!_isDisposed) _cards.value = v;
         }),
       )
       ..add(
-        _repository.watchSettings().listen((v) {
+        _dataSource.watchSettings().listen((v) {
           if (!_isDisposed) _settings.value = v;
         }),
       );
+  }
+
+  void rebind(FinanceDataSource dataSource) {
+    if (_isDisposed || identical(_dataSource, dataSource)) return;
+    _dataSource = dataSource;
+    for (final s in _subs) {
+      unawaited(s.cancel());
+    }
+    _subs.clear();
+    _reports.value = const [];
+    _recurring.value = const [];
+    _annual.value = const [];
+    _cards.value = const [];
+    _settings.value = AppSettings(firstMonth: dataSource.today);
+    startListening();
   }
 
   String? cardName(int? id) {
@@ -119,41 +126,8 @@ class BaseStore {
     return card?.currentOrNext(today).label;
   }
 
-  Future<void> selectReport(int id) => _repository.selectReport(id);
-
-  Future<void> renameReport(int id, String name) =>
-      _repository.renameReport(id, name);
-
-  Future<void> deleteReport(int id) => _repository.deleteReport(id);
-
-  Future<void> completeOnboarding({
-    int initialInvestmentCents = 0,
-    List<CreditCard> cards = const [],
-    List<RecurringItem> recurring = const [],
-  }) => _repository.completeOnboarding(
-    initialInvestmentCents: initialInvestmentCents,
-    cards: cards,
-    recurring: recurring,
-  );
-
-  Future<void> saveRecurring(RecurringItem item, {MonthKey? applyFrom}) =>
-      _repository.saveRecurring(item, applyFrom: applyFrom);
-  Future<void> archiveRecurring(RecurringItem item, {MonthKey? endFrom}) =>
-      _repository.archiveRecurring(item, endFrom: endFrom);
-
-  Future<void> saveAnnual(AnnualItem item, {MonthKey? applyFrom}) =>
-      _repository.saveAnnual(item, applyFrom: applyFrom);
-  Future<void> archiveAnnual(AnnualItem item, {MonthKey? endFrom}) =>
-      _repository.archiveAnnual(item, endFrom: endFrom);
-
-  Future<void> saveCard(CreditCard card, {MonthKey? applyFrom}) =>
-      _repository.saveCard(card, applyFrom: applyFrom);
-
-  Future<void> archiveCard(CreditCard card, {MonthKey? endFrom}) =>
-      _repository.archiveCard(card, endFrom: endFrom);
-
-  Future<void> setInitialInvestment(int cents, MonthKey month) =>
-      _repository.setInitialInvestment(cents, month);
+  /// Troca apenas qual relatório o usuário visualiza neste aparelho.
+  Future<void> selectReport(int id) => _dataSource.selectReport(id);
 
   void dispose() {
     if (_isDisposed) return;

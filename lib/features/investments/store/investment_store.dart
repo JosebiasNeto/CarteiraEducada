@@ -3,50 +3,56 @@ import 'dart:async';
 import 'package:signals/signals_flutter.dart';
 
 import '../../../core/month/month_key.dart';
-import '../../../data/repositories/finance_repository.dart';
+import '../../../data/repositories/finance_data_source.dart';
 import '../../../data/selic/selic_client.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/rules/investment_balance.dart';
 import '../../../domain/rules/investment_projection.dart';
 import '../../settings/store/base_store.dart';
 
-/// O valor investido (sempre calculado), rendimentos, prejuízos e a taxa da
-/// projeção.
+/// Valor investido (calculado), rendimentos/prejuízos registrados pela IA e
+/// simulação local da projeção (100% leitura nos dados persistidos).
 class InvestmentStore {
   InvestmentStore({
-    required this._repository,
-    required this._base,
-    required this._fetchSelic,
+    required this.dataSource,
+    required this.base,
+    required this.fetchSelic,
   });
 
-  final FinanceRepository _repository;
-  final BaseStore _base;
-  final SelicFetcher _fetchSelic;
+  FinanceDataSource dataSource;
+  final BaseStore base;
+  final SelicFetcher fetchSelic;
 
   final _doneEntries = signal<List<MonthEntry>>(const []);
   final _moves = signal<List<InvestmentMove>>(const []);
   final _updatingSelic = signal<bool>(false);
+  final _simulatedRateBps = signal<int?>(null);
 
   late final ReadonlySignal<List<MonthEntry>> doneEntries =
       _doneEntries.readonly();
   late final ReadonlySignal<List<InvestmentMove>> moves = _moves.readonly();
   late final ReadonlySignal<bool> updatingSelic = _updatingSelic.readonly();
+  late final ReadonlySignal<int?> simulatedRateBps =
+      _simulatedRateBps.readonly();
 
   final _subs = <StreamSubscription<Object?>>[];
   var _isDisposed = false;
 
+  late final effectiveAnnualRateBps = computed(
+    () => _simulatedRateBps.value ?? base.settings.value.annualRateBps,
+  );
+
   late final ledger = computed(
     () => InvestmentLedger(
-      settings: _base.settings.value,
+      settings: base.settings.value,
       entries: _doneEntries.value,
       moves: _moves.value,
     ),
   );
 
-  /// Quanto se investe por mês: a "Sobra para investir" do Mês base, calculada.
-  /// Sem sobra, a projeção só aplica a taxa.
+  /// Quanto se projeta investir por mês: "Sobra para investir" do Mês base.
   late final monthlyCents = computed(() {
-    final left = _base.totals.value.forecastBalanceCents;
+    final left = base.totals.value.forecastBalanceCents;
     return left > 0 ? left : 0;
   });
 
@@ -54,49 +60,63 @@ class InvestmentStore {
   List<ProjectionPoint> projectionFrom(MonthKey month) => projectInvestment(
     balanceCents: ledger.value.balanceAtEndOf(month),
     monthlyCents: monthlyCents.value,
-    annualRateBps: _base.settings.value.annualRateBps,
+    annualRateBps: effectiveAnnualRateBps.value,
   );
 
   void startListening() {
     if (_isDisposed || _subs.isNotEmpty) return;
     _subs
       ..add(
-        _repository.watchDoneEntries().listen((v) {
+        dataSource.watchDoneEntries().listen((v) {
           if (!_isDisposed) _doneEntries.value = v;
         }),
       )
       ..add(
-        _repository.watchMoves().listen((v) {
+        dataSource.watchMoves().listen((v) {
           if (!_isDisposed) _moves.value = v;
         }),
       );
   }
 
-  /// Rendimento (positivo) ou prejuízo (negativo).
-  Future<void> addMove(
-    MonthKey month,
-    int amountCents, {
-    String? note,
-  }) => _repository.addMove(month, amountCents, note: note);
+  void rebind(FinanceDataSource nextSource) {
+    if (_isDisposed || identical(dataSource, nextSource)) return;
+    dataSource = nextSource;
+    for (final s in _subs) {
+      unawaited(s.cancel());
+    }
+    _subs.clear();
+    _doneEntries.value = const [];
+    _moves.value = const [];
+    startListening();
+  }
 
-  Future<void> deleteMove(InvestmentMove move) => _repository.deleteMove(move);
+  /// Altera apenas a taxa simulada em tela (para gravação definitiva, peça à IA).
+  void simulateAnnualRate(int bps) {
+    if (_isDisposed) return;
+    _simulatedRateBps.value = bps;
+  }
 
-  Future<void> setAnnualRate(int bps) => _repository.setAnnualRate(bps);
+  void clearSimulation() {
+    if (_isDisposed) return;
+    _simulatedRateBps.value = null;
+  }
 
-  /// Busca a Selic na internet. Se falhar, a última taxa continua valendo.
-  Future<void> updateSelic() async {
+  /// Consulta a Selic oficial do BCB apenas para pré-visualizar a projeção.
+  Future<void> updateSelicPreview() async {
     if (_isDisposed || _updatingSelic.value) return;
     _updatingSelic.value = true;
     try {
-      final rate = await _fetchSelic();
-      await _repository.setAnnualRate(rate, selicUpdatedAt: _repository.now);
+      final rate = await fetchSelic();
       if (_isDisposed) return;
-      _base.showNotice('Selic atualizada: ${formatRate(rate)} ao ano.');
+      _simulatedRateBps.value = rate;
+      base.showNotice(
+        'Simulação atualizada com Selic de ${formatRate(rate)} ao ano. '
+        'Para salvar na nuvem, peça à sua IA.',
+      );
     } on Exception {
       if (_isDisposed) return;
-      _base.showNotice(
-        'Não foi possível buscar a Selic. Confira a internet e tente de novo. '
-        'A última taxa foi mantida.',
+      base.showNotice(
+        'Não foi possível consultar a Selic agora. Confira a internet e tente novamente.',
       );
     } finally {
       if (!_isDisposed) _updatingSelic.value = false;

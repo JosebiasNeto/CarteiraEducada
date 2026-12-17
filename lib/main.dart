@@ -5,6 +5,6 @@ import 'app/setup.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await setupDependencies();
+  await setupDependencies(initializeFirebase: true);
   runApp(const CarteiraEducadaApp());
 }

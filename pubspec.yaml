@@ -34,16 +34,15 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
-  drift: ^2.34.4
-  drift_flutter: ^0.3.1
+  firebase_core: ^3.13.0
+  firebase_auth: ^5.5.2
+  cloud_firestore: ^5.6.6
+  cloud_functions: ^5.3.5
   material_ui: ^1.12.0
   signals: ^7.1.0
   get_it: ^9.3.0
-  path_provider: ^2.1.6
   flutter_localizations:
     sdk: flutter
-  share_plus: ^13.3.1
-  file_picker: ^13.4.1
   crypto: ^3.0.7
   flutter_secure_storage: ^11.2.0
   local_auth: ^3.0.3
@@ -52,14 +51,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
 
-  # The "flutter_lints" package below contains a set of recommended lints to
-  # encourage good coding practices. The lint set provided by the package is
-  # activated in the `analysis_options.yaml` file located at the root of your
-  # package. See that file for information about deactivating specific lint
-  # rules and activating additional ones.
   flutter_lints: ^6.0.0
-  drift_dev: ^2.34.0
-  build_runner: ^2.15.1
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

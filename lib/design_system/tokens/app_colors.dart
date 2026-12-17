@@ -1,5 +1,29 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/models/ai_models.dart';
+
+/// Especificação cromática de uma paleta selecionável pelo usuário.
+@immutable
+class _AccentSpec {
+  const _AccentSpec({
+    required this.accent,
+    required this.accentBright,
+    required this.accentTextLight,
+    required this.softLight,
+    required this.softDark,
+    required this.heroLight,
+    required this.heroDark,
+  });
+
+  final Color accent;
+  final Color accentBright;
+  final Color accentTextLight;
+  final Color softLight;
+  final Color softDark;
+  final Color heroLight;
+  final Color heroDark;
+}
+
 /// Paleta bruta derivada da identidade visual oficial da Carteira Educada.
 abstract final class AppPalette {
   /// Dourado principal da marca (média extraída da logo).
@@ -52,6 +76,65 @@ abstract final class AppPalette {
   static const negativeSoftLight = Color(0xFFFDEBED);
   static const negativeDark = Color(0xFFF87171);
   static const negativeSoftDark = Color(0xFF34151A);
+
+  static _AccentSpec _specFor(AppColorPreset preset) {
+    return switch (preset) {
+      AppColorPreset.gold => const _AccentSpec(
+        accent: gold,
+        accentBright: goldBright,
+        accentTextLight: goldDark,
+        softLight: goldSoftLight,
+        softDark: goldSoftDark,
+        heroLight: ink,
+        heroDark: inkElevated,
+      ),
+      AppColorPreset.emerald => const _AccentSpec(
+        accent: Color(0xFF10B981),
+        accentBright: Color(0xFF34D399),
+        accentTextLight: Color(0xFF047857),
+        softLight: Color(0xFFD1FAE5),
+        softDark: Color(0xFF0B291F),
+        heroLight: Color(0xFF0B221B),
+        heroDark: Color(0xFF112D24),
+      ),
+      AppColorPreset.sapphire => const _AccentSpec(
+        accent: Color(0xFF3B82F6),
+        accentBright: Color(0xFF60A5FA),
+        accentTextLight: Color(0xFF1D4ED8),
+        softLight: Color(0xFFDBEAFE),
+        softDark: Color(0xFF11223E),
+        heroLight: Color(0xFF0E1B33),
+        heroDark: Color(0xFF152645),
+      ),
+      AppColorPreset.terracotta => const _AccentSpec(
+        accent: Color(0xFFE06D3B),
+        accentBright: Color(0xFFF48759),
+        accentTextLight: Color(0xFFB44318),
+        softLight: Color(0xFFFFE6DB),
+        softDark: Color(0xFF35190E),
+        heroLight: Color(0xFF28140E),
+        heroDark: Color(0xFF341B14),
+      ),
+      AppColorPreset.violet => const _AccentSpec(
+        accent: Color(0xFF8B5CF6),
+        accentBright: Color(0xFFA78BFA),
+        accentTextLight: Color(0xFF6D28D9),
+        softLight: Color(0xFFEDE9FE),
+        softDark: Color(0xFF23163E),
+        heroLight: Color(0xFF1A1230),
+        heroDark: Color(0xFF241A40),
+      ),
+      AppColorPreset.slate => const _AccentSpec(
+        accent: Color(0xFF64748B),
+        accentBright: Color(0xFF94A3B8),
+        accentTextLight: Color(0xFF334155),
+        softLight: Color(0xFFE2E8F0),
+        softDark: Color(0xFF1E293B),
+        heroLight: Color(0xFF141C26),
+        heroDark: Color(0xFF1C2634),
+      ),
+    };
+  }
 }
 
 /// Tokens semânticos de cor adaptados para tema claro e escuro.
@@ -150,6 +233,19 @@ class AppColors extends ThemeExtension<AppColors> {
     negative: AppPalette.negativeDark,
     negativeSoft: AppPalette.negativeSoftDark,
   );
+
+  /// Constrói os tokens semânticos combinando paleta de destaque e brilho.
+  static AppColors forPreset(AppColorPreset preset, Brightness brightness) {
+    final spec = AppPalette._specFor(preset);
+    final base = brightness == Brightness.dark ? dark : light;
+    final isDark = brightness == Brightness.dark;
+    return base.copyWith(
+      brandGold: spec.accent,
+      brandGoldText: isDark ? spec.accentBright : spec.accentTextLight,
+      brandGoldSoft: isDark ? spec.softDark : spec.softLight,
+      heroSurface: isDark ? spec.heroDark : spec.heroLight,
+    );
+  }
 
   @override
   AppColors copyWith({

@@ -11,15 +11,25 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
   - Regras de segurança `firestore.rules` (escrita financeira bloqueada no cliente; único documento gravável pelo cliente é `users/{uid}/preferences/ui`; coleções OAuth internas bloqueadas), `firestore.indexes.json` e configuração em `firebase.json`.
   - Decisões **D33–D35** em `docs/DECISOES.md`, `docs/ESTRATEGIA.md` (v6), `AGENTS.md` e `tool/check_boundaries.sh` atualizados para a nova arquitetura.
 
-- **Conversa com IA via JSON (`lib/domain/rules/ai_prompt.dart`, `backup_schema.dart`):** prompts prontos em 4 objetivos (*Conversar e atualizar*, *Fatura de cartão*, *Montar do zero*, *Extrato bancário*), opção **Copiar tudo (Prompt + JSON)** e manual completo `instrucoesParaIA` no arquivo JSON explicando as 5 abas, fórmulas de sobra/investimento e playbooks passo a passo.
-- **Regra explícita de fatura vs. extrato no modelo JSON:** tudo o que vem na fatura do cartão de crédito (compras avulsas, parcelamentos e assinaturas recorrentes) fica 100% em `cartoes` e `faturasDosMeses`, enquanto `despesasFixas` e `despesasDosMeses` representam apenas gastos pagos direto da conta/caixa.
-- **Colar JSON da IA e conferência com diff (`backup_diff.dart`, `import_preview_screen.dart`, `import_flow.dart`):** botão **Colar JSON da IA** em Configurações (lê direto da área de transferência ou abre editor manual), extração inteligente de blocos ```` ```json ```` mesmo com exemplos no texto, resumo comparativo (*diff*) contra o relatório ativo, e opção de renomear o relatório na tela de conferência.
-- **Integrações nativas Android e iOS:** Bottom Sheet **"Escolha sua IA"** no Android (`<queries>` + `FileProvider` + `Intent.ACTION_SEND` direcionado para ChatGPT, Gemini, Claude, Perplexity, Copilot e DeepSeek) e abertura direta de arquivos `.json` no Carteira Educada via `intent-filter` (Android) e `CFBundleDocumentTypes` + `FlutterSceneLifeCycleDelegate` (iOS), respeitando o bloqueio por PIN.
+- **Fase 1 — Servidor MCP remoto, OAuth 2.1 e Engine de Undo (`mcp-server/`):**
+  - Servidor TypeScript em Firebase Functions v2 / Cloud Run (`mcpApi`) com endpoint Streamable HTTP `/mcp`, modo local HTTP (`npm run dev`) e `stdio` (`npm run stdio`).
+  - OAuth 2.1 com PKCE, descoberta `/.well-known/oauth-authorization-server` e `/.well-known/oauth-protected-resource`, registro dinâmico `/oauth/register` e consentimento vinculado ao Firebase Auth.
+  - Ferramentas MCP para leitura completa, gestão do Mês base, faturas, lançamentos, investimentos, insights e histórico com Undo em cascata ordenada (`seq` decrescente) exposto também pela callable `undoMutation`.
+
+- **Fases 2 e 3 — Aplicativo Flutter 100% leitura com Firebase Auth, Firestore e UI personalizável:**
+  - `FirebaseBootstrap`, `AuthService` (`FirebaseAuthService` e `DemoAuthService`), `FinanceDataSource` read-only com leitura ao vivo via `FirestoreFinanceDataSource` (`snapshots()`) e `DemoFinanceDataSource` offline.
+  - Novas telas `AuthScreen` (e-mail/senha + **Entrar no Modo Demonstração**), `ConnectAiScreen` (endpoint MCP `https://carteiraeducada.web.app/mcp`, guia ChatGPT/Claude/Gemini, orientações Open Finance via Belvo por conta do usuário ou extratos/faturas e prompts copiáveis), `AiHistoryScreen` (auditoria + confirmação de Undo em cascata ordenada via `computeUndoCascade`) e `AppearanceScreen` (6 paletas de cores, 3 modos de interface `Executivo`/`Detalhado`/`Visual`, tema claro/escuro/sistema e densidade).
+  - Componentes gráficos `AppAllocationBar` e `AppSparklineChart` no Design System com `AppColors.forPreset` dinâmico e simulador local de taxa/Selic em Investimentos sem escrita no banco.
 
 ### Alterado
 
-- `backupAppVersion` sincronizado com `appVersion` (`0.9.0`) e preservação de `nomeRelatorio` na leitura do JSON.
-- `faturasDosMeses` agora aceita criação de fatura de cartão novo com `id` informado pela IA e herda `metaCentavos` do cartão quando omitido.
+- Todas as abas financeiras (`Início`, `Mês atual`, `Mês base`, `Investimentos`) e relatórios em `Configurações` convertidos para 100% leitura dos dados alimentados via MCP.
+- `site/privacidade.html` e `lib/features/about/screens/about_screen.dart` atualizados para a arquitetura AI-first com Firebase Auth, Cloud Firestore read-only e OAuth 2.1.
+- `tool/screenshots/seed_main.dart`, `tool/video/flow_main.dart` e `tool/check_boundaries.sh` atualizados para v2 (com fallback para `grep -rnE`).
+
+### Removido
+
+- Persistência local em SQLite/Drift (`lib/data/db/`, `finance_repository.dart`), fluxo antigo de exportação/importação JSON v1 (`lib/data/backup/`, `backup_*.dart`, `ai_prompt.dart`), `OnboardingScreen` local, bottom sheets de edição financeira manual e testes obsoletos correspondentes.
 
 ## [0.9.0] - 2026-12-11
 

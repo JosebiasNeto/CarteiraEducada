@@ -1,19 +1,10 @@
-import 'dart:convert';
-
 import 'package:carteira_educada/app/app.dart';
 import 'package:carteira_educada/app/setup.dart';
 import 'package:carteira_educada/core/month/month_key.dart';
-import 'package:carteira_educada/data/db/app_database.dart';
-import 'package:carteira_educada/data/repositories/finance_repository.dart';
 import 'package:carteira_educada/data/security/app_lock_storage.dart';
 import 'package:carteira_educada/data/security/biometric_auth.dart';
-import 'package:carteira_educada/domain/models/models.dart';
 import 'package:carteira_educada/domain/rules/app_lock_rules.dart';
-import 'package:carteira_educada/domain/rules/backup_codec.dart';
 import 'package:carteira_educada/features/security/store/app_lock_store.dart';
-import 'package:carteira_educada/features/settings/store/base_store.dart';
-import 'package:drift/drift.dart' show driftRuntimeOptions;
-import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,8 +36,6 @@ Future<void> _tapPin(WidgetTester tester, String digits) async {
 }
 
 void main() {
-  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-
   const dec = MonthKey(2026, 12);
 
   tearDown(() => getIt.reset());
@@ -133,37 +122,6 @@ void main() {
       expect(store.isLocked.value, isFalse);
       expect(store.isPrivacyShieldVisible.value, isFalse);
     });
-
-    test('backup JSON nunca exporta PIN, hash, salt ou preferência biométrica', () async {
-      final storage = MemoryLockStorage();
-      final bio = _FakeBiometricAuth();
-      await setupDependencies(
-        database: AppDatabase(NativeDatabase.memory()),
-        today: () => dec,
-        lockStorage: storage,
-        biometricAuth: bio,
-      );
-      await getIt<BaseStore>().completeOnboarding(
-        recurring: const [
-          RecurringItem(
-            id: 0,
-            kind: FlowKind.income,
-            name: 'Salário',
-            amountCents: 500000,
-          ),
-        ],
-      );
-      await getIt<AppLockStore>().enablePin('135790', enableBiometric: true);
-
-      final snapshot = await getIt<FinanceRepository>().exportBackupData();
-      final jsonStr = encodeBackupJson(snapshot);
-      final decoded = jsonDecode(jsonStr) as Map<String, dynamic>;
-
-      expect(jsonStr, isNot(contains('135790')));
-      expect(jsonStr, isNot(contains('pinHash')));
-      expect(jsonStr, isNot(contains('pinSalt')));
-      expect(decoded.containsKey('lock'), isFalse);
-    });
   });
 
   group('Fluxo completo na UI', () {
@@ -177,20 +135,10 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.runAsync(() async {
         await setupDependencies(
-          database: AppDatabase(NativeDatabase.memory()),
+          useDemo: true,
           today: () => dec,
           lockStorage: storage,
           biometricAuth: bio,
-        );
-        await getIt<BaseStore>().completeOnboarding(
-          recurring: const [
-            RecurringItem(
-              id: 0,
-              kind: FlowKind.income,
-              name: 'Salário',
-              amountCents: 500000,
-            ),
-          ],
         );
         await Future<void>.delayed(const Duration(milliseconds: 50));
       });

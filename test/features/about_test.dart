@@ -12,12 +12,14 @@ void main() {
     expect(pubspec, contains('version: $appVersion+'));
   });
 
-  testWidgets('Sobre mostra versão, ajuda e privacidade', (tester) async {
+  testWidgets('Sobre mostra versão, ajuda AI-first e privacidade', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(theme: AppTheme.light(), home: const AboutScreen()),
     );
     expect(find.text('Versão $appVersion'), findsOneWidget);
-    expect(find.text('Como funciona'), findsOneWidget);
+    expect(find.text('App 100% leitura, IA no comando via MCP'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Publicidade e terceiros'),
       200,

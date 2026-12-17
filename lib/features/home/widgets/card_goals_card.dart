@@ -2,42 +2,28 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/money/money.dart';
 import '../../../design_system/design_system.dart';
-import '../../../domain/models/models.dart';
 import '../../../domain/rules/card_rules.dart';
 import '../../../domain/rules/month_summary.dart';
-import '../../shared/widgets/entry_sheets.dart';
-import '../store/month_store.dart';
 
-/// Metas dos cartões: a barra geral do mês e uma barra para cada cartão. Tocar
-/// num cartão abre a fatura dele, e o círculo ao lado marca como paga.
+/// Metas dos cartões (100% leitura): barra geral do mês e barra de cada cartão.
 class CardGoalsCard extends StatelessWidget {
-  const CardGoalsCard({
-    super.key,
-    required this.store,
-    required this.summary,
-    required this.removed,
-  });
+  const CardGoalsCard({super.key, required this.summary});
 
-  final MonthStore store;
   final MonthSummary summary;
-
-  /// Faturas removidas deste mês, que podem voltar.
-  final Iterable<MonthEntry> removed;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
     final cards = summary.cards;
-    final removedList = removed.toList();
     return AppCard(
       tone: AppCardTone.hero,
       child: ExpansionTile(
         initiallyExpanded: true,
         shape: const Border(),
         collapsedShape: const Border(),
-        iconColor: AppPalette.gold,
-        collapsedIconColor: AppPalette.gold,
+        iconColor: colors.brandGold,
+        collapsedIconColor: colors.brandGold,
         tilePadding: const EdgeInsets.fromLTRB(
           AppSpacing.xl,
           AppSpacing.md,
@@ -54,76 +40,37 @@ class CardGoalsCard extends StatelessWidget {
         children: [
           for (final c in cards) ...[
             Divider(height: 1, color: colors.heroBorder),
-            InkWell(
-              onTap: () => showCardSheet(context, store, c.entry),
-              child: Padding(
-                padding: const EdgeInsets.only(
-                  left: AppSpacing.xl,
-                  right: AppSpacing.xs,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.md,
-                        ),
-                        child: _GoalBar(
-                          title: c.entry.isDone
-                              ? '${c.entry.name} · paga'
-                              : c.entry.name,
-                          titleStyle: textTheme.titleSmall?.copyWith(
-                            color: colors.heroOnSurface,
-                          ),
-                          progress: c.progress,
-                          height: 7,
-                        ),
-                      ),
-                    ),
-                    // Marca ou desmarca a fatura como paga, sem abrir o painel.
-                    IconButton(
-                      key: Key('card-paid-${c.entry.sourceId}'),
-                      tooltip: c.entry.isDone
-                          ? 'Desfazer pagamento da fatura'
-                          : 'Marcar fatura como paga',
-                      icon: Icon(
-                        c.entry.isDone
-                            ? Icons.check_circle_rounded
-                            : Icons.radio_button_unchecked_rounded,
-                        color: c.entry.isDone
-                            ? AppPalette.positiveDark
-                            : colors.heroMuted,
-                      ),
-                      onPressed: () => c.entry.isDone
-                          ? store.undo(c.entry)
-                          : store.confirm(c.entry),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-          for (final e in removedList) ...[
-            Divider(height: 1, color: colors.heroBorder),
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(
+            Padding(
+              padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.xl,
-                vertical: AppSpacing.xxs,
+                vertical: AppSpacing.md,
               ),
-              title: Text(
-                e.name,
-                style: textTheme.bodyLarge?.copyWith(color: colors.heroMuted),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _GoalBar(
+                      title: c.entry.isDone
+                          ? '${c.entry.name} · paga'
+                          : c.entry.name,
+                      titleStyle: textTheme.titleSmall?.copyWith(
+                        color: colors.heroOnSurface,
+                      ),
+                      progress: c.progress,
+                      height: 7,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Icon(
+                    c.entry.isDone
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    size: 20,
+                    color: c.entry.isDone
+                        ? AppPalette.positiveDark
+                        : colors.heroMuted,
+                  ),
+                ],
               ),
-              subtitle: Text(
-                'Removida deste mês',
-                style: textTheme.bodySmall?.copyWith(color: colors.heroMuted),
-              ),
-              trailing: Icon(
-                Icons.restore_rounded,
-                size: 18,
-                color: colors.heroMuted,
-              ),
-              onTap: () => showCardSheet(context, store, e),
             ),
           ],
         ],
@@ -152,7 +99,7 @@ class _GoalBar extends StatelessWidget {
     // A cor nunca vai sozinha: ícone e texto repetem a situação.
     final (Color color, IconData? icon) = switch (progress.level) {
       GoalLevel.ok => (AppPalette.positiveDark, null),
-      GoalLevel.near => (AppPalette.gold, Icons.warning_amber_rounded),
+      GoalLevel.near => (colors.brandGold, Icons.warning_amber_rounded),
       GoalLevel.over => (AppPalette.negativeDark, Icons.error_outline),
     };
     final remaining = progress.remainingCents;
@@ -212,11 +159,11 @@ class _GoalBar extends StatelessWidget {
   }
 }
 
-/// No lugar das barras, quando ainda não há cartão no mês.
+/// Estado vazio quando ainda não há cartões cadastrados via MCP.
 class CardGoalsEmpty extends StatelessWidget {
-  const CardGoalsEmpty({super.key, required this.onRegister});
+  const CardGoalsEmpty({super.key, required this.onConnectAi});
 
-  final VoidCallback onRegister;
+  final VoidCallback onConnectAi;
 
   @override
   Widget build(BuildContext context) {
@@ -235,26 +182,26 @@ class CardGoalsEmpty extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
-            'Defina a meta dos seus cartões',
+            'Nenhum cartão cadastrado ainda',
             textAlign: TextAlign.center,
             style: textTheme.titleLarge?.copyWith(color: colors.heroOnSurface),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'Cadastre cada cartão em Mês base e acompanhe aqui quanto já gastou.',
+            'Converse com sua IA via MCP (Open Finance ou fatura em PDF) para criar seus cartões e metas.',
             textAlign: TextAlign.center,
             style: textTheme.bodySmall?.copyWith(color: colors.heroMuted),
           ),
           const SizedBox(height: AppSpacing.lg),
           FilledButton.icon(
-            key: const Key('register-goals'),
+            key: const Key('connect-ai-from-home'),
             style: FilledButton.styleFrom(
-              backgroundColor: AppPalette.gold,
+              backgroundColor: colors.brandGold,
               foregroundColor: AppPalette.ink,
             ),
-            icon: const Icon(Icons.arrow_forward_rounded),
-            label: const Text('Abrir Mês base'),
-            onPressed: onRegister,
+            icon: const Icon(Icons.auto_awesome_rounded),
+            label: const Text('Conectar minha IA'),
+            onPressed: onConnectAi,
           ),
         ],
       ),

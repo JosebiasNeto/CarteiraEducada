@@ -2,11 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals/signals_flutter.dart';
 
 import '../design_system/design_system.dart';
-import '../features/onboarding/screens/onboarding_screen.dart';
+import '../domain/models/ai_models.dart';
+import '../features/auth/screens/auth_screen.dart';
+import '../features/auth/store/auth_store.dart';
 import '../features/security/screens/lock_screen.dart';
 import '../features/security/store/app_lock_store.dart';
 import '../features/security/widgets/privacy_shield.dart';
-import '../features/settings/store/base_store.dart';
+import '../features/settings/store/ui_preferences_store.dart';
 import 'app_shell.dart';
 import 'setup.dart';
 
@@ -38,52 +40,67 @@ class _CarteiraEducadaAppState extends State<CarteiraEducadaApp>
 
   @override
   Widget build(BuildContext context) {
-    final base = getIt<BaseStore>();
+    final auth = getIt<AuthStore>();
+    final uiPrefs = getIt<UiPreferencesStore>();
     final lock = getIt<AppLockStore>();
-    return MaterialApp(
-      title: 'Carteira Educada',
-      debugShowCheckedModeBanner: false,
-      locale: const Locale('pt', 'BR'),
-      supportedLocales: const [Locale('pt', 'BR')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      builder: (context, child) {
-        return SignalBuilder(
-          builder: (context) {
-            final onboarded = base.settings.value.onboardingCompleted;
-            final showLock = onboarded && lock.isLocked.value;
-            final showShield = lock.isPrivacyShieldVisible.value;
-            return Stack(
-              children: <Widget>[
-                ExcludeSemantics(
-                  excluding: showLock || showShield,
-                  child: IgnorePointer(
-                    ignoring: showLock || showShield,
-                    child: child ?? const SizedBox.shrink(),
-                  ),
-                ),
-                if (showLock)
-                  Positioned.fill(
-                    child: Overlay(
-                      initialEntries: <OverlayEntry>[
-                        OverlayEntry(builder: (_) => const LockScreen()),
-                      ],
-                    ),
-                  ),
-                if (showShield) const Positioned.fill(child: PrivacyShield()),
-              ],
+
+    return SignalBuilder(
+      builder: (context) {
+        final prefs = uiPrefs.preferences.value;
+        final themeMode = switch (prefs.themeMode) {
+          AppThemePreference.system => ThemeMode.system,
+          AppThemePreference.light => ThemeMode.light,
+          AppThemePreference.dark => ThemeMode.dark,
+        };
+
+        return MaterialApp(
+          title: 'Carteira Educada',
+          debugShowCheckedModeBanner: false,
+          locale: const Locale('pt', 'BR'),
+          supportedLocales: const [Locale('pt', 'BR')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          themeMode: themeMode,
+          theme: AppTheme.light(
+            preset: prefs.colorPreset,
+            density: prefs.density,
+          ),
+          darkTheme: AppTheme.dark(
+            preset: prefs.colorPreset,
+            density: prefs.density,
+          ),
+          builder: (context, child) {
+            return SignalBuilder(
+              builder: (context) {
+                final authenticated = auth.isAuthenticated.value;
+                final showLock = authenticated && lock.isLocked.value;
+                final showShield = lock.isPrivacyShieldVisible.value;
+                return Stack(
+                  children: <Widget>[
+                    child ?? const SizedBox.shrink(),
+                    if (showLock)
+                      Positioned.fill(
+                        child: Overlay(
+                          initialEntries: [
+                            OverlayEntry(builder: (_) => const LockScreen()),
+                          ],
+                        ),
+                      ),
+                    if (showShield)
+                      const Positioned.fill(child: PrivacyShield()),
+                  ],
+                );
+              },
             );
           },
+          home: SignalBuilder(
+            builder: (context) {
+              return auth.isAuthenticated.value
+                  ? const AppShell()
+                  : const AuthScreen();
+            },
+          ),
         );
       },
-      home: SignalBuilder(
-        builder: (context) {
-          return base.settings.value.onboardingCompleted
-              ? const AppShell()
-              : const OnboardingScreen();
-        },
-      ),
     );
   }
 }

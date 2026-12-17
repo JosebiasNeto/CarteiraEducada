@@ -1,45 +1,151 @@
+import 'dart:async';
+
 import 'package:get_it/get_it.dart';
 
 import '../core/month/month_key.dart';
-import '../data/backup/backup_io.dart';
-import '../data/backup/backup_platform.dart';
-import '../data/backup/backup_service.dart';
-import '../data/db/app_database.dart';
-import '../data/repositories/finance_repository.dart';
+import '../data/auth/auth_service.dart';
+import '../data/firebase/firebase_bootstrap.dart';
+import '../data/firebase/firestore_finance_data_source.dart';
+import '../data/repositories/demo_finance_data_source.dart';
+import '../data/repositories/finance_data_source.dart';
 import '../data/security/app_lock_storage.dart';
 import '../data/security/biometric_auth.dart';
 import '../data/selic/selic_client.dart';
+import '../features/ai/store/ai_history_store.dart';
+import '../features/auth/store/auth_store.dart';
 import '../features/home/store/month_store.dart';
 import '../features/investments/store/investment_store.dart';
 import '../features/security/store/app_lock_store.dart';
 import '../features/settings/store/base_store.dart';
+import '../features/settings/store/ui_preferences_store.dart';
 
 final getIt = GetIt.instance;
 
-/// Registra banco, repositório, serviço de backup e stores.
-/// Nos testes, passe banco em memória, data fixa, `BackupIO` e Selic falsos.
+/// Coordena o ciclo de vida da fonte de dados conforme a conta autenticada.
+class _SessionCoordinator {
+  _SessionCoordinator({
+    required this.firebaseReady,
+    required this.pinnedDataSource,
+    required this.today,
+    required this.now,
+    required FinanceDataSource initialDataSource,
+    required this.authService,
+    required this.uiPreferences,
+    required this.base,
+    required this.investment,
+    required this.month,
+    required this.aiHistory,
+  }) : _currentSource = initialDataSource {
+    if (!pinnedDataSource) {
+      _sub = authService.watchUser().listen(_onUserChanged);
+    }
+  }
+
+  final bool firebaseReady;
+  final bool pinnedDataSource;
+  final MonthKey Function()? today;
+  final DateTime Function()? now;
+  final AuthService authService;
+  final UiPreferencesStore uiPreferences;
+  final BaseStore base;
+  final InvestmentStore investment;
+  final MonthStore month;
+  final AiHistoryStore aiHistory;
+
+  FinanceDataSource _currentSource;
+  String? _boundUid;
+  StreamSubscription<AuthUser?>? _sub;
+  var _disposed = false;
+
+  void _onUserChanged(AuthUser? user) {
+    if (_disposed) return;
+    final nextKey = user == null || user.isDemo ? 'demo' : 'uid:${user.uid}';
+    if (_boundUid == nextKey) return;
+    _boundUid = nextKey;
+
+    final FinanceDataSource nextSource;
+    if (firebaseReady && user != null && !user.isDemo) {
+      nextSource = FirestoreFinanceDataSource(
+        uid: user.uid,
+        today: today,
+        now: now,
+      );
+    } else {
+      nextSource = DemoFinanceDataSource(today: today, now: now);
+    }
+
+    final previous = _currentSource;
+    _currentSource = nextSource;
+
+    uiPreferences.rebind(nextSource);
+    base.rebind(nextSource);
+    investment.rebind(nextSource);
+    month.rebind(nextSource);
+    aiHistory.rebind(nextSource);
+
+    previous.dispose();
+  }
+
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    unawaited(_sub?.cancel());
+    _sub = null;
+    _currentSource.dispose();
+  }
+}
+
+/// Registra Firebase, autenticação, fonte de dados read-only e stores do app.
+/// Nos testes, passe `dataSource`, `authService` ou `useDemo: true`.
 Future<void> setupDependencies({
-  AppDatabase? database,
+  FinanceDataSource? dataSource,
+  AuthService? authService,
+  bool useDemo = false,
+  bool initializeFirebase = false,
   MonthKey Function()? today,
   DateTime Function()? now,
-  BackupIO? backupIO,
-  BackupPlatform? backupPlatform,
   SelicFetcher selicFetcher = fetchSelic,
   LockStorage? lockStorage,
   BiometricAuth? biometricAuth,
 }) async {
   await getIt.reset();
-  final db = database ?? AppDatabase();
-  final repository = FinanceRepository(db, today: today, now: now);
-  await repository.bootstrap();
-  final initialSettings = await repository.readSettings();
+
+  final firebaseReady =
+      initializeFirebase ? await FirebaseBootstrap.tryInitialize() : false;
+
+  final isTestEnv = dataSource != null || authService != null || useDemo;
+  final resolvedAuth =
+      authService ??
+      (useDemo
+          ? DemoAuthService(
+              initialUser: const AuthUser(
+                uid: 'demo-user',
+                email: 'demo@carteiraeducada.web.app',
+                displayName: 'Modo Demonstração',
+                isDemo: true,
+              ),
+            )
+          : dataSource != null
+          ? DemoAuthService()
+          : FirebaseAuthService(firebaseAvailable: firebaseReady));
+
+  final initialUser = resolvedAuth.currentUser;
+  final pinnedSource = dataSource != null;
+  final resolvedSource =
+      dataSource ??
+      (firebaseReady && initialUser != null && !initialUser.isDemo
+          ? FirestoreFinanceDataSource(
+              uid: initialUser.uid,
+              today: today,
+              now: now,
+            )
+          : DemoFinanceDataSource(today: today, now: now));
 
   final resolvedLockStorage =
-      lockStorage ??
-      (database != null ? MemoryLockStorage() : SecureLockStorage());
+      lockStorage ?? (isTestEnv ? MemoryLockStorage() : SecureLockStorage());
   final resolvedBiometricAuth =
       biometricAuth ??
-      (database != null ? const NoOpBiometricAuth() : DeviceBiometricAuth());
+      (isTestEnv ? const NoOpBiometricAuth() : DeviceBiometricAuth());
   final appLock = AppLockStore(
     storage: resolvedLockStorage,
     biometricAuth: resolvedBiometricAuth,
@@ -47,37 +153,52 @@ Future<void> setupDependencies({
   );
   await appLock.load();
 
-  final resolvedPlatform =
-      backupPlatform ??
-      (database != null
-          ? const NoOpBackupPlatform()
-          : MethodChannelBackupPlatform());
-  final backup = BackupService(
-    repository: repository,
-    io: backupIO,
-    platform: resolvedPlatform,
-  );
-  final base = BaseStore(
-    repository: repository,
-    initialSettings: initialSettings,
-  )..startListening();
+  final auth = AuthStore(service: resolvedAuth)..startListening();
+  final uiPreferences = UiPreferencesStore(dataSource: resolvedSource)
+    ..startListening();
+  final base = BaseStore(dataSource: resolvedSource)..startListening();
   final investment = InvestmentStore(
-    repository: repository,
+    dataSource: resolvedSource,
     base: base,
     fetchSelic: selicFetcher,
   )..startListening();
-  final month = MonthStore(repository: repository, base: base)
+  final month = MonthStore(dataSource: resolvedSource, base: base)
+    ..startListening();
+  final aiHistory = AiHistoryStore(dataSource: resolvedSource, base: base)
     ..startListening();
 
+  final coordinator = _SessionCoordinator(
+    firebaseReady: firebaseReady,
+    pinnedDataSource: pinnedSource,
+    today: today,
+    now: now,
+    initialDataSource: resolvedSource,
+    authService: resolvedAuth,
+    uiPreferences: uiPreferences,
+    base: base,
+    investment: investment,
+    month: month,
+    aiHistory: aiHistory,
+  );
+
   getIt
-    ..registerSingleton<AppDatabase>(db, dispose: (d) => d.close())
-    ..registerSingleton<FinanceRepository>(repository)
-    ..registerSingleton<BackupService>(backup, dispose: (s) => s.dispose())
+    ..registerSingleton<bool>(firebaseReady, instanceName: 'firebaseReady')
+    ..registerSingleton<AuthService>(resolvedAuth, dispose: (s) => s.dispose())
+    ..registerSingleton<AuthStore>(auth, dispose: (s) => s.dispose())
+    ..registerSingleton<UiPreferencesStore>(
+      uiPreferences,
+      dispose: (s) => s.dispose(),
+    )
     ..registerSingleton<AppLockStore>(appLock, dispose: (s) => s.dispose())
     ..registerSingleton<BaseStore>(base, dispose: (s) => s.dispose())
     ..registerSingleton<InvestmentStore>(
       investment,
       dispose: (s) => s.dispose(),
     )
-    ..registerSingleton<MonthStore>(month, dispose: (s) => s.dispose());
+    ..registerSingleton<MonthStore>(month, dispose: (s) => s.dispose())
+    ..registerSingleton<AiHistoryStore>(aiHistory, dispose: (s) => s.dispose())
+    ..registerSingleton<_SessionCoordinator>(
+      coordinator,
+      dispose: (c) => c.dispose(),
+    );
 }
