@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "473273191234",
+    "project_id": "carteiraeducada",
+    "storage_bucket": "carteiraeducada.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:473273191234:android:bd50eb65baab66ad85d6db",
+        "android_client_info": {
+          "package_name": "app.web.carteiraeducada"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDJ9hoR33Wv_abBb4Edw0iHwGo5DQo0Cd0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -5,6 +5,8 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+import '../../firebase_options.dart';
+
 /// Inicializa o Firebase (ou conecta aos Emulators locais) sem quebrar o app
 /// quando `google-services.json` / `GoogleService-Info.plist` ainda não foram gerados.
 abstract final class FirebaseBootstrap {
@@ -20,7 +22,9 @@ abstract final class FirebaseBootstrap {
   static Future<bool> tryInitialize() async {
     try {
       if (Firebase.apps.isEmpty) {
-        await Firebase.initializeApp();
+        await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform,
+        );
       }
       if (useEmulator) {
         final host = emulatorHost;

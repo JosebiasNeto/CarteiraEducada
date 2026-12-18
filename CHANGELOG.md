@@ -16,6 +16,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
   - OAuth 2.1 com PKCE, descoberta `/.well-known/oauth-authorization-server` e `/.well-known/oauth-protected-resource`, registro dinâmico `/oauth/register` e consentimento vinculado ao Firebase Auth.
   - Ferramentas MCP para leitura completa, gestão do Mês base, faturas, lançamentos, investimentos, insights e histórico com Undo em cascata ordenada (`seq` decrescente) exposto também pela callable `undoMutation`.
 
+- **Deploy e configuração de produção (Firebase Blaze):**
+  - Registrados os apps **Android**, **iOS** e **Web** no projeto Firebase `carteiraeducada` (`android/app/google-services.json`, `ios/Runner/GoogleService-Info.plist`, `lib/firebase_options.dart` conectado em `FirebaseBootstrap`).
+  - Tela de consentimento `GET /oauth/authorize` do `mcp-server` atualizada para login real via **Google** e **E-mail/senha** (Firebase Web SDK), com `publicBaseUrl` fixado em `https://carteiraeducada.web.app` e rewrite `/health` em `firebase.json`.
+  - Publicados `firestore:rules`, `firestore:indexes`, Cloud Functions v2 em `southamerica-east1` (`mcpApi`, `previewUndoMutation`, `undoMutation`), política de limpeza do Artifact Registry e Hosting em `https://carteiraeducada.web.app`.
+
 - **Fases 2 e 3 — Aplicativo Flutter 100% leitura com Firebase Auth, Firestore e UI personalizável:**
   - `FirebaseBootstrap`, `AuthService` (`FirebaseAuthService` e `DemoAuthService`), `FinanceDataSource` read-only com leitura ao vivo via `FirestoreFinanceDataSource` (`snapshots()`) e `DemoFinanceDataSource` offline.
   - Novas telas `AuthScreen` (e-mail/senha + **Entrar no Modo Demonstração**), `ConnectAiScreen` (endpoint MCP `https://carteiraeducada.web.app/mcp`, guia ChatGPT/Claude/Gemini, orientações Open Finance via Belvo por conta do usuário ou extratos/faturas e prompts copiáveis), `AiHistoryScreen` (auditoria + confirmação de Undo em cascata ordenada via `computeUndoCascade`) e `AppearanceScreen` (6 paletas de cores, 3 modos de interface `Executivo`/`Detalhado`/`Visual`, tema claro/escuro/sistema e densidade).

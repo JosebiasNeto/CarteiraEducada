@@ -24,8 +24,14 @@ const oauth = new OAuthService(store, {
 const expressApp = createMcpExpressApp({
   engine,
   oauth,
-  publicBaseUrl: process.env.MCP_PUBLIC_BASE_URL,
+  publicBaseUrl: process.env.MCP_PUBLIC_BASE_URL ?? 'https://carteiraeducada.web.app',
   allowDevAuth: process.env.ALLOW_DEV_AUTH === 'true',
+  firebaseWebConfig: {
+    apiKey: 'AIzaSyCrS49zjUKKFADieuezPek7gUcsLQprok0',
+    authDomain: 'carteiraeducada.firebaseapp.com',
+    projectId: 'carteiraeducada',
+    appId: '1:473273191234:web:caaea557d79ae99485d6db',
+  },
 });
 
 export const mcpApi = onRequest({ region: 'southamerica-east1', cors: true }, expressApp);
