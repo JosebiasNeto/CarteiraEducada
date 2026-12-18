@@ -14,15 +14,63 @@ enum AppColorPreset {
   final String label;
 }
 
-/// Modo de visualização/interface do aplicativo.
+/// 10 modos de visualização/interface do aplicativo (selecionáveis no app ou via IA/MCP).
 enum AppLayoutPreset {
-  executive('Executivo', 'Foco em metas dos cartões, saldo e resumo do mês'),
-  detailed('Detalhado', 'Listas completas com observações da IA e comparações'),
-  visual('Visual', 'Gráficos, barras de alocação e visão patrimonial');
+  executive(
+    'Executivo',
+    'Executivo',
+    'Foco equilibrado em metas dos cartões, totais do mês, sobra e alertas curtos',
+  ),
+  cardFocus(
+    'Foco no Cartão',
+    'Cartões',
+    'Gasto fechado dos cartões e quanto ainda falta gastar na meta em destaque',
+  ),
+  categoryRadar(
+    'Radar de Categorias',
+    'Categorias',
+    'Categorizador de gastos visível no topo com barras e cores por categoria',
+  ),
+  investorFirst(
+    'Investidor',
+    'Investidor',
+    'Patrimônio acumulado, sobra para investir e projeção em destaque',
+  ),
+  cashflowPulse(
+    'Pulso do Caixa',
+    'Caixa',
+    'Contraste entre realizado até agora e saldo livre restante no mês',
+  ),
+  minimalZen(
+    'Minimalista',
+    'Minimal',
+    'Apenas os 3 números essenciais do mês, sem excesso de cards',
+  ),
+  detailed(
+    'Detalhado',
+    'Detalhado',
+    'Resumo expandido, últimos lançamentos e mais leituras da IA',
+  ),
+  visual(
+    'Visual',
+    'Visual',
+    'Barra proporcional de alocação no topo combinando despesas, cartões e sobra',
+  ),
+  budgetEnvelope(
+    'Envelopes / Orçamento',
+    'Envelopes',
+    'Renda dividida em blocos: Essenciais do caixa, Cartões e Sobra p/ investir',
+  ),
+  aiCoach(
+    'Copiloto IA',
+    'IA',
+    'Insights, alertas e recomendações da sua IA em primeiro plano',
+  );
 
-  const AppLayoutPreset(this.label, this.description);
+  const AppLayoutPreset(this.label, this.shortLabel, this.description);
 
   final String label;
+  final String shortLabel;
   final String description;
 }
 
@@ -47,6 +95,30 @@ enum AppThemePreference {
   final String label;
 }
 
+final _hexRegex = RegExp(r'^#[0-9A-Fa-f]{6}$');
+
+/// Sanitiza string hexadecimal de cor `#RRGGBB` ou retorna `null`.
+String? sanitizeHexColor(Object? raw) {
+  if (raw is! String) return null;
+  final trimmed = raw.trim();
+  if (!_hexRegex.hasMatch(trimmed)) return null;
+  return trimmed.toUpperCase();
+}
+
+Map<String, String> _parseColorMap(Object? raw, {required int maxEntries}) {
+  if (raw is! Map) return const {};
+  final out = <String, String>{};
+  for (final entry in raw.entries) {
+    if (out.length >= maxEntries) break;
+    final key = '${entry.key}'.trim();
+    final hex = sanitizeHexColor(entry.value);
+    if (key.isNotEmpty && hex != null) {
+      out[key] = hex;
+    }
+  }
+  return Map.unmodifiable(out);
+}
+
 /// Preferências visuais salvas em `users/{uid}/preferences/ui` (único doc gravável pelo app).
 class UiPreferences {
   const UiPreferences({
@@ -54,6 +126,12 @@ class UiPreferences {
     this.colorPreset = AppColorPreset.gold,
     this.layoutPreset = AppLayoutPreset.executive,
     this.density = AppDensity.comfortable,
+    this.showCategoryBreakdown = false,
+    this.variancePositiveHex,
+    this.varianceWarningHex,
+    this.varianceNegativeHex,
+    this.cardColors = const {},
+    this.categoryColors = const {},
   });
 
   final AppThemePreference themeMode;
@@ -61,16 +139,51 @@ class UiPreferences {
   final AppLayoutPreset layoutPreset;
   final AppDensity density;
 
+  /// Quando true, exibe o categorizador de gastos mesmo fora do modo `categoryRadar`.
+  final bool showCategoryBreakdown;
+
+  /// Cores opcionais (#RRGGBB) para as variâncias do mês.
+  final String? variancePositiveHex;
+  final String? varianceWarningHex;
+  final String? varianceNegativeHex;
+
+  /// Cores opcionais (#RRGGBB) por cartão (ex.: `{"Nubank •1234": "#820AD1"}`).
+  final Map<String, String> cardColors;
+
+  /// Cores opcionais (#RRGGBB) por categoria (ex.: `{"Alimentação": "#F97316"}`).
+  final Map<String, String> categoryColors;
+
   UiPreferences copyWith({
     AppThemePreference? themeMode,
     AppColorPreset? colorPreset,
     AppLayoutPreset? layoutPreset,
     AppDensity? density,
+    bool? showCategoryBreakdown,
+    String? variancePositiveHex,
+    bool clearVariancePositive = false,
+    String? varianceWarningHex,
+    bool clearVarianceWarning = false,
+    String? varianceNegativeHex,
+    bool clearVarianceNegative = false,
+    Map<String, String>? cardColors,
+    Map<String, String>? categoryColors,
   }) => UiPreferences(
     themeMode: themeMode ?? this.themeMode,
     colorPreset: colorPreset ?? this.colorPreset,
     layoutPreset: layoutPreset ?? this.layoutPreset,
     density: density ?? this.density,
+    showCategoryBreakdown: showCategoryBreakdown ?? this.showCategoryBreakdown,
+    variancePositiveHex: clearVariancePositive
+        ? null
+        : (variancePositiveHex ?? this.variancePositiveHex),
+    varianceWarningHex: clearVarianceWarning
+        ? null
+        : (varianceWarningHex ?? this.varianceWarningHex),
+    varianceNegativeHex: clearVarianceNegative
+        ? null
+        : (varianceNegativeHex ?? this.varianceNegativeHex),
+    cardColors: cardColors ?? this.cardColors,
+    categoryColors: categoryColors ?? this.categoryColors,
   );
 
   Map<String, Object?> toFirestoreMap(Object serverTimestamp) => {
@@ -78,6 +191,12 @@ class UiPreferences {
     'colorPreset': colorPreset.name,
     'layoutPreset': layoutPreset.name,
     'density': density.name,
+    'showCategoryBreakdown': showCategoryBreakdown,
+    'variancePositiveHex': sanitizeHexColor(variancePositiveHex),
+    'varianceWarningHex': sanitizeHexColor(varianceWarningHex),
+    'varianceNegativeHex': sanitizeHexColor(varianceNegativeHex),
+    'cardColors': _parseColorMap(cardColors, maxEntries: 30),
+    'categoryColors': _parseColorMap(categoryColors, maxEntries: 40),
     'updatedAt': serverTimestamp,
   };
 
@@ -112,6 +231,12 @@ class UiPreferences {
         map['density'],
         AppDensity.comfortable,
       ),
+      showCategoryBreakdown: map['showCategoryBreakdown'] == true,
+      variancePositiveHex: sanitizeHexColor(map['variancePositiveHex']),
+      varianceWarningHex: sanitizeHexColor(map['varianceWarningHex']),
+      varianceNegativeHex: sanitizeHexColor(map['varianceNegativeHex']),
+      cardColors: _parseColorMap(map['cardColors'], maxEntries: 30),
+      categoryColors: _parseColorMap(map['categoryColors'], maxEntries: 40),
     );
   }
 }

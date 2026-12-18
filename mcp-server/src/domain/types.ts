@@ -7,6 +7,117 @@ export type OpenFinanceGuidanceStatus = 'not_asked' | 'uses_belvo' | 'manual_sta
 export type InsightSeverity = 'info' | 'warning' | 'positive';
 export type MutationStatus = 'applied' | 'undone';
 
+export type ThemeMode = 'system' | 'light' | 'dark';
+export type ColorPreset = 'gold' | 'emerald' | 'sapphire' | 'terracotta' | 'violet' | 'slate';
+export type LayoutPreset =
+  | 'executive'
+  | 'cardFocus'
+  | 'categoryRadar'
+  | 'investorFirst'
+  | 'cashflowPulse'
+  | 'minimalZen'
+  | 'detailed'
+  | 'visual'
+  | 'budgetEnvelope'
+  | 'aiCoach';
+export type UiDensity = 'comfortable' | 'compact';
+
+export const LAYOUT_PRESETS: readonly LayoutPreset[] = [
+  'executive',
+  'cardFocus',
+  'categoryRadar',
+  'investorFirst',
+  'cashflowPulse',
+  'minimalZen',
+  'detailed',
+  'visual',
+  'budgetEnvelope',
+  'aiCoach',
+];
+
+export const LAYOUT_PRESET_CATALOG: Record<
+  LayoutPreset,
+  { label: string; description: string; bestFor: string }
+> = {
+  executive: {
+    label: 'Executivo',
+    description: 'Foco equilibrado em metas dos cartões, totais do mês, sobra e alertas curtos.',
+    bestFor: 'Quem quer abrir o app e entender o mês em 10 segundos.',
+  },
+  cardFocus: {
+    label: 'Foco no Cartão',
+    description: 'Mostra o gasto fechado dos cartões e quanto ainda falta gastar na meta em destaque.',
+    bestFor: 'Quem não curte categorizar gastos e controla a vida pelo teto do cartão.',
+  },
+  categoryRadar: {
+    label: 'Radar de Categorias',
+    description: 'Coloca o categorizador de gastos no topo com barra proporcional e lista colorida.',
+    bestFor: 'Quem gosta de classificar e acompanhar cada categoria de gasto.',
+  },
+  investorFirst: {
+    label: 'Investidor',
+    description: 'Destaca patrimônio acumulado, sobra para investir e curva de projeção.',
+    bestFor: 'Quem prioriza acompanhar aportes, rendimentos e independência financeira.',
+  },
+  cashflowPulse: {
+    label: 'Pulso do Caixa',
+    description: 'Contrasta o que já entrou/saiu até agora versus o saldo livre restante do mês.',
+    bestFor: 'Quem prefere acompanhar o dinheiro real que ainda sobra na conta.',
+  },
+  minimalZen: {
+    label: 'Minimalista',
+    description: 'Apenas os 3 números essenciais do mês, sem excesso de cards ou listas.',
+    bestFor: 'Quem busca zero ruído visual e leitura ultra rápida.',
+  },
+  detailed: {
+    label: 'Detalhado',
+    description: 'Resumo expandido, últimos lançamentos e até 5 leituras da IA na tela inicial.',
+    bestFor: 'Quem gosta de conferir linha por linha antes de tomar decisões.',
+  },
+  visual: {
+    label: 'Visual',
+    description: 'Gráfico/barra de alocação proporcional no topo combinando despesas, cartões e sobra.',
+    bestFor: 'Quem entende melhor finanças vendo proporções e barras visuais.',
+  },
+  budgetEnvelope: {
+    label: 'Envelopes / Orçamento',
+    description: 'Divide a renda em blocos claros: Essenciais do caixa, Cartões e Sobra p/ investir.',
+    bestFor: 'Quem gosta de pensar em tetos por bloco de orçamento.',
+  },
+  aiCoach: {
+    label: 'Copiloto IA',
+    description: 'Coloca os insights, alertas e sugestões da sua IA no topo junto com o resumo.',
+    bestFor: 'Quem quer o app funcionando como um painel de acompanhamento guiado pela IA.',
+  },
+};
+
+export interface UiPreferencesDoc {
+  themeMode: ThemeMode;
+  colorPreset: ColorPreset;
+  layoutPreset: LayoutPreset;
+  density: UiDensity;
+  showCategoryBreakdown?: boolean;
+  variancePositiveHex?: string | null;
+  varianceWarningHex?: string | null;
+  varianceNegativeHex?: string | null;
+  cardColors?: Record<string, string>;
+  categoryColors?: Record<string, string>;
+  updatedAt?: string;
+}
+
+export const DEFAULT_UI_PREFERENCES: UiPreferencesDoc = {
+  themeMode: 'system',
+  colorPreset: 'gold',
+  layoutPreset: 'executive',
+  density: 'comfortable',
+  showCategoryBreakdown: false,
+  variancePositiveHex: null,
+  varianceWarningHex: null,
+  varianceNegativeHex: null,
+  cardColors: {},
+  categoryColors: {},
+};
+
 export const DEFAULT_ANNUAL_RATE_BPS = 1375;
 
 /** Converte "AAAA-MM" (ex.: "2026-12") para inteiro yyyymm (ex.: 202612). */
@@ -127,6 +238,7 @@ export interface RecurringVersionDoc {
   name: string;
   amountCents: number;
   isInvestmentMove: boolean;
+  category?: string | null;
   validFrom: number | null;
   validTo: number | null;
 }
@@ -137,6 +249,7 @@ export interface RecurringDoc {
   name: string;
   amountCents: number;
   isInvestmentMove: boolean;
+  category?: string | null;
   validFrom: number | null;
   validTo: number | null;
   sortOrder: number;
@@ -185,6 +298,8 @@ export interface MonthEntryDoc {
   isInvestmentMove: boolean;
   status: EntryStatus;
   note: string | null;
+  category?: string | null;
+  categoryTotals?: Record<string, number> | null;
   updatedAt: string;
 }
 

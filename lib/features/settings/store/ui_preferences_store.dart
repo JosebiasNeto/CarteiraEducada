@@ -46,6 +46,59 @@ class UiPreferencesStore {
   Future<void> setDensity(AppDensity density) =>
       _save(_preferences.value.copyWith(density: density));
 
+  Future<void> setShowCategoryBreakdown(bool show) =>
+      _save(_preferences.value.copyWith(showCategoryBreakdown: show));
+
+  Future<void> setVarianceColors({
+    String? positiveHex,
+    bool clearPositive = false,
+    String? warningHex,
+    bool clearWarning = false,
+    String? negativeHex,
+    bool clearNegative = false,
+  }) => _save(
+    _preferences.value.copyWith(
+      variancePositiveHex: positiveHex,
+      clearVariancePositive: clearPositive,
+      varianceWarningHex: warningHex,
+      clearVarianceWarning: clearWarning,
+      varianceNegativeHex: negativeHex,
+      clearVarianceNegative: clearNegative,
+    ),
+  );
+
+  Future<void> resetVarianceColors() => _save(
+    _preferences.value.copyWith(
+      clearVariancePositive: true,
+      clearVarianceWarning: true,
+      clearVarianceNegative: true,
+    ),
+  );
+
+  Future<void> setCardColor(String cardKey, String? hex) {
+    final next = Map<String, String>.from(_preferences.value.cardColors);
+    final sanitized = sanitizeHexColor(hex);
+    if (sanitized == null) {
+      next.remove(cardKey);
+    } else {
+      next[cardKey] = sanitized;
+    }
+    return _save(_preferences.value.copyWith(cardColors: Map.unmodifiable(next)));
+  }
+
+  Future<void> setCategoryColor(String category, String? hex) {
+    final next = Map<String, String>.from(_preferences.value.categoryColors);
+    final sanitized = sanitizeHexColor(hex);
+    if (sanitized == null) {
+      next.remove(category);
+    } else {
+      next[category] = sanitized;
+    }
+    return _save(
+      _preferences.value.copyWith(categoryColors: Map.unmodifiable(next)),
+    );
+  }
+
   Future<void> _save(UiPreferences next) async {
     if (_isDisposed) return;
     _preferences.value = next;

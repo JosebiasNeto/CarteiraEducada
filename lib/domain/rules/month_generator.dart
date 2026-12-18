@@ -45,6 +45,7 @@ List<MonthEntry> generateMonth({
             ? cardOrNull(active.paidWithCardId)
             : null,
         isInvestmentMove: active.isInvestmentMove,
+        category: active.category,
       ),
     );
   }

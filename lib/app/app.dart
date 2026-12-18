@@ -63,10 +63,16 @@ class _CarteiraEducadaAppState extends State<CarteiraEducadaApp>
           theme: AppTheme.light(
             preset: prefs.colorPreset,
             density: prefs.density,
+            variancePositiveHex: prefs.variancePositiveHex,
+            varianceWarningHex: prefs.varianceWarningHex,
+            varianceNegativeHex: prefs.varianceNegativeHex,
           ),
           darkTheme: AppTheme.dark(
             preset: prefs.colorPreset,
             density: prefs.density,
+            variancePositiveHex: prefs.variancePositiveHex,
+            varianceWarningHex: prefs.varianceWarningHex,
+            varianceNegativeHex: prefs.varianceNegativeHex,
           ),
           builder: (context, child) {
             return SignalBuilder(

@@ -49,7 +49,19 @@ class DemoFinanceDataSource implements FinanceDataSource {
   late List<InvestmentMove> _moves;
   late List<AiInsight> _insights;
   late List<AiMutation> _mutations;
-  var _uiPrefs = const UiPreferences();
+  var _uiPrefs = const UiPreferences(
+    cardColors: {
+      'Nubank •1234': '#820AD1',
+      'Itaú Black •8899': '#1E293B',
+    },
+    categoryColors: {
+      'Moradia': '#2563EB',
+      'Alimentação': '#F59E0B',
+      'Assinaturas': '#8B5CF6',
+      'Transporte': '#10B981',
+      'Lazer': '#EC4899',
+    },
+  );
 
   void _seedInitialState() {
     final cur = today;
@@ -96,6 +108,7 @@ class DemoFinanceDataSource implements FinanceDataSource {
         kind: FlowKind.expense,
         name: 'Aluguel',
         amountCents: 240000,
+        category: 'Moradia',
         validFrom: prev,
         sortOrder: 0,
       ),
@@ -104,6 +117,7 @@ class DemoFinanceDataSource implements FinanceDataSource {
         kind: FlowKind.expense,
         name: 'Condomínio e Energia',
         amountCents: 75000,
+        category: 'Moradia',
         validFrom: prev,
         sortOrder: 1,
       ),
@@ -211,6 +225,7 @@ class DemoFinanceDataSource implements FinanceDataSource {
         plannedCents: 240000,
         actualCents: 240000,
         status: EntryStatus.done,
+        category: 'Moradia',
       ),
       MonthEntry(
         id: 8,
@@ -222,6 +237,7 @@ class DemoFinanceDataSource implements FinanceDataSource {
         baseCents: 75000,
         plannedCents: 75000,
         status: EntryStatus.pending,
+        category: 'Moradia',
       ),
       MonthEntry(
         id: 9,
@@ -236,6 +252,12 @@ class DemoFinanceDataSource implements FinanceDataSource {
         goalCents: 250000,
         status: EntryStatus.pending,
         note: 'Fatura parcial da IA: assinaturas R\$ 140 + parcelas R\$ 620',
+        categoryTotals: const {
+          'Alimentação': 92000,
+          'Assinaturas': 14000,
+          'Lazer': 38500,
+          'Transporte': 50000,
+        },
       ),
       MonthEntry(
         id: 10,
@@ -249,6 +271,10 @@ class DemoFinanceDataSource implements FinanceDataSource {
         actualCents: 62000,
         goalCents: 150000,
         status: EntryStatus.pending,
+        categoryTotals: const {
+          'Transporte': 32000,
+          'Lazer': 30000,
+        },
       ),
     ];
 

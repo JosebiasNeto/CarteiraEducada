@@ -234,16 +234,40 @@ class AppColors extends ThemeExtension<AppColors> {
     negativeSoft: AppPalette.negativeSoftDark,
   );
 
-  /// Constrói os tokens semânticos combinando paleta de destaque e brilho.
-  static AppColors forPreset(AppColorPreset preset, Brightness brightness) {
+  /// Constrói os tokens semânticos combinando paleta de destaque, brilho e
+  /// overrides opcionais das cores de variância do mês (sobra/atenção/estouro).
+  static AppColors forPreset(
+    AppColorPreset preset,
+    Brightness brightness, {
+    String? variancePositiveHex,
+    String? varianceWarningHex,
+    String? varianceNegativeHex,
+  }) {
     final spec = AppPalette._specFor(preset);
     final base = brightness == Brightness.dark ? dark : light;
     final isDark = brightness == Brightness.dark;
+    final customPositive = parseHexColor(variancePositiveHex);
+    final customWarning = parseHexColor(varianceWarningHex);
+    final customNegative = parseHexColor(varianceNegativeHex);
+    final alphaSoft = isDark ? 0.22 : 0.14;
+
     return base.copyWith(
       brandGold: spec.accent,
       brandGoldText: isDark ? spec.accentBright : spec.accentTextLight,
       brandGoldSoft: isDark ? spec.softDark : spec.softLight,
       heroSurface: isDark ? spec.heroDark : spec.heroLight,
+      positive: customPositive ?? base.positive,
+      positiveSoft: customPositive != null
+          ? customPositive.withValues(alpha: alphaSoft)
+          : base.positiveSoft,
+      warning: customWarning ?? base.warning,
+      warningSoft: customWarning != null
+          ? customWarning.withValues(alpha: alphaSoft)
+          : base.warningSoft,
+      negative: customNegative ?? base.negative,
+      negativeSoft: customNegative != null
+          ? customNegative.withValues(alpha: alphaSoft)
+          : base.negativeSoft,
     );
   }
 
@@ -336,3 +360,28 @@ Color balanceColor(BuildContext context, int cents) {
   final colors = context.appColors;
   return cents < 0 ? colors.negative : colors.positive;
 }
+
+/// Converte string hexadecimal `#RRGGBB` para [Color], ou `null` se inválida.
+Color? parseHexColor(String? raw) {
+  final sanitized = sanitizeHexColor(raw);
+  if (sanitized == null) return null;
+  final value = int.tryParse(sanitized.substring(1), radix: 16);
+  if (value == null) return null;
+  return Color(0xFF000000 | value);
+}
+
+/// Paleta sugerida para personalização rápida de variâncias, cartões e categorias.
+const List<String> kSuggestedCustomHexColors = <String>[
+  '#10B981',
+  '#0F7B55',
+  '#3B82F6',
+  '#2563EB',
+  '#820AD1',
+  '#8B5CF6',
+  '#F59E0B',
+  '#E06D3B',
+  '#EF4444',
+  '#EC4899',
+  '#14B8A6',
+  '#475569',
+];

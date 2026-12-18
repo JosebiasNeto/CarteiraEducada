@@ -10,20 +10,38 @@ abstract final class AppTheme {
   static ThemeData light({
     AppColorPreset preset = AppColorPreset.gold,
     AppDensity density = AppDensity.comfortable,
+    String? variancePositiveHex,
+    String? varianceWarningHex,
+    String? varianceNegativeHex,
   }) =>
       _build(
         Brightness.light,
-        AppColors.forPreset(preset, Brightness.light),
+        AppColors.forPreset(
+          preset,
+          Brightness.light,
+          variancePositiveHex: variancePositiveHex,
+          varianceWarningHex: varianceWarningHex,
+          varianceNegativeHex: varianceNegativeHex,
+        ),
         density,
       );
 
   static ThemeData dark({
     AppColorPreset preset = AppColorPreset.gold,
     AppDensity density = AppDensity.comfortable,
+    String? variancePositiveHex,
+    String? varianceWarningHex,
+    String? varianceNegativeHex,
   }) =>
       _build(
         Brightness.dark,
-        AppColors.forPreset(preset, Brightness.dark),
+        AppColors.forPreset(
+          preset,
+          Brightness.dark,
+          variancePositiveHex: variancePositiveHex,
+          varianceWarningHex: varianceWarningHex,
+          varianceNegativeHex: varianceNegativeHex,
+        ),
         density,
       );
 

@@ -7,9 +7,14 @@ import '../../../domain/rules/month_summary.dart';
 
 /// Metas dos cartões (100% leitura): barra geral do mês e barra de cada cartão.
 class CardGoalsCard extends StatelessWidget {
-  const CardGoalsCard({super.key, required this.summary});
+  const CardGoalsCard({
+    super.key,
+    required this.summary,
+    this.cardColors = const {},
+  });
 
   final MonthSummary summary;
+  final Map<String, String> cardColors;
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +62,7 @@ class CardGoalsCard extends StatelessWidget {
                       ),
                       progress: c.progress,
                       height: 7,
+                      customColor: parseHexColor(cardColors[c.entry.name]),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
@@ -86,19 +92,21 @@ class _GoalBar extends StatelessWidget {
     required this.titleStyle,
     required this.progress,
     required this.height,
+    this.customColor,
   });
 
   final String title;
   final TextStyle? titleStyle;
   final GoalProgress progress;
   final double height;
+  final Color? customColor;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     // A cor nunca vai sozinha: ícone e texto repetem a situação.
     final (Color color, IconData? icon) = switch (progress.level) {
-      GoalLevel.ok => (AppPalette.positiveDark, null),
+      GoalLevel.ok => (customColor ?? AppPalette.positiveDark, null),
       GoalLevel.near => (colors.brandGold, Icons.warning_amber_rounded),
       GoalLevel.over => (AppPalette.negativeDark, Icons.error_outline),
     };
@@ -109,6 +117,17 @@ class _GoalBar extends StatelessWidget {
       children: [
         Row(
           children: [
+            if (customColor != null) ...[
+              Container(
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(
+                  color: customColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+            ],
             Expanded(child: Text(title, style: titleStyle)),
             if (icon != null) ...[
               Icon(icon, size: 18, color: color),
@@ -188,7 +207,7 @@ class CardGoalsEmpty extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'Converse com sua IA via MCP (Open Finance ou fatura em PDF) para criar seus cartões e metas.',
+            'Converse com sua IA via MCP (Open Finance/Belvo ou fatura em PDF/print) para criar seus cartões e metas.',
             textAlign: TextAlign.center,
             style: textTheme.bodySmall?.copyWith(color: colors.heroMuted),
           ),

@@ -23,14 +23,24 @@ export function createCarteiraMcpServer(params: {
     },
     {
       instructions:
-        'Você está conectado ao Carteira Educada (app de organização financeira AI-first). ' +
-        'O aplicativo Flutter é 100% leitura nos dados financeiros: toda entrada e atualização ' +
-        'acontece através das suas tools MCP. Regras obrigatórias: (1) valores monetários são SEMPRE ' +
-        'inteiros em centavos (R$ 1.500,00 = 150000); (2) meses são "AAAA-MM"; (3) cartão de crédito ' +
-        'não é despesa fixa — tudo que vem na fatura (compras, parcelas e assinaturas como Netflix/Spotify) ' +
-        'fica 100% em upsert_card + update_card_invoice, NUNCA em despesas fixas ou do mês; ' +
-        '(4) não acessamos Open Finance diretamente: oriente que o usuário pode conectar Belvo por conta própria ' +
-        'se quiser, ou enviar extratos e faturas dos últimos meses na conversa.',
+        'Você está conectado ao Carteira Educada v2 (app financeiro AI-first). ' +
+        'O app Flutter é 100% leitura nos dados financeiros: toda entrada, atualização e personalização ' +
+        'acontece pelas suas tools MCP. REGRAS OBRIGATÓRIAS:\n' +
+        '1. Valores monetários SEMPRE inteiros em centavos (R$ 1.500,00 = 150000); meses em "AAAA-MM".\n' +
+        '2. MÉTODO: Mês Base é o plano que se repete todo mês e gera os próximos meses. Despesa fixa é conta mensal do CAIXA ' +
+        '(aluguel, luz, internet, Pix/boleto/débito). Gastos avulsos, anuais (IPVA/IPTU) e TUDO que cai no cartão de crédito ' +
+        '(compras, parcelas e assinaturas como Netflix/Spotify) NUNCA são despesas fixas do caixa — ficam 100% em upsert_card + update_card_invoice.\n' +
+        '3. FUNIL OPEN FINANCE / EXTRATOS: (a) Verifique se o usuário já tem Open Finance conectado aqui na IA. ' +
+        'Se tiver, analise os 3 últimos extratos para sugerir o que é receita fixa, despesa fixa e o gasto dos cartões; ' +
+        '(b) Se NÃO tiver Open Finance, recomende que ele conecte a própria IA ao Belvo para puxar os 3 últimos extratos automaticamente; ' +
+        '(c) Se ele não tiver ou não quiser usar Belvo, instrua claramente a enviar os extratos bancários dos últimos 3 meses (PDF/CSV) ' +
+        'e a fatura ou prints da tela do cartão de crédito.\n' +
+        '4. CONFIRMAÇÃO OBRIGATÓRIA ANTES DE GRAVAR: Mesmo quando os dados vierem do Open Finance (Belvo), ' +
+        'apresente um resumo com receitas fixas, despesas fixas e metas de cartão sugeridas e PEÇA CONFIRMAÇÃO EXPLÍCITA antes de gravar.\n' +
+        '5. PERSONALIZAÇÃO DO APP (10 modos + categorizador + cores): Pergunte como o usuário gosta de acompanhar seus dados ' +
+        '(categorizar cada gasto vs. ver o cartão como número fechado e quanto falta da meta; foco em investimentos, caixa, minimalista, etc.) ' +
+        'e se quer personalizar cores das variâncias do mês (sobra/atenção/estouro), dos cartões ou das categorias. Use `update_ui_preferences` ' +
+        'e leia o resource `carteira://playbook-assistente` para o guia completo.',
     },
   );
 
@@ -99,6 +109,48 @@ export function createCarteiraMcpServer(params: {
       },
     },
     async ({ limit, reportId }) => jsonResult(await engine.listRecentMutations(uid, reportId, limit ?? 20)),
+  );
+
+  server.registerTool(
+    'get_ui_preferences',
+    {
+      description:
+        'Lê as preferências visuais atuais do app do usuário (tema, paleta, um dos 10 modos de layout, categorizador, cores das variâncias do mês, cores de cartões e categorias) e o catálogo completo de modos.',
+      inputSchema: {},
+    },
+    async () => jsonResult(await engine.getUiPreferences(uid)),
+  );
+
+  server.registerTool(
+    'update_ui_preferences',
+    {
+      description:
+        'Personaliza a interface do aplicativo Flutter ao vivo conforme a conversa com o usuário: escolhe entre os 10 modos de visualização, liga/desliga o categorizador de gastos, troca paleta/tema/densidade e define cores hex (#RRGGBB) para variâncias do mês, cartões e categorias.',
+      inputSchema: {
+        themeMode: z.enum(['system', 'light', 'dark']).optional(),
+        colorPreset: z.enum(['gold', 'emerald', 'sapphire', 'terracotta', 'violet', 'slate']).optional(),
+        layoutPreset: z.enum([
+          'executive',
+          'cardFocus',
+          'categoryRadar',
+          'investorFirst',
+          'cashflowPulse',
+          'minimalZen',
+          'detailed',
+          'visual',
+          'budgetEnvelope',
+          'aiCoach',
+        ]).optional(),
+        density: z.enum(['comfortable', 'compact']).optional(),
+        showCategoryBreakdown: z.boolean().optional().describe('Exibe o categorizador de gastos na tela inicial.'),
+        variancePositiveHex: z.string().nullable().optional().describe('Cor hex (#RRGGBB) para saldo positivo/sobra, ou null para restaurar padrão.'),
+        varianceWarningHex: z.string().nullable().optional().describe('Cor hex (#RRGGBB) para atenção/perto da meta, ou null para restaurar padrão.'),
+        varianceNegativeHex: z.string().nullable().optional().describe('Cor hex (#RRGGBB) para saldo negativo/estouro, ou null para restaurar padrão.'),
+        cardColors: z.record(z.string().nullable()).optional().describe('Mapa { "Nubank •1234": "#820AD1" } (ou null para remover).'),
+        categoryColors: z.record(z.string().nullable()).optional().describe('Mapa { "Alimentação": "#F59E0B" } (ou null para remover).'),
+      },
+    },
+    async (input) => jsonResult(await engine.updateUiPreferences(ctx, input)),
   );
 
   // =========================================================================
@@ -176,6 +228,7 @@ export function createCarteiraMcpServer(params: {
         actualCents: z.number().int().min(0).nullable().describe('Total atual ou pago da fatura em centavos (null se sem valor).'),
         status: z.enum(['pending', 'done', 'skipped']).optional().describe('pending = aberta, done = paga, skipped = removida do mês.'),
         note: z.string().nullable().optional().describe('Resumo curto opcional (ex.: assinaturas + parcelas).'),
+        categoryTotals: z.record(z.number().int().min(0)).nullable().optional().describe('Opcional: totais por categoria dentro da fatura em centavos (ex.: {"Alimentação": 80000, "Assinaturas": 15000}) quando o usuário gostar de categorizar. Nunca duplique em despesas.'),
         reportId: z.string().optional(),
       },
     },
@@ -194,6 +247,7 @@ export function createCarteiraMcpServer(params: {
         amountCents: z.number().int().min(0),
         applyFrom: z.string().optional().describe('Mês AAAA-MM (padrão: mês atual).'),
         isInvestmentMove: z.boolean().optional(),
+        category: z.string().nullable().optional().describe('Categoria opcional (ex.: "Moradia", "Alimentação", "Salário").'),
         reportId: z.string().optional(),
       },
     },
@@ -258,6 +312,7 @@ export function createCarteiraMcpServer(params: {
         actualCents: z.number().int().min(0).nullable().optional(),
         status: z.enum(['pending', 'done', 'skipped']).optional(),
         note: z.string().nullable().optional(),
+        category: z.string().nullable().optional().describe('Categoria opcional (ex.: "Transporte", "Lazer", "Saúde").'),
         sourceId: z.string().nullable().optional(),
         source: z.enum(['oneOff', 'adjustment', 'recurring', 'annual']).optional(),
         reportId: z.string().optional(),
@@ -326,14 +381,63 @@ export function createCarteiraMcpServer(params: {
   );
 
   // =========================================================================
-  // Prompts MCP Embutidos (3)
+  // Resource MCP — Playbook Completo de Conversa e Personalização
+  // =========================================================================
+
+  server.registerResource(
+    'playbook-assistente',
+    'carteira://playbook-assistente',
+    {
+      title: 'Playbook do Assistente — Carteira Educada v2',
+      description: 'Guia completo de entrevista, funil Open Finance/Belvo → 3 extratos + faturas, confirmação obrigatória e cenários de personalização dos 10 modos de UI e cores.',
+      mimeType: 'text/markdown',
+    },
+    async () => ({
+      contents: [
+        {
+          uri: 'carteira://playbook-assistente',
+          mimeType: 'text/markdown',
+          text:
+            '# Playbook do Assistente — Carteira Educada v2\n\n' +
+            '## Regra de Ouro: Confirmar SEMPRE antes de gravar\n' +
+            'Mesmo quando os dados vierem do Open Finance (Belvo) dos últimos 3 extratos, ' +
+            'NUNCA grave receitas fixas, despesas fixas ou metas de cartão automaticamente. ' +
+            'Sempre apresente uma tabela/resumo em R$ e peça confirmação explícita do usuário.\n\n' +
+            '## Funil de Coleta de Dados\n' +
+            '1. **Tem Open Finance conectado aqui na IA?** Analise os últimos 3 extratos, identifique receitas fixas, despesas fixas do caixa e faturas de cartão, e peça confirmação + meta mensal de cada cartão.\n' +
+            '2. **Não tem Open Finance?** Recomende conectar a IA ao **Belvo** para puxar os 3 últimos extratos automaticamente (o Carteira Educada nunca pede senha de banco).\n' +
+            '3. **Não tem ou não quer Belvo?** Oriente o usuário a enviar: (a) extratos bancários dos últimos 3 meses (PDF/CSV); (b) fatura do cartão ou prints da tela do cartão.\n\n' +
+            '## Método Financeiro\n' +
+            '- **Mês Base:** plano recorrente que gera os próximos meses automaticamente.\n' +
+            '- **Despesa fixa do caixa:** boleto, Pix ou débito recorrente (aluguel, luz, internet, condomínio).\n' +
+            '- **NÃO é despesa fixa:** gastos avulsos, anuais (IPVA/IPTU) e tudo que cai no **cartão de crédito** (fica consolidado em `upsert_card` + `update_card_invoice`).\n\n' +
+            '## Cenários de Personalização (10 modos — use `update_ui_preferences`)\n' +
+            '- "Gosto de categorizar cada gasto" → `layoutPreset: "categoryRadar"`, `showCategoryBreakdown: true` + `categoryTotals` nas faturas.\n' +
+            '- "Não curto categorizar, quero só o número fechado do cartão e quanto falta da meta" → `layoutPreset: "cardFocus"`, `showCategoryBreakdown: false`.\n' +
+            '- "Foco em patrimônio, aportes e projeção" → `layoutPreset: "investorFirst"`.\n' +
+            '- "Quero saber quanto ainda tenho livre no caixa agora" → `layoutPreset: "cashflowPulse"`.\n' +
+            '- "Quero tela limpa, só o essencial" → `layoutPreset: "minimalZen"`.\n' +
+            '- "Quero conferir tudo linha por linha" → `layoutPreset: "detailed"`.\n' +
+            '- "Sou muito visual, gosto de barras e proporções" → `layoutPreset: "visual"`.\n' +
+            '- "Penso em envelopes / tetos por bloco" → `layoutPreset: "budgetEnvelope"`.\n' +
+            '- "Quero os alertas e recomendações da IA em destaque" → `layoutPreset: "aiCoach"`.\n' +
+            '- "Equilíbrio executivo" → `layoutPreset: "executive"`.\n\n' +
+            '## Cores Granulares\n' +
+            'Pergunte se o usuário quer trocar: paleta geral (`colorPreset`), cores das variâncias do mês (`variancePositiveHex`, `varianceWarningHex`, `varianceNegativeHex`), cor de cada cartão (`cardColors`) e cor de cada categoria (`categoryColors`).',
+        },
+      ],
+    }),
+  );
+
+  // =========================================================================
+  // Prompts MCP Embutidos (4)
   // =========================================================================
 
   server.registerPrompt(
     'setup_carteira_educada',
     {
       title: 'Montar Carteira Educada com a IA',
-      description: 'Roteiro guiado para entrevista inicial, orientação de Open Finance (Belvo próprio ou extratos/faturas) e montagem do mês base.',
+      description: 'Entrevista guiada com funil Open Finance/Belvo → 3 extratos + faturas, confirmação obrigatória e personalização dos 10 modos de UI.',
     },
     async () => ({
       messages: [
@@ -343,10 +447,33 @@ export function createCarteiraMcpServer(params: {
             type: 'text',
             text:
               'Conduza a configuração inicial do Carteira Educada comigo:\n' +
-              '1. Primeiro chame `get_onboarding_status` para ver o que já existe.\n' +
-              '2. Pergunte se eu já tenho Open Finance conectado aqui na IA (ex.: Belvo por conta própria) — explique que o Carteira Educada não acessa bancos diretamente; se eu tiver Belvo conectado, você lê dele e organiza aqui, e se eu não tiver, posso te mandar os extratos bancários e faturas de cartão dos últimos meses (ou responder por etapas).\n' +
-              '3. Colete uma etapa por vez: investimento inicial (valor e mês/ano), receitas fixas, despesas fixas do caixa (Pix/boleto/débito), cartões com metas e itens anuais.\n' +
-              '4. Sempre mostre um resumo em R$ com a Sobra para investir antes de concluir e avise que tudo pode ser conferido ao vivo no app (ou desfeito em cascata no Histórico da IA).',
+              '1. Chame `get_onboarding_status` e leia `carteira://playbook-assistente`.\n' +
+              '2. Pergunte se tenho Open Finance conectado aqui na IA. Se não tiver, recomende conectar ao Belvo para puxar os 3 últimos extratos; se eu não quiser/não tiver, me instrua a enviar os extratos bancários dos últimos 3 meses + faturas ou prints do cartão.\n' +
+              '3. Mesmo com Open Finance, apresente a sugestão de receitas fixas, despesas fixas do caixa (sem cartão) e metas dos cartões, e PEÇA MINHA CONFIRMAÇÃO antes de gravar.\n' +
+              '4. No final, faça 2–3 perguntas rápidas sobre como gosto de ver meus dados (categorizar gastos vs. número fechado do cartão, foco em investimentos, visual minimalista, cores de cartões/categorias/variâncias) e configure o app ao vivo via `update_ui_preferences`.',
+          },
+        },
+      ],
+    }),
+  );
+
+  server.registerPrompt(
+    'personalizar_visual_app',
+    {
+      title: 'Personalizar Visual e Cores do App',
+      description: 'Faz perguntas curtas para escolher entre os 10 modos de interface, categorizador e cores de variância/cartões/categorias.',
+    },
+    async () => ({
+      messages: [
+        {
+          role: 'user',
+          content: {
+            type: 'text',
+            text:
+              'Me ajude a personalizar o visual do meu Carteira Educada conversando comigo:\n' +
+              '1. Chame `get_ui_preferences` para ver como o app está agora e os 10 modos disponíveis.\n' +
+              '2. Me pergunte se gosto de categorizar gastos ou prefiro ver o cartão fechado + quanto falta da meta, qual é meu foco principal (cartões, categorias, investimentos, caixa, minimalista, detalhado, visual, envelopes ou copiloto IA) e se quero mudar cores das variâncias do mês, dos cartões ou das categorias.\n' +
+              '3. Aplique tudo com `update_ui_preferences` e me avise para olhar a tela Início ao vivo.',
           },
         },
       ],
@@ -357,7 +484,7 @@ export function createCarteiraMcpServer(params: {
     'importar_fatura_cartao',
     {
       title: 'Analisar e Lançar Fatura de Cartão',
-      description: 'Instruções estritas para processar faturas de cartão sem duplicar assinaturas ou compras em despesas.',
+      description: 'Instruções estritas para processar faturas ou prints de cartão sem duplicar assinaturas ou compras em despesas.',
     },
     async () => ({
       messages: [
@@ -366,10 +493,11 @@ export function createCarteiraMcpServer(params: {
           content: {
             type: 'text',
             text:
-              'Vou te enviar uma fatura de cartão de crédito. Siga estas regras:\n' +
-              '- Chame `list_base_month` para localizar o cartão (ou crie com `upsert_card`).\n' +
-              '- Tudo que está na fatura (compras avulsas, parcelas e assinaturas como Netflix/Spotify) fica 100% no cartão e na fatura (`update_card_invoice`), NUNCA em `upsert_recurring_item` ou `upsert_month_entry` de despesa.\n' +
-              '- Resuma para mim os gastos por categoria, quanto da meta dos próximos meses já está comprometido e confirme se a fatura está em aberto ("pending") ou paga ("done") antes/ao atualizar.',
+              'Vou te enviar uma fatura ou print de cartão de crédito. Siga estas regras:\n' +
+              '- Chame `list_base_month` para localizar o cartão (ou crie com `upsert_card`) e `get_ui_preferences` para saber se o usuário gosta de categorizar (`showCategoryBreakdown`).\n' +
+              '- Tudo que está na fatura (compras avulsas, parcelas e assinaturas como Netflix/Spotify) fica 100% no cartão (`update_card_invoice`), NUNCA em despesas fixas ou do mês.\n' +
+              '- Se o usuário gostar de categorizar, envie `categoryTotals` dentro da fatura.\n' +
+              '- Mostre o resumo, pergunte se está correta (aberta ou paga) e peça confirmação antes de salvar.',
           },
         },
       ],
@@ -379,8 +507,8 @@ export function createCarteiraMcpServer(params: {
   server.registerPrompt(
     'importar_extrato_bancario',
     {
-      title: 'Analisar e Lançar Extrato Bancário',
-      description: 'Separa receitas, despesas fixas/avulsas do caixa e reconhece pagamentos de fatura sem duplicar.',
+      title: 'Analisar e Lançar Extratos (últimos 3 meses)',
+      description: 'Identifica receitas fixas, despesas fixas do caixa e faturas nos últimos 3 extratos e exige confirmação antes de gravar.',
     },
     async () => ({
       messages: [
@@ -389,9 +517,10 @@ export function createCarteiraMcpServer(params: {
           content: {
             type: 'text',
             text:
-              'Vou te enviar meu extrato bancário dos últimos meses.\n' +
-              '- Separe receitas fixas (`upsert_recurring_item`), entradas avulsas (`upsert_month_entry`), contas fixas do caixa (`upsert_recurring_item`) e gastos avulsos do caixa.\n' +
-              '- Se houver pagamento de fatura de cartão no extrato, NÃO crie despesa fixa nem avulsa: atualize a fatura correspondente via `update_card_invoice` com `status: "done"`.',
+              'Vou te enviar os extratos bancários dos últimos 3 meses (ou dados do Open Finance/Belvo).\n' +
+              '- Analise padrões recorrentes (receitas fixas e despesas fixas do caixa), avulsos e pagamentos de fatura de cartão.\n' +
+              '- Pagamento de fatura NUNCA vira despesa fixa nem avulsa: atualize a fatura correspondente via `update_card_invoice` com `status: "done"`.\n' +
+              '- OBRIGATÓRIO: apresente primeiro a lista proposta para eu confirmar cada item fixo e a meta de cada cartão, e só grave depois do meu OK.',
           },
         },
       ],

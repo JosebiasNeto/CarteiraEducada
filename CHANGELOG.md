@@ -16,6 +16,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
   - OAuth 2.1 com PKCE, descoberta `/.well-known/oauth-authorization-server` e `/.well-known/oauth-protected-resource`, registro dinâmico `/oauth/register` e consentimento vinculado ao Firebase Auth.
   - Ferramentas MCP para leitura completa, gestão do Mês base, faturas, lançamentos, investimentos, insights e histórico com Undo em cascata ordenada (`seq` decrescente) exposto também pela callable `undoMutation`.
 
+- **10 modos de visualização, categorizador opcional, cores granulares e playbook conversacional MCP:**
+  - `AppLayoutPreset` expandido para 10 modos (`Executivo`, `Foco no Cartão`, `Radar de Categorias`, `Investidor`, `Pulso do Caixa`, `Minimalista`, `Detalhado`, `Visual`, `Envelopes / Orçamento` e `Copiloto IA`), com `showCategoryBreakdown` opcional e cores customizáveis (`#RRGGBB`) para **variâncias do mês** (`variancePositiveHex`, `varianceWarningHex`, `varianceNegativeHex`), **cartões** (`cardColors`) e **categorias** (`categoryColors`).
+  - `firestore.rules` atualizado (`firestore-rules-author`) validando os 10 modos e os 6 novos campos opcionais em `users/{uid}/preferences/ui`, mantendo todos os dados financeiros 100% somente leitura pelo cliente.
+  - Servidor MCP (`mcp-server/`) enriquecido com as tools `get_ui_preferences` e `update_ui_preferences`, resource `carteira://playbook-assistente`, prompt `personalizar_visual_app`, `assistantGuidance` estruturado em `get_onboarding_status` e `get_financial_overview` (funil Open Finance → Belvo → 3 últimos extratos + fatura/print do cartão, e **confirmação obrigatória antes de gravar**), além de `category` e `categoryTotals` opcionais.
+  - App Flutter atualizado com `CategoryBreakdownCard`, `home_mode_sections.dart`, cores personalizadas em `CardGoalsCard`, overrides de variância em `AppColors`/`AppTheme` e tela `AppearanceScreen` completa.
+
 - **Deploy e configuração de produção (Firebase Blaze):**
   - Registrados os apps **Android**, **iOS** e **Web** no projeto Firebase `carteiraeducada` (`android/app/google-services.json`, `ios/Runner/GoogleService-Info.plist`, `lib/firebase_options.dart` conectado em `FirebaseBootstrap`).
   - Tela de consentimento `GET /oauth/authorize` do `mcp-server` atualizada para login real via **Google** e **E-mail/senha** (Firebase Web SDK), com `publicBaseUrl` fixado em `https://carteiraeducada.web.app` e rewrite `/health` em `firebase.json`.

@@ -16,7 +16,7 @@ void main() {
   tearDown(() => getIt.reset());
 
   testWidgets(
-    'fluxo completo v2 AI-first: Auth -> Demo -> Read-Only -> Cores/Layout -> MCP -> Undo cascata',
+    'fluxo completo v2 AI-first: Auth -> Demo -> Read-Only -> 10 Modos/Cores -> MCP -> Undo cascata',
     (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2;
@@ -55,7 +55,7 @@ void main() {
         expect(find.byType(Dismissible), findsNothing);
       }
 
-      // 3. Configurações -> Aparência e interface: muda paleta, tema e layout.
+      // 3. Configurações -> Aparência e interface: muda paleta, tema, 10 modos e categorizador.
       await tester.tap(find.text('Configurações'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('settings-appearance')));
@@ -63,13 +63,24 @@ void main() {
 
       await tester.tap(find.byKey(const Key('color-preset-emerald')));
       await tester.tap(find.text('Escuro'));
-      await tester.tap(find.byKey(const Key('layout-preset-visual')));
+
+      final visualTile = find.byKey(const Key('layout-preset-visual'));
+      await tester.scrollUntilVisible(
+        visualTile,
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(visualTile);
+      await tester.pumpAndSettle();
+      await tester.tap(visualTile);
       await tester.pumpAndSettle();
 
-      final prefs = getIt<UiPreferencesStore>().preferences.value;
+      final uiStore = getIt<UiPreferencesStore>();
+      final prefs = uiStore.preferences.value;
       expect(prefs.colorPreset, AppColorPreset.emerald);
       expect(prefs.themeMode, AppThemePreference.dark);
       expect(prefs.layoutPreset, AppLayoutPreset.visual);
+      expect(AppLayoutPreset.values, hasLength(10));
 
       final scaffoldCtx = tester.element(find.byType(Scaffold).last);
       expect(
@@ -77,12 +88,49 @@ void main() {
         AppColors.forPreset(AppColorPreset.emerald, Brightness.dark).brandGold,
       );
 
-      // Volta para Início e confere o card de alocação do layout visual.
+      // Volta para Início e valida os modos visuais e cores granulares ao vivo.
       Navigator.of(scaffoldCtx).pop();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Início'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('visual-allocation-card')), findsOneWidget);
+
+      await uiStore.setLayoutPreset(AppLayoutPreset.cardFocus);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('card-focus-hero')), findsOneWidget);
+
+      await uiStore.setLayoutPreset(AppLayoutPreset.categoryRadar);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('category-breakdown-card')), findsOneWidget);
+
+      await uiStore.setLayoutPreset(AppLayoutPreset.investorFirst);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('investor-first-card')), findsOneWidget);
+
+      await uiStore.setLayoutPreset(AppLayoutPreset.minimalZen);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('minimal-zen-card')), findsOneWidget);
+
+      await uiStore.setLayoutPreset(AppLayoutPreset.budgetEnvelope);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('budget-envelopes-card')), findsOneWidget);
+
+      // Customização de variância/cartão/categoria reflete no store e tema.
+      await uiStore.setShowCategoryBreakdown(true);
+      await uiStore.setVarianceColors(positiveHex: '#22C55E');
+      await uiStore.setCardColor('Nubank •1234', '#820AD1');
+      await uiStore.setCategoryColor('Alimentação', '#F97316');
+      await tester.pumpAndSettle();
+      expect(uiStore.preferences.value.variancePositiveHex, '#22C55E');
+      expect(
+        uiStore.preferences.value.cardColors['Nubank •1234'],
+        '#820AD1',
+      );
+      expect(
+        uiStore.preferences.value.categoryColors['Alimentação'],
+        '#F97316',
+      );
+      expect(find.byKey(const Key('category-breakdown-card')), findsOneWidget);
 
       // 4. Conectar IA (MCP): valida URL e instruções de Open Finance / extratos.
       await tester.tap(find.byKey(const Key('home-connect-ai')));

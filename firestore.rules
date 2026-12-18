@@ -20,9 +20,15 @@ rules_version = '2';
 // 2. Document: users/{uid}/preferences/ui (ÚNICO documento gravável pelo cliente)
 //    - themeMode: string ('system' | 'light' | 'dark') [obrigatório]
 //    - colorPreset: string ('gold' | 'emerald' | 'sapphire' | 'terracotta' | 'violet' | 'slate') [obrigatório]
-//    - layoutPreset: string ('executive' | 'detailed' | 'visual') [obrigatório]
+//    - layoutPreset: string ('executive' | 'cardFocus' | 'categoryRadar' | 'investorFirst' | 'cashflowPulse' | 'minimalZen' | 'detailed' | 'visual' | 'budgetEnvelope' | 'aiCoach') [obrigatório]
 //    - density: string ('comfortable' | 'compact') [obrigatório]
 //    - updatedAt: timestamp (== request.time) [obrigatório]
+//    - showCategoryBreakdown: bool [opcional]
+//    - variancePositiveHex: string (^#[0-9A-Fa-f]{6}$) | null [opcional]
+//    - varianceWarningHex: string (^#[0-9A-Fa-f]{6}$) | null [opcional]
+//    - varianceNegativeHex: string (^#[0-9A-Fa-f]{6}$) | null [opcional]
+//    - cardColors: map (size <= 30) [opcional]
+//    - categoryColors: map (size <= 40) [opcional]
 //
 // 3. Collection: users/{uid}/reports/{reportId} (somente leitura pelo dono)
 //    - name: string, createdAt: timestamp, updatedAt: timestamp
@@ -106,26 +112,68 @@ service cloud.firestore {
     // Aplicado tanto em `create` quanto em `update` para evitar bypass de esquema,
     // poluição de campos, adulteração de tipos ou manipulação de timestamp.
     function validUiPreferences() {
-      let allowedFields = [
+      let requiredFields = [
         'themeMode',
         'colorPreset',
         'layoutPreset',
         'density',
         'updatedAt'
       ];
+      let allowedFields = [
+        'themeMode',
+        'colorPreset',
+        'layoutPreset',
+        'density',
+        'updatedAt',
+        'showCategoryBreakdown',
+        'variancePositiveHex',
+        'varianceWarningHex',
+        'varianceNegativeHex',
+        'cardColors',
+        'categoryColors'
+      ];
       let data = request.resource.data;
       return hasOnlyAllowedFields(allowedFields)
-          && hasRequiredFields(allowedFields)
+          && hasRequiredFields(requiredFields)
           && data.themeMode is string
           && data.themeMode in ['system', 'light', 'dark']
           && data.colorPreset is string
           && data.colorPreset in ['gold', 'emerald', 'sapphire', 'terracotta', 'violet', 'slate']
           && data.layoutPreset is string
-          && data.layoutPreset in ['executive', 'detailed', 'visual']
+          && data.layoutPreset in [
+            'executive',
+            'cardFocus',
+            'categoryRadar',
+            'investorFirst',
+            'cashflowPulse',
+            'minimalZen',
+            'detailed',
+            'visual',
+            'budgetEnvelope',
+            'aiCoach'
+          ]
           && data.density is string
           && data.density in ['comfortable', 'compact']
           && data.updatedAt is timestamp
-          && data.updatedAt == request.time;
+          && data.updatedAt == request.time
+          && (!('showCategoryBreakdown' in data)
+              || data.showCategoryBreakdown is bool)
+          && (!('variancePositiveHex' in data)
+              || data.variancePositiveHex == null
+              || (data.variancePositiveHex is string
+                  && data.variancePositiveHex.matches('^#[0-9A-Fa-f]{6}$')))
+          && (!('varianceWarningHex' in data)
+              || data.varianceWarningHex == null
+              || (data.varianceWarningHex is string
+                  && data.varianceWarningHex.matches('^#[0-9A-Fa-f]{6}$')))
+          && (!('varianceNegativeHex' in data)
+              || data.varianceNegativeHex == null
+              || (data.varianceNegativeHex is string
+                  && data.varianceNegativeHex.matches('^#[0-9A-Fa-f]{6}$')))
+          && (!('cardColors' in data)
+              || (data.cardColors is map && data.cardColors.size() <= 30))
+          && (!('categoryColors' in data)
+              || (data.categoryColors is map && data.categoryColors.size() <= 40));
     }
 
     // ========================================================================

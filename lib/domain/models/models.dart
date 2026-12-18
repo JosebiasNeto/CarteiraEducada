@@ -24,6 +24,7 @@ class RecurringVersion {
     required this.amountCents,
     this.paidWithCardId,
     this.isInvestmentMove = false,
+    this.category,
     this.validFrom,
     this.validTo,
   });
@@ -34,6 +35,7 @@ class RecurringVersion {
   final int amountCents;
   final int? paidWithCardId;
   final bool isInvestmentMove;
+  final String? category;
   final MonthKey? validFrom;
   final MonthKey? validTo;
 
@@ -46,6 +48,7 @@ class RecurringVersion {
     int? amountCents,
     int? Function()? paidWithCardId,
     bool? isInvestmentMove,
+    String? Function()? category,
     MonthKey? Function()? validFrom,
     MonthKey? Function()? validTo,
   }) {
@@ -58,6 +61,7 @@ class RecurringVersion {
           ? paidWithCardId()
           : this.paidWithCardId,
       isInvestmentMove: isInvestmentMove ?? this.isInvestmentMove,
+      category: category != null ? category() : this.category,
       validFrom: validFrom != null ? validFrom() : this.validFrom,
       validTo: validTo != null ? validTo() : this.validTo,
     );
@@ -73,6 +77,7 @@ class RecurringItem {
     required this.amountCents,
     this.paidWithCardId,
     this.isInvestmentMove = false,
+    this.category,
     this.validFrom,
     this.validTo,
     this.sortOrder = 0,
@@ -87,6 +92,9 @@ class RecurringItem {
 
   /// Despesa: depósito no investimento. Receita: saque do investimento.
   final bool isInvestmentMove;
+
+  /// Categoria opcional informada pela IA (ex.: "Moradia", "Alimentação").
+  final String? category;
 
   /// `null` = desde sempre.
   final MonthKey? validFrom;
@@ -107,6 +115,7 @@ class RecurringItem {
             amountCents: amountCents,
             paidWithCardId: paidWithCardId,
             isInvestmentMove: isInvestmentMove,
+            category: category,
             validFrom: validFrom,
             validTo: validTo,
           ),
@@ -124,6 +133,7 @@ class RecurringItem {
           amountCents: v.amountCents,
           paidWithCardId: v.paidWithCardId,
           isInvestmentMove: v.isInvestmentMove,
+          category: v.category ?? category,
           validFrom: v.validFrom,
           validTo: v.validTo,
           sortOrder: sortOrder,
@@ -164,6 +174,7 @@ class RecurringItem {
       amountCents: v.amountCents,
       paidWithCardId: v.paidWithCardId,
       isInvestmentMove: v.isInvestmentMove,
+      category: v.category ?? category,
       validFrom: v.validFrom,
       validTo: v.validTo,
       sortOrder: sortOrder,
@@ -514,6 +525,8 @@ class MonthEntry {
     this.isInvestmentMove = false,
     this.status = EntryStatus.pending,
     this.note,
+    this.category,
+    this.categoryTotals = const {},
   });
 
   /// `null` enquanto o mês é só projeção (não gravado).
@@ -545,6 +558,12 @@ class MonthEntry {
   final bool isInvestmentMove;
   final EntryStatus status;
   final String? note;
+
+  /// Categoria opcional para despesas/receitas do caixa.
+  final String? category;
+
+  /// Totais por categoria (centavos) dentro de uma fatura consolidada de cartão.
+  final Map<String, int> categoryTotals;
 
   /// Mês de referência efetivo (o próprio `monthKey` se não foi movido).
   MonthKey get effectiveReferenceMonth => referenceMonthKey ?? monthKey;
@@ -596,6 +615,8 @@ class MonthEntry {
     bool? isInvestmentMove,
     EntryStatus? status,
     String? Function()? note,
+    String? Function()? category,
+    Map<String, int>? categoryTotals,
   }) {
     return MonthEntry(
       id: id ?? this.id,
@@ -617,6 +638,8 @@ class MonthEntry {
       isInvestmentMove: isInvestmentMove ?? this.isInvestmentMove,
       status: status ?? this.status,
       note: note != null ? note() : this.note,
+      category: category != null ? category() : this.category,
+      categoryTotals: categoryTotals ?? this.categoryTotals,
     );
   }
 

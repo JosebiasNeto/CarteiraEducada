@@ -8,17 +8,22 @@ import '../../../core/money/money.dart';
 import '../../../design_system/design_system.dart';
 import '../../../domain/models/ai_models.dart';
 import '../../../domain/models/models.dart';
+import '../../../domain/rules/investment_projection.dart';
+import '../../../domain/rules/month_summary.dart';
 import '../../ai/screens/ai_history_screen.dart';
 import '../../ai/screens/connect_ai_screen.dart';
 import '../../ai/store/ai_history_store.dart';
 import '../../auth/store/auth_store.dart';
+import '../../investments/store/investment_store.dart';
 import '../../settings/store/base_store.dart';
 import '../../settings/store/ui_preferences_store.dart';
 import '../store/month_store.dart';
 import '../widgets/card_goals_card.dart';
+import '../widgets/category_breakdown_card.dart';
+import '../widgets/home_mode_sections.dart';
 
-/// Início (100% leitura): metas dos cartões, totais, insights da IA e resumo do
-/// mês, adaptando-se ao estilo visual escolhido (`executive`, `detailed`, `visual`).
+/// Início (100% leitura) com 10 modos de visualização personalizáveis pelo app
+/// ou via conversa com a IA no MCP.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
@@ -36,6 +41,7 @@ class HomeScreen extends StatelessWidget {
     final auth = getIt<AuthStore>();
     final uiPrefs = getIt<UiPreferencesStore>();
     final aiHistory = getIt<AiHistoryStore>();
+    final investment = getIt<InvestmentStore>();
     final colors = context.appColors;
 
     return Scaffold(
@@ -94,14 +100,276 @@ class HomeScreen extends StatelessWidget {
             child: SignalBuilder(
               builder: (context) {
                 final s = store.summary.value;
-                final layout = uiPrefs.preferences.value.layoutPreset;
+                final prefs = uiPrefs.preferences.value;
+                final layout = prefs.layoutPreset;
                 final insights = aiHistory.visibleInsights.value;
                 final isDemo = auth.isDemo.value;
-                final entries = store.entries.value
+                final monthEntries = store.entries.value;
+                final visibleEntries = monthEntries
                     .where((e) => !e.isSkipped && !e.isCardDetail)
                     .toList();
+                final selectedMonth = store.selectedMonth.value;
+                final showCategories =
+                    prefs.showCategoryBreakdown ||
+                    layout == AppLayoutPreset.categoryRadar;
+
+                Widget cardsWidget() => s.cards.isNotEmpty
+                    ? CardGoalsCard(summary: s, cardColors: prefs.cardColors)
+                    : CardGoalsEmpty(
+                        onConnectAi: () => unawaited(
+                          Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const ConnectAiScreen(),
+                            ),
+                          ),
+                        ),
+                      );
+
+                Widget totalsPair() => Column(
+                  children: [
+                    TotalCard(
+                      'Despesas gerais',
+                      s.expensesCents,
+                      icon: Icons.arrow_downward_rounded,
+                      tone: AppTotalTone.expense,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TotalCard(
+                      'Receitas totais',
+                      s.incomesCents,
+                      icon: Icons.arrow_upward_rounded,
+                      tone: AppTotalTone.income,
+                    ),
+                  ],
+                );
+
+                Widget summaryTile({bool expanded = false}) =>
+                    _MonthSummaryTile(
+                      summary: s,
+                      layoutName: layout.name,
+                      expanded: expanded,
+                    );
+
+                Widget categoryWidget() => CategoryBreakdownCard(
+                  entries: monthEntries,
+                  categoryColors: prefs.categoryColors,
+                );
+
+                Widget insightsBlock({int max = 2}) => insights.isEmpty
+                    ? const SizedBox.shrink()
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SectionHeader('Leituras da sua IA'),
+                          for (final insight in insights.take(max)) ...[
+                            _InsightCard(insight: insight),
+                            const SizedBox(height: AppSpacing.sm),
+                          ],
+                        ],
+                      );
+
+                Widget latestEntriesBlock() => visibleEntries.isEmpty
+                    ? const SizedBox.shrink()
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SectionHeader('Últimos itens do mês'),
+                          AppCard(
+                            child: Column(
+                              children: [
+                                for (
+                                  var i = 0;
+                                  i < visibleEntries.length && i < 6;
+                                  i++
+                                ) ...[
+                                  if (i > 0)
+                                    Divider(height: 1, color: colors.border),
+                                  ListTile(
+                                    dense: true,
+                                    title: Text(visibleEntries[i].name),
+                                    subtitle: Text(
+                                      [
+                                        visibleEntries[i].isDone
+                                            ? 'Executado'
+                                            : 'Previsto',
+                                        if (visibleEntries[i].category != null)
+                                          visibleEntries[i].category!,
+                                      ].join(' · '),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: colors.textSecondary,
+                                          ),
+                                    ),
+                                    trailing: Text(
+                                      formatCents(
+                                        visibleEntries[i].forecastCents,
+                                      ),
+                                      style: AppTypography.moneyMedium(
+                                        visibleEntries[i].kind ==
+                                                EntryKind.income
+                                            ? colors.positive
+                                            : colors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      );
+
+                final bodySections = switch (layout) {
+                  AppLayoutPreset.executive => <Widget>[
+                    cardsWidget(),
+                    const SizedBox(height: AppSpacing.md),
+                    totalsPair(),
+                    const SizedBox(height: AppSpacing.md),
+                    summaryTile(),
+                    if (showCategories) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      categoryWidget(),
+                    ],
+                    insightsBlock(max: 2),
+                  ],
+                  AppLayoutPreset.cardFocus => <Widget>[
+                    if (s.cards.isNotEmpty) ...[
+                      CardFocusHeroCard(summary: s),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
+                    cardsWidget(),
+                    if (showCategories) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      categoryWidget(),
+                    ],
+                    const SizedBox(height: AppSpacing.md),
+                    summaryTile(),
+                    insightsBlock(max: 2),
+                  ],
+                  AppLayoutPreset.categoryRadar => <Widget>[
+                    categoryWidget(),
+                    const SizedBox(height: AppSpacing.md),
+                    cardsWidget(),
+                    const SizedBox(height: AppSpacing.md),
+                    totalsPair(),
+                    const SizedBox(height: AppSpacing.md),
+                    summaryTile(),
+                    insightsBlock(max: 3),
+                  ],
+                  AppLayoutPreset.investorFirst => <Widget>[
+                    InvestorFirstHomeCard(
+                      balanceCents: investment.ledger.value.balanceAtEndOf(
+                        selectedMonth,
+                      ),
+                      monthlySurplusCents: investment.monthlyCents.value,
+                      annualRateLabel: formatRate(
+                        investment.effectiveAnnualRateBps.value,
+                      ),
+                      sparklinePoints: [
+                        AppSparklinePoint(
+                          label: 'Hoje',
+                          valueCents: investment.ledger.value
+                              .balanceAtEndOf(selectedMonth)
+                              .toDouble(),
+                        ),
+                        for (final p in investment.projectionFrom(selectedMonth))
+                          AppSparklinePoint(
+                            label: '${p.years}a',
+                            valueCents: p.balanceCents.toDouble(),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    summaryTile(),
+                    const SizedBox(height: AppSpacing.md),
+                    cardsWidget(),
+                    if (showCategories) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      categoryWidget(),
+                    ],
+                    insightsBlock(max: 2),
+                  ],
+                  AppLayoutPreset.cashflowPulse => <Widget>[
+                    CashflowPulseCard(summary: s),
+                    const SizedBox(height: AppSpacing.md),
+                    totalsPair(),
+                    const SizedBox(height: AppSpacing.md),
+                    cardsWidget(),
+                    if (showCategories) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      categoryWidget(),
+                    ],
+                    insightsBlock(max: 2),
+                  ],
+                  AppLayoutPreset.minimalZen => <Widget>[
+                    MinimalZenSummaryCard(summary: s),
+                    if (showCategories) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      categoryWidget(),
+                    ],
+                  ],
+                  AppLayoutPreset.detailed => <Widget>[
+                    cardsWidget(),
+                    const SizedBox(height: AppSpacing.md),
+                    totalsPair(),
+                    const SizedBox(height: AppSpacing.md),
+                    summaryTile(expanded: true),
+                    if (showCategories) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      categoryWidget(),
+                    ],
+                    insightsBlock(max: 5),
+                    latestEntriesBlock(),
+                  ],
+                  AppLayoutPreset.visual => <Widget>[
+                    _VisualAllocationCard(
+                      expensesCents: s.expensesCents,
+                      invoicesCents: s.invoicesCents,
+                      balanceCents: s.forecastBalanceCents,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    cardsWidget(),
+                    if (showCategories) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      categoryWidget(),
+                    ],
+                    const SizedBox(height: AppSpacing.md),
+                    totalsPair(),
+                    const SizedBox(height: AppSpacing.md),
+                    summaryTile(),
+                    insightsBlock(max: 3),
+                  ],
+                  AppLayoutPreset.budgetEnvelope => <Widget>[
+                    BudgetEnvelopesCard(summary: s),
+                    const SizedBox(height: AppSpacing.md),
+                    cardsWidget(),
+                    if (showCategories) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      categoryWidget(),
+                    ],
+                    const SizedBox(height: AppSpacing.md),
+                    summaryTile(),
+                    insightsBlock(max: 2),
+                  ],
+                  AppLayoutPreset.aiCoach => <Widget>[
+                    insightsBlock(max: 5),
+                    if (insights.isNotEmpty) const SizedBox(height: AppSpacing.sm),
+                    cardsWidget(),
+                    if (showCategories) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      categoryWidget(),
+                    ],
+                    const SizedBox(height: AppSpacing.md),
+                    summaryTile(expanded: true),
+                    const SizedBox(height: AppSpacing.md),
+                    totalsPair(),
+                  ],
+                };
 
                 return ListView(
+                  key: Key('home-mode-${layout.name}'),
                   padding: AppSpacing.screenPadding,
                   children: [
                     if (isDemo) ...[
@@ -133,140 +401,78 @@ class HomeScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: AppSpacing.md),
                     ],
-                    if (layout == AppLayoutPreset.visual) ...[
-                      _VisualAllocationCard(
-                        expensesCents: s.expensesCents,
-                        invoicesCents: s.invoicesCents,
-                        balanceCents: s.forecastBalanceCents,
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                    ],
-                    if (s.cards.isNotEmpty)
-                      CardGoalsCard(summary: s)
-                    else
-                      CardGoalsEmpty(
-                        onConnectAi: () => unawaited(
-                          Navigator.of(context).push<void>(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const ConnectAiScreen(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    const SizedBox(height: AppSpacing.md),
-                    TotalCard(
-                      'Despesas gerais',
-                      s.expensesCents,
-                      icon: Icons.arrow_downward_rounded,
-                      tone: AppTotalTone.expense,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    TotalCard(
-                      'Receitas totais',
-                      s.incomesCents,
-                      icon: Icons.arrow_upward_rounded,
-                      tone: AppTotalTone.income,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    AppCard(
-                      child: ExpansionTile(
-                        key: ValueKey('summary-tile-${layout.name}'),
-                        initiallyExpanded: layout == AppLayoutPreset.detailed,
-                        shape: const Border(),
-                        collapsedShape: const Border(),
-                        tilePadding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.lg,
-                          vertical: AppSpacing.sm,
-                        ),
-                        title: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              'Resumo do mês',
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: AppSpacing.sm),
-                            ValueRow(
-                              'Receita − gasto até agora',
-                              s.availableNowCents,
-                              bold: true,
-                              color: balanceColor(context, s.availableNowCents),
-                            ),
-                            ValueRow(
-                              'Receita − gasto previsto',
-                              s.forecastBalanceCents,
-                              bold: true,
-                              color: balanceColor(
-                                context,
-                                s.forecastBalanceCents,
-                              ),
-                            ),
-                          ],
-                        ),
-                        childrenPadding: const EdgeInsets.fromLTRB(
-                          AppSpacing.lg,
-                          0,
-                          AppSpacing.lg,
-                          AppSpacing.lg,
-                        ),
-                        children: [
-                          Divider(height: 1, color: colors.border),
-                          const SizedBox(height: AppSpacing.sm),
-                          ValueRow('Receita prevista', s.incomesCents),
-                          ValueRow('Gasto até agora', s.spentCents),
-                          ValueRow('Gasto previsto', s.forecastSpentCents),
-                          ValueRow('• Despesas', s.expensesCents),
-                          ValueRow('• Faturas dos cartões', s.invoicesCents),
-                        ],
-                      ),
-                    ),
-                    if (insights.isNotEmpty) ...[
-                      const SectionHeader('Leituras da sua IA'),
-                      for (final insight in insights.take(
-                        layout == AppLayoutPreset.executive ? 2 : 5,
-                      )) ...[
-                        _InsightCard(insight: insight),
-                        const SizedBox(height: AppSpacing.sm),
-                      ],
-                    ],
-                    if (layout == AppLayoutPreset.detailed &&
-                        entries.isNotEmpty) ...[
-                      const SectionHeader('Últimos itens do mês'),
-                      AppCard(
-                        child: Column(
-                          children: [
-                            for (var i = 0; i < entries.length && i < 6; i++) ...[
-                              if (i > 0)
-                                Divider(height: 1, color: colors.border),
-                              ListTile(
-                                dense: true,
-                                title: Text(entries[i].name),
-                                subtitle: Text(
-                                  entries[i].isDone ? 'Executado' : 'Previsto',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodySmall
-                                      ?.copyWith(color: colors.textSecondary),
-                                ),
-                                trailing: Text(
-                                  formatCents(entries[i].forecastCents),
-                                  style: AppTypography.moneyMedium(
-                                    entries[i].kind == EntryKind.income
-                                        ? colors.positive
-                                        : colors.textPrimary,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
+                    ...bodySections,
                   ],
                 );
               },
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MonthSummaryTile extends StatelessWidget {
+  const _MonthSummaryTile({
+    required this.summary,
+    required this.layoutName,
+    this.expanded = false,
+  });
+
+  final MonthSummary summary;
+  final String layoutName;
+  final bool expanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return AppCard(
+      child: ExpansionTile(
+        key: ValueKey('summary-tile-$layoutName'),
+        initiallyExpanded: expanded,
+        shape: const Border(),
+        collapsedShape: const Border(),
+        tilePadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
+        ),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Resumo do mês',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            ValueRow(
+              'Receita − gasto até agora',
+              summary.availableNowCents,
+              bold: true,
+              color: balanceColor(context, summary.availableNowCents),
+            ),
+            ValueRow(
+              'Receita − gasto previsto',
+              summary.forecastBalanceCents,
+              bold: true,
+              color: balanceColor(context, summary.forecastBalanceCents),
+            ),
+          ],
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.lg,
+        ),
+        children: [
+          Divider(height: 1, color: colors.border),
+          const SizedBox(height: AppSpacing.sm),
+          ValueRow('Receita prevista', summary.incomesCents),
+          ValueRow('Gasto até agora', summary.spentCents),
+          ValueRow('Gasto previsto', summary.forecastSpentCents),
+          ValueRow('• Despesas', summary.expensesCents),
+          ValueRow('• Faturas dos cartões', summary.invoicesCents),
         ],
       ),
     );

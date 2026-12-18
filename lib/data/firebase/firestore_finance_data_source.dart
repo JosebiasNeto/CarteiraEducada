@@ -364,6 +364,7 @@ class FirestoreFinanceDataSource implements FinanceDataSource {
             name: '${raw['name'] ?? ''}',
             amountCents: (raw['amountCents'] as num?)?.toInt() ?? 0,
             isInvestmentMove: raw['isInvestmentMove'] == true,
+            category: raw['category'] as String?,
             validFrom: _parseMonth(raw['validFrom']),
             validTo: _parseMonth(raw['validTo']),
           ),
@@ -374,6 +375,7 @@ class FirestoreFinanceDataSource implements FinanceDataSource {
       name: '${d['name'] ?? ''}',
       amountCents: (d['amountCents'] as num?)?.toInt() ?? 0,
       isInvestmentMove: d['isInvestmentMove'] == true,
+      category: d['category'] as String?,
       validFrom: _parseMonth(d['validFrom']),
       validTo: _parseMonth(d['validTo']),
       sortOrder: (d['sortOrder'] as num?)?.toInt() ?? 0,
@@ -452,7 +454,22 @@ class FirestoreFinanceDataSource implements FinanceDataSource {
       isInvestmentMove: d['isInvestmentMove'] == true,
       status: status,
       note: d['note'] as String?,
+      category: d['category'] as String?,
+      categoryTotals: _parseCategoryTotals(d['categoryTotals']),
     );
+  }
+
+  Map<String, int> _parseCategoryTotals(Object? raw) {
+    if (raw is! Map) return const {};
+    final out = <String, int>{};
+    for (final entry in raw.entries) {
+      final key = '${entry.key}'.trim();
+      final val = entry.value;
+      if (key.isNotEmpty && val is num && val > 0) {
+        out[key] = val.toInt();
+      }
+    }
+    return Map.unmodifiable(out);
   }
 
   InvestmentMove _mapMove(String remoteId, Map<String, dynamic> d) =>

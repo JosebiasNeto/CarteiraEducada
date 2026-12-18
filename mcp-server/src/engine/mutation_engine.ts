@@ -9,8 +9,10 @@ import {
 import {
   AnnualDoc,
   CardDoc,
+  ColorPreset,
   currentMonthKey,
   DEFAULT_ANNUAL_RATE_BPS,
+  DEFAULT_UI_PREFERENCES,
   EntryKind,
   EntryStatus,
   FlowKind,
@@ -19,6 +21,9 @@ import {
   InsightDoc,
   InsightSeverity,
   InvestmentMoveDoc,
+  LAYOUT_PRESET_CATALOG,
+  LAYOUT_PRESETS,
+  LayoutPreset,
   MonthDoc,
   MonthEntryDoc,
   MutationDoc,
@@ -31,6 +36,9 @@ import {
   ReportDoc,
   SettingsDoc,
   slugId,
+  ThemeMode,
+  UiDensity,
+  UiPreferencesDoc,
   UserProfileDoc,
 } from '../domain/types.js';
 import { DataStore, DocRecord, StoreTransaction } from './store.js';
@@ -324,7 +332,8 @@ export class MutationEngine {
         current.name !== g.name ||
         current.baseCents !== g.baseCents ||
         current.goalCents !== g.goalCents ||
-        current.isInvestmentMove !== g.isInvestmentMove;
+        current.isInvestmentMove !== g.isInvestmentMove ||
+        (current.category ?? null) !== (g.category ?? null);
 
       if (changed) {
         await rec.set(ePath, {
@@ -334,6 +343,7 @@ export class MutationEngine {
           plannedCents: g.plannedCents,
           goalCents: g.goalCents,
           isInvestmentMove: g.isInvestmentMove,
+          category: g.category ?? null,
           updatedAt: now,
         });
       }
@@ -575,6 +585,7 @@ export class MutationEngine {
       actualCents: number | null;
       status?: EntryStatus;
       note?: string | null;
+      categoryTotals?: Record<string, number> | null;
     },
   ) {
     const monthKey = parseMonth(input.month);
@@ -605,6 +616,10 @@ export class MutationEngine {
               actualCents: input.actualCents,
               status,
               note: input.note !== undefined ? input.note : current.note,
+              categoryTotals:
+                input.categoryTotals !== undefined
+                  ? input.categoryTotals
+                  : (current.categoryTotals ?? null),
               updatedAt: now,
             }
           : {
@@ -622,6 +637,7 @@ export class MutationEngine {
               isInvestmentMove: false,
               status,
               note: input.note ?? null,
+              categoryTotals: input.categoryTotals ?? null,
               updatedAt: now,
             };
 
@@ -640,6 +656,7 @@ export class MutationEngine {
       amountCents: number;
       applyFrom?: string;
       isInvestmentMove?: boolean;
+      category?: string | null;
       sortOrder?: number;
     },
   ) {
@@ -657,6 +674,7 @@ export class MutationEngine {
         const rPath = `${this.recurringCol(ctx.uid, reportId)}/${id}`;
         const existing = (await rec.readBefore(rPath)) as RecurringDoc | null;
         const isInv = input.isInvestmentMove ?? existing?.isInvestmentMove ?? false;
+        const category = input.category !== undefined ? input.category : (existing?.category ?? null);
 
         let nextDoc: RecurringDoc;
         if (!existing) {
@@ -667,6 +685,7 @@ export class MutationEngine {
             name: input.name,
             amountCents: input.amountCents,
             isInvestmentMove: isInv,
+            category,
             validFrom: applyFrom,
             validTo: null,
             sortOrder: input.sortOrder ?? all.length,
@@ -675,6 +694,7 @@ export class MutationEngine {
                 name: input.name,
                 amountCents: input.amountCents,
                 isInvestmentMove: isInv,
+                category,
                 validFrom: applyFrom,
                 validTo: null,
               },
@@ -695,6 +715,7 @@ export class MutationEngine {
             name: input.name,
             amountCents: input.amountCents,
             isInvestmentMove: isInv,
+            category,
             validFrom: applyFrom,
             validTo: null,
           });
@@ -704,6 +725,7 @@ export class MutationEngine {
             name: input.name,
             amountCents: input.amountCents,
             isInvestmentMove: isInv,
+            category,
             validFrom: versions[0]?.validFrom ?? existing.validFrom,
             validTo: null,
             sortOrder: input.sortOrder ?? existing.sortOrder,
@@ -873,6 +895,7 @@ export class MutationEngine {
       actualCents?: number | null;
       status?: EntryStatus;
       note?: string | null;
+      category?: string | null;
       sourceId?: string | null;
       source?: 'oneOff' | 'adjustment' | 'recurring' | 'annual';
     },
@@ -909,6 +932,7 @@ export class MutationEngine {
           isInvestmentMove: existing?.isInvestmentMove ?? false,
           status: input.status ?? existing?.status ?? 'pending',
           note: input.note !== undefined ? input.note : existing?.note ?? null,
+          category: input.category !== undefined ? input.category : (existing?.category ?? null),
           updatedAt: now,
         };
         await rec.set(ePath, next as unknown as DocRecord);
@@ -1127,6 +1151,172 @@ export class MutationEngine {
   // Tools de Leitura & Diagnóstico
   // =========================================================================
 
+  private buildAssistantGuidance(openFinanceStatus: OpenFinanceGuidanceStatus) {
+    return {
+      confirmationRule:
+        'OBRIGATÓRIO: Mesmo quando os dados vierem do Open Finance (Belvo) dos últimos 3 extratos, ' +
+        'NUNCA grave receitas fixas, despesas fixas ou metas de cartão automaticamente antes de apresentar ' +
+        'um resumo claro e pedir confirmação explícita do usuário ("posso confirmar e salvar assim?").',
+      dataCollectionFunnel: {
+        currentStatus: openFinanceStatus,
+        step1_ifHasOpenFinance:
+          'Se o usuário já tem Open Finance conectado na IA, analise os 3 últimos extratos para identificar ' +
+          'padrões de receitas fixas, despesas fixas do caixa e faturas de cartão. Mostre a lista sugerida ' +
+          'e peça confirmação item a item (e qual meta mensal ele quer para cada cartão) antes de gravar.',
+        step2_recommendBelvo:
+          'Se o usuário NÃO tiver Open Finance conectado, recomende primeiro que ele conecte a própria IA ao Belvo ' +
+          'para importar os 3 últimos extratos com segurança (sem o Carteira Educada pedir senha de banco).',
+        step3_manualFallback:
+          'Se ele não tiver ou não quiser usar Belvo, instrua de forma prática: ' +
+          '(a) baixar e enviar os extratos bancários dos últimos 3 meses (PDF/CSV); ' +
+          '(b) enviar a fatura do cartão de crédito ou prints da tela do cartão para definir as metas e o gasto atual.',
+      },
+      methodExplanation: {
+        baseMonth:
+          'Mês Base é o plano que se repete todo mês e gera automaticamente os próximos meses.',
+        fixedExpenseVsVariable:
+          'Despesa fixa é conta mensal do caixa (aluguel, luz, internet, Pix/boleto/débito). ' +
+          'Gastos avulsos, anuais (IPVA/IPTU) e TUDO que cai no cartão de crédito NÃO são despesas fixas do caixa.',
+        cardGoal:
+          'Cada cartão tem uma meta mensal de gasto. Todas as compras, parcelas e assinaturas da fatura ficam ' +
+          'consolidadas em upsert_card + update_card_invoice. Se o usuário curtir categorizar, preencha categoryTotals ' +
+          'na fatura sem duplicar em despesas.',
+      },
+      personalizationQuestions: [
+        'Você prefere categorizar seus gastos por tipo (Moradia, Alimentação, Lazer...) ou prefere ver o cartão como um número fechado + quanto falta para a meta do mês?',
+        'Qual é o seu foco principal ao abrir o app: metas dos cartões, categorias, investimentos/patrimônio, saldo do caixa, simplicidade minimalista, visão detalhada, gráficos, envelopes ou orientações da IA?',
+        'Quer personalizar as cores das variâncias do mês (sobra/atenção/estouro), dos seus cartões ou das categorias?',
+      ],
+      availableLayouts: LAYOUT_PRESET_CATALOG,
+    };
+  }
+
+  private uiPreferencesPath(uid: string): string {
+    return `${this.userPath(uid)}/preferences/ui`;
+  }
+
+  private validateHexColor(value: string, field: string): string {
+    const trimmed = value.trim();
+    if (!/^#[0-9A-Fa-f]{6}$/.test(trimmed)) {
+      throw new Error(`Cor inválida para ${field}: "${value}". Use formato #RRGGBB (ex.: #10B981).`);
+    }
+    return trimmed.toUpperCase();
+  }
+
+  async getUiPreferences(uid: string) {
+    const stored = (await this.store.get(this.uiPreferencesPath(uid))) as Partial<UiPreferencesDoc> | null;
+    const preferences: UiPreferencesDoc = {
+      themeMode: (stored?.themeMode as ThemeMode) ?? DEFAULT_UI_PREFERENCES.themeMode,
+      colorPreset: (stored?.colorPreset as ColorPreset) ?? DEFAULT_UI_PREFERENCES.colorPreset,
+      layoutPreset:
+        stored?.layoutPreset && LAYOUT_PRESETS.includes(stored.layoutPreset as LayoutPreset)
+          ? (stored.layoutPreset as LayoutPreset)
+          : DEFAULT_UI_PREFERENCES.layoutPreset,
+      density: (stored?.density as UiDensity) ?? DEFAULT_UI_PREFERENCES.density,
+      showCategoryBreakdown:
+        typeof stored?.showCategoryBreakdown === 'boolean'
+          ? stored.showCategoryBreakdown
+          : DEFAULT_UI_PREFERENCES.showCategoryBreakdown,
+      variancePositiveHex: stored?.variancePositiveHex ?? null,
+      varianceWarningHex: stored?.varianceWarningHex ?? null,
+      varianceNegativeHex: stored?.varianceNegativeHex ?? null,
+      cardColors: stored?.cardColors ?? {},
+      categoryColors: stored?.categoryColors ?? {},
+      updatedAt: stored?.updatedAt,
+    };
+    return {
+      preferences,
+      availableLayouts: LAYOUT_PRESET_CATALOG,
+      availableColorPresets: ['gold', 'emerald', 'sapphire', 'terracotta', 'violet', 'slate'],
+    };
+  }
+
+  async updateUiPreferences(
+    ctx: MutationContext,
+    input: {
+      themeMode?: ThemeMode;
+      colorPreset?: ColorPreset;
+      layoutPreset?: LayoutPreset;
+      density?: UiDensity;
+      showCategoryBreakdown?: boolean;
+      variancePositiveHex?: string | null;
+      varianceWarningHex?: string | null;
+      varianceNegativeHex?: string | null;
+      cardColors?: Record<string, string | null>;
+      categoryColors?: Record<string, string | null>;
+    },
+  ) {
+    const currentResp = await this.getUiPreferences(ctx.uid);
+    const current = currentResp.preferences;
+
+    const nextCardColors: Record<string, string> = { ...(current.cardColors ?? {}) };
+    if (input.cardColors) {
+      for (const [k, v] of Object.entries(input.cardColors)) {
+        const key = k.trim();
+        if (!key) continue;
+        if (v === null) {
+          delete nextCardColors[key];
+        } else {
+          nextCardColors[key] = this.validateHexColor(v, `cardColors.${key}`);
+        }
+      }
+      if (Object.keys(nextCardColors).length > 30) {
+        throw new Error('Limite máximo de 30 cores de cartão excedido.');
+      }
+    }
+
+    const nextCategoryColors: Record<string, string> = { ...(current.categoryColors ?? {}) };
+    if (input.categoryColors) {
+      for (const [k, v] of Object.entries(input.categoryColors)) {
+        const key = k.trim();
+        if (!key) continue;
+        if (v === null) {
+          delete nextCategoryColors[key];
+        } else {
+          nextCategoryColors[key] = this.validateHexColor(v, `categoryColors.${key}`);
+        }
+      }
+      if (Object.keys(nextCategoryColors).length > 40) {
+        throw new Error('Limite máximo de 40 cores de categoria excedido.');
+      }
+    }
+
+    const next: UiPreferencesDoc = {
+      themeMode: input.themeMode ?? current.themeMode,
+      colorPreset: input.colorPreset ?? current.colorPreset,
+      layoutPreset: input.layoutPreset ?? current.layoutPreset,
+      density: input.density ?? current.density,
+      showCategoryBreakdown:
+        input.showCategoryBreakdown !== undefined
+          ? input.showCategoryBreakdown
+          : (current.showCategoryBreakdown ?? false),
+      variancePositiveHex:
+        input.variancePositiveHex === undefined
+          ? (current.variancePositiveHex ?? null)
+          : input.variancePositiveHex === null
+            ? null
+            : this.validateHexColor(input.variancePositiveHex, 'variancePositiveHex'),
+      varianceWarningHex:
+        input.varianceWarningHex === undefined
+          ? (current.varianceWarningHex ?? null)
+          : input.varianceWarningHex === null
+            ? null
+            : this.validateHexColor(input.varianceWarningHex, 'varianceWarningHex'),
+      varianceNegativeHex:
+        input.varianceNegativeHex === undefined
+          ? (current.varianceNegativeHex ?? null)
+          : input.varianceNegativeHex === null
+            ? null
+            : this.validateHexColor(input.varianceNegativeHex, 'varianceNegativeHex'),
+      cardColors: nextCardColors,
+      categoryColors: nextCategoryColors,
+      updatedAt: this.nowIso(),
+    };
+
+    await this.store.set(this.uiPreferencesPath(ctx.uid), next as unknown as DocRecord);
+    return next;
+  }
+
   async getOnboardingStatus(uid: string, reportId?: string) {
     const resolvedId = await this.resolveReportId(uid, reportId);
     const [settingsRow, cards, recurring, annual, months] = await Promise.all([
@@ -1173,6 +1363,9 @@ export class MutationEngine {
         recordedMonths: months.length,
       },
       missingSteps,
+      assistantGuidance: this.buildAssistantGuidance(
+        settings?.openFinanceGuidanceStatus ?? 'not_asked',
+      ),
     };
   }
 
@@ -1288,6 +1481,7 @@ export class MutationEngine {
       investmentBalanceCents,
       annualRateBps: settings.annualRateBps,
       cards: monthDetails.cardInvoices,
+      assistantGuidance: this.buildAssistantGuidance(settings.openFinanceGuidanceStatus),
     };
   }
 

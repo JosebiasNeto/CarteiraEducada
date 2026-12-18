@@ -32,6 +32,7 @@ export function resolveRecurringAt(item: RecurringDoc, monthKey: number): Recurr
         name: item.name,
         amountCents: item.amountCents,
         isInvestmentMove: item.isInvestmentMove,
+        category: item.category ?? null,
         validFrom: item.validFrom,
         validTo: item.validTo,
       }];
@@ -87,6 +88,7 @@ export function generateMonthEntries(params: {
       isInvestmentMove: active.isInvestmentMove,
       status: 'pending',
       note: null,
+      category: active.category ?? item.category ?? null,
       updatedAt: nowIso,
     });
   }
