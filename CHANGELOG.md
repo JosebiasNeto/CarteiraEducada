@@ -6,6 +6,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ### Adicionado
 
+- **Melhorias no MCP e exibição de notas (a partir do fluxo real de uso):**
+  - `mcp-server/`: adicionadas as tools atômicas `batch_update_card_invoices` (1–24 faturas em uma única transação) e `schedule_card_series` (parcelas/assinaturas mensais consecutivas com numeração automática `N/M` e `archiveAfterLastMonth` opcional), com Undo em cascata preservado.
+  - `mcp-server/`: removida a tool `switch_or_create_report` (conta única sem fragmentação em múltiplos relatórios) e atualizado o playbook (`instructions`, `carteira://playbook-assistente`, prompts e `assistantGuidance`) cobrindo as 4 abas, o padrão de cartões virtuais como envelopes (`cardFocus` + `cardColors`), checagem obrigatória de itens anuais, notas curtas (`note`) e publicação de insights (`publish_insight`).
+  - `mcp-server/`: `get_onboarding_status` passa a reportar `counts.insights` e cobrar itens anuais e publicação de insights em `missingSteps`.
+  - App Flutter: `CardGoalsCard` e `EntryTile` agora exibem o campo `note` gravado pela IA (ex.: `"Fatura parcial..."`, `"App Coders 7/12"`, `"Pago R$ 1.000 em 05/12"`).
+
 - **Separação clara entre Realizado × Meta, Investimento futuro estimado e refinamentos de UX:**
   - **Mês base:** seções **Despesas anuais** e **Receitas anuais** passam a aparecer sempre visíveis (com estado vazio orientativo quando não houver itens), e **Sobra para investir** volta a usar cor verde (com suporte a override de `variancePositiveHex`).
   - **Mês atual (100% realizado):** exibe apenas receitas e despesas efetivamente executadas (`done`); meses futuros ficam obrigatoriamente zerados mesmo que haja metas ou faturas previstas gravadas no Firestore.

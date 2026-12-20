@@ -28,6 +28,7 @@ import {
   MonthEntryDoc,
   MutationDoc,
   MutationOp,
+  nextMonthKey,
   OnboardingState,
   OpenFinanceGuidanceStatus,
   parseMonth,
@@ -647,6 +648,215 @@ export class MutationEngine {
     });
   }
 
+  async batchUpdateCardInvoices(
+    ctx: MutationContext,
+    input: {
+      items: Array<{
+        cardId: string;
+        month: string;
+        actualCents: number | null;
+        status?: EntryStatus;
+        note?: string | null;
+        categoryTotals?: Record<string, number> | null;
+      }>;
+    },
+  ) {
+    if (input.items.length < 1 || input.items.length > 24) {
+      throw new Error('Envie entre 1 e 24 faturas por chamada em batch_update_card_invoices.');
+    }
+
+    const parsedItems = input.items.map((item) => ({
+      ...item,
+      monthKey: parseMonth(item.month),
+      status: item.status ?? ('pending' as EntryStatus),
+    }));
+    const uniqueCardIds = [...new Set(parsedItems.map((i) => i.cardId))];
+    const uniqueMonths = [...new Set(parsedItems.map((i) => i.monthKey))].sort((a, b) => a - b);
+    const minMonth = uniqueMonths[0];
+    const maxMonth = uniqueMonths[uniqueMonths.length - 1];
+
+    return this.applyMutation({
+      ctx,
+      toolName: 'batch_update_card_invoices',
+      summary: `Atualizou ${parsedItems.length} fatura(s) em lote (${formatMonth(minMonth)} a ${formatMonth(maxMonth)})`,
+      entityKey: `batch:cards:${uniqueCardIds.join(',')}:${minMonth}-${maxMonth}`,
+      dependsOnEntities: uniqueCardIds.map((id) => `card:${id}`),
+      mutate: async ({ tx, rec, reportId, now }) => {
+        const cardsById = new Map<string, CardDoc>();
+        for (const cardId of uniqueCardIds) {
+          const cardPath = `${this.cardsCol(ctx.uid, reportId)}/${cardId}`;
+          const card = (await rec.readBefore(cardPath)) as CardDoc | null;
+          if (!card) {
+            throw new Error(`Cartão "${cardId}" não encontrado. Cadastre o cartão antes com upsert_card.`);
+          }
+          cardsById.set(cardId, card);
+        }
+
+        // Reconcilia cada mês único apenas uma vez dentro da transação.
+        for (const monthKey of uniqueMonths) {
+          await this.reconcileMonthInTx(tx, rec, ctx.uid, reportId, monthKey, now);
+        }
+
+        const results: MonthEntryDoc[] = [];
+        for (const item of parsedItems) {
+          const card = cardsById.get(item.cardId)!;
+          const ePath = `${this.entriesCol(ctx.uid, reportId, item.monthKey)}/card_${item.cardId}`;
+          const current = (await rec.readBefore(ePath)) as MonthEntryDoc | null;
+          const next: MonthEntryDoc = current
+            ? {
+                ...current,
+                actualCents: item.actualCents,
+                status: item.status,
+                note: item.note !== undefined ? item.note : current.note,
+                categoryTotals:
+                  item.categoryTotals !== undefined
+                    ? item.categoryTotals
+                    : (current.categoryTotals ?? null),
+                updatedAt: now,
+              }
+            : {
+                id: `card_${item.cardId}`,
+                monthKey: item.monthKey,
+                referenceMonthKey: null,
+                kind: 'card',
+                source: 'card',
+                sourceId: item.cardId,
+                name: cardLabel(card.nickname, card.lastDigits),
+                baseCents: card.goalCents,
+                plannedCents: card.goalCents,
+                actualCents: item.actualCents,
+                goalCents: card.goalCents,
+                isInvestmentMove: false,
+                status: item.status,
+                note: item.note ?? null,
+                categoryTotals: item.categoryTotals ?? null,
+                updatedAt: now,
+              };
+          await rec.set(ePath, next as unknown as DocRecord);
+          results.push(next);
+        }
+
+        return { updatedCount: results.length, entries: results };
+      },
+    });
+  }
+
+  async scheduleCardSeries(
+    ctx: MutationContext,
+    input: {
+      cardId: string;
+      startMonth: string;
+      monthsCount: number;
+      amountCents: number;
+      status?: EntryStatus;
+      notePrefix?: string | null;
+      startInstallmentNumber?: number;
+      totalInstallments?: number;
+      archiveAfterLastMonth?: boolean;
+    },
+  ) {
+    if (input.monthsCount < 1 || input.monthsCount > 24) {
+      throw new Error('monthsCount deve estar entre 1 e 24.');
+    }
+
+    const startMonthKey = parseMonth(input.startMonth);
+    const months: number[] = [];
+    let cursor = startMonthKey;
+    for (let i = 0; i < input.monthsCount; i++) {
+      months.push(cursor);
+      cursor = nextMonthKey(cursor);
+    }
+    const lastMonthKey = months[months.length - 1];
+    const status: EntryStatus = input.status ?? 'pending';
+    const hasInstallmentCounter =
+      input.startInstallmentNumber !== undefined && input.totalInstallments !== undefined;
+    const archivedFromKey = input.archiveAfterLastMonth ? nextMonthKey(lastMonthKey) : null;
+
+    return this.applyMutation({
+      ctx,
+      toolName: 'schedule_card_series',
+      summary: `Agendou ${months.length} fatura(s) de ${input.cardId} (${formatMonth(startMonthKey)} a ${formatMonth(lastMonthKey)}): ${formatCents(input.amountCents)}${
+        archivedFromKey ? ` e encerrou em ${formatMonth(archivedFromKey)}` : ''
+      }`,
+      entityKey: `series:card:${input.cardId}:${startMonthKey}-${lastMonthKey}`,
+      dependsOnEntities: [`card:${input.cardId}`],
+      mutate: async ({ tx, rec, reportId, now }) => {
+        const cardPath = `${this.cardsCol(ctx.uid, reportId)}/${input.cardId}`;
+        const card = (await rec.readBefore(cardPath)) as CardDoc | null;
+        if (!card) {
+          throw new Error(`Cartão "${input.cardId}" não encontrado. Cadastre o cartão antes com upsert_card.`);
+        }
+
+        const results: MonthEntryDoc[] = [];
+        for (let i = 0; i < months.length; i++) {
+          const monthKey = months[i];
+          await this.reconcileMonthInTx(tx, rec, ctx.uid, reportId, monthKey, now);
+
+          let note: string | null | undefined;
+          if (input.notePrefix !== undefined) {
+            if (input.notePrefix === null) {
+              note = null;
+            } else if (hasInstallmentCounter) {
+              const num = input.startInstallmentNumber! + i;
+              note = `${input.notePrefix} ${num}/${input.totalInstallments}`;
+            } else {
+              note = input.notePrefix;
+            }
+          }
+
+          const ePath = `${this.entriesCol(ctx.uid, reportId, monthKey)}/card_${input.cardId}`;
+          const current = (await rec.readBefore(ePath)) as MonthEntryDoc | null;
+          const next: MonthEntryDoc = current
+            ? {
+                ...current,
+                actualCents: input.amountCents,
+                status,
+                note: note !== undefined ? note : current.note,
+                updatedAt: now,
+              }
+            : {
+                id: `card_${input.cardId}`,
+                monthKey,
+                referenceMonthKey: null,
+                kind: 'card',
+                source: 'card',
+                sourceId: input.cardId,
+                name: cardLabel(card.nickname, card.lastDigits),
+                baseCents: card.goalCents,
+                plannedCents: card.goalCents,
+                actualCents: input.amountCents,
+                goalCents: card.goalCents,
+                isInvestmentMove: false,
+                status,
+                note: note ?? null,
+                categoryTotals: null,
+                updatedAt: now,
+              };
+          await rec.set(ePath, next as unknown as DocRecord);
+          results.push(next);
+        }
+
+        if (archivedFromKey !== null) {
+          const versions = card.versions
+            .filter((v) => v.validFrom === null || v.validFrom < archivedFromKey)
+            .map((v, idx, arr) =>
+              idx === arr.length - 1 ? { ...v, validTo: lastMonthKey } : v,
+            );
+          const nextCard: CardDoc = { ...card, validTo: lastMonthKey, versions };
+          await rec.set(cardPath, nextCard as unknown as DocRecord);
+          await this.reconcileFromMonthInTx(tx, rec, ctx.uid, reportId, archivedFromKey, now);
+        }
+
+        return {
+          cardId: input.cardId,
+          scheduledMonths: months.map(formatMonth),
+          archivedFrom: archivedFromKey ? formatMonth(archivedFromKey) : null,
+          entries: results,
+        };
+      },
+    });
+  }
+
   async upsertRecurringItem(
     ctx: MutationContext,
     input: {
@@ -1173,15 +1383,29 @@ export class MutationEngine {
       },
       methodExplanation: {
         baseMonth:
-          'Mês Base é o plano que se repete todo mês e gera automaticamente os próximos meses.',
+          'Aba Mês base: 100% metas acordadas (cartões, despesas/receitas fixas do caixa e itens anuais). Zero dados reais.',
+        currentMonth:
+          'Aba Mês atual: 100% realizado (status "done"). Meses futuros ficam obrigatoriamente zerados aqui.',
+        homeComparison:
+          'Aba Início: compara Meta × Executado (passado/presente) e Meta × Comprometido (futuro — parcelas e assinaturas lançadas em lote via batch_update_card_invoices ou schedule_card_series).',
+        investments:
+          'Aba Investimentos: passado e mês atual mostram o saldo real; meses futuros mostram o valor estimado acumulando a sobra mensal positiva do Mês base.',
         fixedExpenseVsVariable:
           'Despesa fixa é conta mensal do caixa (aluguel, luz, internet, Pix/boleto/débito). ' +
           'Gastos avulsos, anuais (IPVA/IPTU) e TUDO que cai no cartão de crédito NÃO são despesas fixas do caixa.',
         cardGoal:
           'Cada cartão tem uma meta mensal de gasto. Todas as compras, parcelas e assinaturas da fatura ficam ' +
-          'consolidadas em upsert_card + update_card_invoice. Se o usuário curtir categorizar, preencha categoryTotals ' +
-          'na fatura sem duplicar em despesas.',
+          'consolidadas em upsert_card + update_card_invoice (ou batch_update_card_invoices / schedule_card_series). ' +
+          'Se o usuário curtir categorizar, preencha categoryTotals na fatura sem duplicar em despesas.',
       },
+      virtualCardsPattern:
+        'Se o usuário usa vários cartões virtuais como envelopes por finalidade (ex.: Feira, Saúde, Assinaturas, Parcelas), ' +
+        'combine com layoutPreset: "cardFocus", showCategoryBreakdown: false e cardColors individuais (evite cores de baixo contraste como #FFFFFF no tema claro).',
+      postSetupChecklist: [
+        'Sempre perguntar sobre despesas anuais (IPVA, IPTU, seguros, matrícula, anuidades) e receitas anuais (13º, restituição, bônus) antes de concluir o setup.',
+        'Preencher o campo `note` com resumo curto e útil nas faturas e ajustes (ex.: "App Coders 7/12", "Fatura C6 parcial até 20/12") — ele aparece diretamente nos cartões e lançamentos do app.',
+        'Publicar 1 ou 2 insights curtos via `publish_insight` (ex.: sobra mensal prevista, cartões próximos ou acima da meta) para a tela Início.',
+      ],
       personalizationQuestions: [
         'Você prefere categorizar seus gastos por tipo (Moradia, Alimentação, Lazer...) ou prefere ver o cartão como um número fechado + quanto falta para a meta do mês?',
         'Qual é o seu foco principal ao abrir o app: metas dos cartões, categorias, investimentos/patrimônio, saldo do caixa, simplicidade minimalista, visão detalhada, gráficos, envelopes ou orientações da IA?',
@@ -1319,12 +1543,13 @@ export class MutationEngine {
 
   async getOnboardingStatus(uid: string, reportId?: string) {
     const resolvedId = await this.resolveReportId(uid, reportId);
-    const [settingsRow, cards, recurring, annual, months] = await Promise.all([
+    const [settingsRow, cards, recurring, annual, months, insights] = await Promise.all([
       this.store.get(this.settingsPath(uid, resolvedId)),
       this.store.listCollection(this.cardsCol(uid, resolvedId)),
       this.store.listCollection(this.recurringCol(uid, resolvedId)),
       this.store.listCollection(this.annualCol(uid, resolvedId)),
       this.store.listCollection(this.monthsCol(uid, resolvedId)),
+      this.store.listCollection(this.insightsCol(uid, resolvedId)),
     ]);
 
     const settings = settingsRow as SettingsDoc | null;
@@ -1347,8 +1572,18 @@ export class MutationEngine {
     if (!hasCards) {
       missingSteps.push('Cadastrar cartões de crédito com apelido, últimos 4 dígitos opcionais e meta mensal.');
     }
+    if (annual.length === 0) {
+      missingSteps.push(
+        'Perguntar sobre despesas anuais (IPVA, IPTU, seguros, anuidades, matrícula) e receitas anuais (13º, restituição, bônus) — confirmar explicitamente com o usuário antes de concluir.',
+      );
+    }
     if (months.length === 0) {
       missingSteps.push('Registrar faturas recentes e lançamentos executados/previstos do mês atual.');
+    }
+    if (insights.length === 0 && (hasCards || hasRecurring)) {
+      missingSteps.push(
+        'Publicar 1 ou 2 insights curtos via publish_insight (ex.: sobra mensal prevista para investir, cartões próximos ou acima da meta) para aparecerem na tela Início.',
+      );
     }
 
     return {
@@ -1361,6 +1596,7 @@ export class MutationEngine {
         recurring: recurring.length,
         annual: annual.length,
         recordedMonths: months.length,
+        insights: insights.length,
       },
       missingSteps,
       assistantGuidance: this.buildAssistantGuidance(

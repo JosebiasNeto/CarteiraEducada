@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MutationEngine } from '../src/engine/mutation_engine.js';
 import { InMemoryDataStore } from '../src/engine/store.js';
+import { createCarteiraMcpServer } from '../src/mcp/server.js';
 
 describe('MutationEngine — ciclo completo MCP + Undo em cascata', () => {
   const fixedNow = () => new Date('2026-12-17T15:00:00.000Z');
@@ -108,5 +109,108 @@ describe('MutationEngine — ciclo completo MCP + Undo em cascata', () => {
     await expect(
       engine.updateUiPreferences(ctx, { variancePositiveHex: 'verde' }),
     ).rejects.toThrow();
+  });
+
+  it('batchUpdateCardInvoices atualiza vários meses/cartões em 1 transação e desfaz em cascata', async () => {
+    const store = new InMemoryDataStore();
+    const engine = new MutationEngine(store, fixedNow);
+    const ctx = { uid: 'user_batch', clientName: 'Claude' };
+
+    const c1 = await engine.upsertCard(ctx, { nickname: 'Parcelas', lastDigits: '6760', goalCents: 187847 });
+    const c2 = await engine.upsertCard(ctx, { nickname: 'Assinaturas', lastDigits: '0061', goalCents: 115000 });
+
+    const batch = await engine.batchUpdateCardInvoices(ctx, {
+      items: [
+        { cardId: c1.result.id, month: '2027-01', actualCents: 187847, note: 'Fatura C6 jan' },
+        { cardId: c1.result.id, month: '2027-02', actualCents: 133521, note: 'Fatura C6 fev' },
+        { cardId: c2.result.id, month: '2027-01', actualCents: 9980, note: 'Assinaturas jan' },
+      ],
+    });
+
+    expect(batch.result.updatedCount).toBe(3);
+    const jan = await engine.getMonthDetails('user_batch', '2027-01');
+    const c1Jan = jan.cardInvoices.find((e) => e.sourceId === c1.result.id);
+    const c2Jan = jan.cardInvoices.find((e) => e.sourceId === c2.result.id);
+    expect(c1Jan?.actualCents).toBe(187847);
+    expect(c1Jan?.note).toBe('Fatura C6 jan');
+    expect(c2Jan?.actualCents).toBe(9980);
+
+    // Desfazer o cartão c1 inclui o lote inteiro em cascata.
+    const preview = await engine.previewUndo('user_batch', undefined, c1.mutation.id);
+    expect(preview.map((m) => m.toolName)).toEqual(['batch_update_card_invoices', 'upsert_card']);
+  });
+
+  it('scheduleCardSeries agenda parcelas numeradas e encerra cartão automaticamente após o último mês', async () => {
+    const store = new InMemoryDataStore();
+    const engine = new MutationEngine(store, fixedNow);
+    const ctx = { uid: 'user_series', clientName: 'Claude' };
+
+    const card = await engine.upsertCard(ctx, {
+      nickname: 'Nubank',
+      lastDigits: '6536',
+      goalCents: 72500,
+      applyFrom: '2026-12',
+    });
+
+    const scheduled = await engine.scheduleCardSeries(ctx, {
+      cardId: card.result.id,
+      startMonth: '2027-01',
+      monthsCount: 6,
+      amountCents: 72500,
+      notePrefix: 'App Coders',
+      startInstallmentNumber: 7,
+      totalInstallments: 12,
+      archiveAfterLastMonth: true,
+    });
+
+    expect(scheduled.result.scheduledMonths).toEqual([
+      '2027-01',
+      '2027-02',
+      '2027-03',
+      '2027-04',
+      '2027-05',
+      '2027-06',
+    ]);
+    expect(scheduled.result.archivedFrom).toBe('2027-07');
+    expect(scheduled.result.entries[0].note).toBe('App Coders 7/12');
+    expect(scheduled.result.entries[5].note).toBe('App Coders 12/12');
+
+    // Cartão não aparece mais a partir de 2027-07.
+    const jul = await engine.getMonthDetails('user_series', '2027-07');
+    expect(jul.cardInvoices.filter((e) => e.sourceId === card.result.id)).toHaveLength(0);
+
+    // Undo atômico reverte série e arquivamento.
+    const undone = await engine.undoMutation('user_series', undefined, scheduled.mutation.id);
+    expect(undone).toHaveLength(1);
+    const baseAfter = await engine.listBaseMonth('user_series');
+    expect(baseAfter.cards[0].validTo).toBeNull();
+  });
+
+  it('getOnboardingStatus cobra itens anuais e insights, e MCP não expõe switch_or_create_report', async () => {
+    const store = new InMemoryDataStore();
+    const engine = new MutationEngine(store, fixedNow);
+    const ctx = { uid: 'user_check', clientName: 'Claude' };
+
+    await engine.setInitialInvestment(ctx, {
+      initialInvestmentCents: 500000,
+      firstMonth: '2026-12',
+      openFinanceGuidanceStatus: 'uses_belvo',
+    });
+    await engine.upsertCard(ctx, { nickname: 'C6', goalCents: 100000 });
+
+    const status = await engine.getOnboardingStatus('user_check');
+    expect(status.counts.insights).toBe(0);
+    expect(status.missingSteps.some((s) => s.includes('despesas anuais'))).toBe(true);
+    expect(status.missingSteps.some((s) => s.includes('publish_insight'))).toBe(true);
+    expect(status.assistantGuidance.virtualCardsPattern).toContain('cardFocus');
+    expect(status.assistantGuidance.postSetupChecklist.length).toBeGreaterThanOrEqual(3);
+
+    const server = createCarteiraMcpServer({ engine, uid: 'user_check', clientName: 'Claude' }) as unknown as {
+      _registeredTools?: Record<string, unknown>;
+    };
+    const tools = Object.keys(server._registeredTools ?? {});
+    expect(tools).not.toContain('switch_or_create_report');
+    expect(tools).toContain('batch_update_card_invoices');
+    expect(tools).toContain('schedule_card_series');
   });
 });

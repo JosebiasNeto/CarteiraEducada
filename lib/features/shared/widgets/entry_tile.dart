@@ -52,6 +52,12 @@ class EntryTile extends StatelessWidget {
 
     final amountCents = realizedOnly ? entry.valueCents : entry.forecastCents;
 
+    final note = entry.note?.trim();
+    final hasNote = note != null && note.isNotEmpty;
+    final metaStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+      color: done ? colors.positive : colors.textSecondary,
+    );
+
     return ListTile(
       contentPadding: const EdgeInsets.only(
         left: AppSpacing.xs,
@@ -68,12 +74,24 @@ class EntryTile extends StatelessWidget {
           decoration: skipped ? TextDecoration.lineThrough : null,
         ),
       ),
-      subtitle: Text(
-        parts.join(' · '),
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: done ? colors.positive : colors.textSecondary,
-        ),
-      ),
+      subtitle: hasNote
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(parts.join(' · '), style: metaStyle),
+                const SizedBox(height: 2),
+                Text(
+                  note,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            )
+          : Text(parts.join(' · '), style: metaStyle),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,

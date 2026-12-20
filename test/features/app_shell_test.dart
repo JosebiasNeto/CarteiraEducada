@@ -2,6 +2,8 @@ import 'package:carteira_educada/app/app.dart';
 import 'package:carteira_educada/app/setup.dart';
 import 'package:carteira_educada/core/month/month_key.dart';
 import 'package:carteira_educada/design_system/design_system.dart';
+import 'package:carteira_educada/domain/models/models.dart';
+import 'package:carteira_educada/features/shared/widgets/entry_tile.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,6 +43,11 @@ void main() {
     // Tag de relatório removida e bolinha dos cartões removida.
     expect(find.byKey(const Key('active-report')), findsNothing);
     expect(find.byIcon(Icons.radio_button_unchecked_rounded), findsNothing);
+    // Nota da fatura gravada pela IA aparece diretamente no cartão.
+    expect(
+      find.text('Fatura parcial da IA: assinaturas R\$ 140 + parcelas R\$ 620'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('setas navegam entre meses e "Hoje" no AppBar volta', (
@@ -129,5 +136,30 @@ void main() {
     await tester.tap(find.text('Configurações'));
     await tester.pumpAndSettle();
     expect(find.text('Relatórios'), findsNothing);
+  });
+
+  testWidgets('EntryTile exibe nota da IA quando presente', (tester) async {
+    const entry = MonthEntry(
+      monthKey: dec,
+      kind: EntryKind.expense,
+      source: EntrySource.recurring,
+      name: 'Josiane',
+      baseCents: 200000,
+      plannedCents: 200000,
+      actualCents: 100000,
+      status: EntryStatus.done,
+      note: 'Pago R\$ 1.000 em 05/12 (previsto R\$ 2.000)',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: const Scaffold(body: EntryTile(entry: entry, realizedOnly: true)),
+      ),
+    );
+    expect(find.text('Josiane'), findsOneWidget);
+    expect(
+      find.text('Pago R\$ 1.000 em 05/12 (previsto R\$ 2.000)'),
+      findsOneWidget,
+    );
   });
 }

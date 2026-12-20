@@ -27,20 +27,26 @@ export function createCarteiraMcpServer(params: {
         'O app Flutter é 100% leitura nos dados financeiros: toda entrada, atualização e personalização ' +
         'acontece pelas suas tools MCP. REGRAS OBRIGATÓRIAS:\n' +
         '1. Valores monetários SEMPRE inteiros em centavos (R$ 1.500,00 = 150000); meses em "AAAA-MM".\n' +
-        '2. MÉTODO: Mês Base é o plano que se repete todo mês e gera os próximos meses. Despesa fixa é conta mensal do CAIXA ' +
-        '(aluguel, luz, internet, Pix/boleto/débito). Gastos avulsos, anuais (IPVA/IPTU) e TUDO que cai no cartão de crédito ' +
-        '(compras, parcelas e assinaturas como Netflix/Spotify) NUNCA são despesas fixas do caixa — ficam 100% em upsert_card + update_card_invoice.\n' +
-        '3. FUNIL OPEN FINANCE / EXTRATOS: (a) Verifique se o usuário já tem Open Finance conectado aqui na IA. ' +
+        '2. CONTA ÚNICA & AS 4 ABAS: Não existe troca ou criação de relatórios separados (trabalhe sempre na conta única do usuário). ' +
+        'Mês Base = 100% metas acordadas (cartões, fixas do caixa e anuais; zero dados reais). ' +
+        'Mês Atual = 100% realizado (status "done"); meses futuros ficam zerados. ' +
+        'Início = comparativo Meta × Executado (passado/presente) e Meta × Comprometido (futuro). ' +
+        'Investimentos = saldo real até hoje e valor estimado no futuro pela sobra mensal do Mês Base. ' +
+        'Despesa fixa é conta mensal do CAIXA (aluguel, luz, internet, Pix/boleto/débito). Gastos avulsos, anuais (IPVA/IPTU) e TUDO que cai no cartão de crédito ' +
+        '(compras, parcelas e assinaturas como Netflix/Spotify) NUNCA são despesas fixas do caixa — ficam 100% em upsert_card + update_card_invoice ' +
+        '(ou em lote via batch_update_card_invoices / schedule_card_series).\n' +
+        '3. PARCELAS/ASSINATURAS FUTURAS E NOTAS: Para lançar vários meses ou cartões futuros, prefira `batch_update_card_invoices` ou `schedule_card_series` ' +
+        'em 1 única chamada (com `archiveAfterLastMonth` quando o cartão acabar após a última parcela). Sempre preencha `note` curta e clara — o app exibe essa nota diretamente nos cartões e lançamentos.\n' +
+        '4. FUNIL OPEN FINANCE / EXTRATOS: (a) Verifique se o usuário já tem Open Finance conectado aqui na IA. ' +
         'Se tiver, analise os 3 últimos extratos para sugerir o que é receita fixa, despesa fixa e o gasto dos cartões; ' +
         '(b) Se NÃO tiver Open Finance, recomende que ele conecte a própria IA ao Belvo para puxar os 3 últimos extratos automaticamente; ' +
         '(c) Se ele não tiver ou não quiser usar Belvo, instrua claramente a enviar os extratos bancários dos últimos 3 meses (PDF/CSV) ' +
         'e a fatura ou prints da tela do cartão de crédito.\n' +
-        '4. CONFIRMAÇÃO OBRIGATÓRIA ANTES DE GRAVAR: Mesmo quando os dados vierem do Open Finance (Belvo), ' +
-        'apresente um resumo com receitas fixas, despesas fixas e metas de cartão sugeridas e PEÇA CONFIRMAÇÃO EXPLÍCITA antes de gravar.\n' +
-        '5. PERSONALIZAÇÃO DO APP (10 modos + categorizador + cores): Pergunte como o usuário gosta de acompanhar seus dados ' +
-        '(categorizar cada gasto vs. ver o cartão como número fechado e quanto falta da meta; foco em investimentos, caixa, minimalista, etc.) ' +
-        'e se quer personalizar cores das variâncias do mês (sobra/atenção/estouro), dos cartões ou das categorias. Use `update_ui_preferences` ' +
-        'e leia o resource `carteira://playbook-assistente` para o guia completo.',
+        '5. CONFIRMAÇÃO E CHECKLIST FINAL: Mesmo com Open Finance (Belvo), apresente resumo e PEÇA CONFIRMAÇÃO EXPLÍCITA antes de gravar. ' +
+        'Antes de concluir o setup, pergunte sobre despesas/receitas **anuais** (IPVA, IPTU, seguros, 13º) e publique 1–2 insights curtos via `publish_insight`.\n' +
+        '6. PERSONALIZAÇÃO DO APP (10 modos + categorizador + cores): Pergunte como o usuário gosta de acompanhar seus dados ' +
+        '(categorizar cada gasto vs. ver o cartão como número fechado / cartões virtuais como envelopes com `cardFocus` + `cardColors` + `showCategoryBreakdown: false`). ' +
+        'Use `update_ui_preferences` e leia o resource `carteira://playbook-assistente` para o guia completo.',
     },
   );
 
@@ -236,6 +242,54 @@ export function createCarteiraMcpServer(params: {
   );
 
   server.registerTool(
+    'batch_update_card_invoices',
+    {
+      description:
+        'Atualiza várias faturas de um ou mais cartões/meses em uma única transação atômica (1 a 24 itens). Ideal para lançar parcelas e assinaturas futuras de uma só vez sem dezenas de chamadas repetidas.',
+      inputSchema: {
+        items: z
+          .array(
+            z.object({
+              cardId: z.string().min(1),
+              month: z.string().describe('Mês em que a fatura conta (AAAA-MM).'),
+              actualCents: z.number().int().min(0).nullable(),
+              status: z.enum(['pending', 'done', 'skipped']).optional(),
+              note: z.string().nullable().optional().describe('Nota curta exibida no app (ex.: "Parcelas já lançadas na fatura C6").'),
+              categoryTotals: z.record(z.number().int().min(0)).nullable().optional(),
+            }),
+          )
+          .min(1)
+          .max(24),
+        reportId: z.string().optional(),
+      },
+    },
+    async ({ reportId, ...input }) =>
+      jsonResult(await engine.batchUpdateCardInvoices({ ...ctx, reportId }, input)),
+  );
+
+  server.registerTool(
+    'schedule_card_series',
+    {
+      description:
+        'Agenda um valor fixo mensal em um cartão por vários meses consecutivos em 1 chamada (ex.: assinatura ou parcela N/M), gerando notas automáticas e opcionalmente encerrando o cartão após o último mês.',
+      inputSchema: {
+        cardId: z.string().min(1),
+        startMonth: z.string().describe('Primeiro mês (AAAA-MM).'),
+        monthsCount: z.number().int().min(1).max(24),
+        amountCents: z.number().int().min(0),
+        status: z.enum(['pending', 'done', 'skipped']).optional(),
+        notePrefix: z.string().nullable().optional().describe('Ex.: "App Coders" (gera "App Coders 7/12" se informar numeração).'),
+        startInstallmentNumber: z.number().int().min(1).optional(),
+        totalInstallments: z.number().int().min(1).optional(),
+        archiveAfterLastMonth: z.boolean().optional().describe('Se true, encerra o cartão automaticamente a partir do mês seguinte ao último.'),
+        reportId: z.string().optional(),
+      },
+    },
+    async ({ reportId, ...input }) =>
+      jsonResult(await engine.scheduleCardSeries({ ...ctx, reportId }, input)),
+  );
+
+  server.registerTool(
     'upsert_recurring_item',
     {
       description:
@@ -367,19 +421,6 @@ export function createCarteiraMcpServer(params: {
     async ({ reportId, ...input }) => jsonResult(await engine.publishInsight({ ...ctx, reportId }, input)),
   );
 
-  server.registerTool(
-    'switch_or_create_report',
-    {
-      description: 'Cria um novo relatório financeiro isolado ou alterna o relatório ativo do usuário.',
-      inputSchema: {
-        reportId: z.string().optional(),
-        name: z.string().min(1),
-        activate: z.boolean().optional(),
-      },
-    },
-    async (input) => jsonResult(await engine.switchOrCreateReport(ctx, input)),
-  );
-
   // =========================================================================
   // Resource MCP — Playbook Completo de Conversa e Personalização
   // =========================================================================
@@ -407,13 +448,23 @@ export function createCarteiraMcpServer(params: {
             '1. **Tem Open Finance conectado aqui na IA?** Analise os últimos 3 extratos, identifique receitas fixas, despesas fixas do caixa e faturas de cartão, e peça confirmação + meta mensal de cada cartão.\n' +
             '2. **Não tem Open Finance?** Recomende conectar a IA ao **Belvo** para puxar os 3 últimos extratos automaticamente (o Carteira Educada nunca pede senha de banco).\n' +
             '3. **Não tem ou não quer Belvo?** Oriente o usuário a enviar: (a) extratos bancários dos últimos 3 meses (PDF/CSV); (b) fatura do cartão ou prints da tela do cartão.\n\n' +
-            '## Método Financeiro\n' +
-            '- **Mês Base:** plano recorrente que gera os próximos meses automaticamente.\n' +
+            '## Conta Única & Papel das 4 Abas\n' +
+            '- Não existe troca ou criação de relatórios separados — trabalhe sempre na conta única do usuário.\n' +
+            '- **Mês Base:** 100% metas acordadas (cartões, despesas/receitas fixas do caixa e itens anuais). Zero dados reais.\n' +
+            '- **Mês Atual:** 100% realizado (`status: "done"`). Meses futuros ficam obrigatoriamente zerados aqui.\n' +
+            '- **Início:** comparativo Meta × Executado (passado/presente) e Meta × Comprometido (futuro).\n' +
+            '- **Investimentos:** saldo real até hoje; meses futuros exibem valor estimado crescendo pela sobra mensal do Mês Base.\n' +
             '- **Despesa fixa do caixa:** boleto, Pix ou débito recorrente (aluguel, luz, internet, condomínio).\n' +
-            '- **NÃO é despesa fixa:** gastos avulsos, anuais (IPVA/IPTU) e tudo que cai no **cartão de crédito** (fica consolidado em `upsert_card` + `update_card_invoice`).\n\n' +
+            '- **NÃO é despesa fixa:** gastos avulsos, anuais (IPVA/IPTU) e tudo que cai no **cartão de crédito** (fica consolidado em `upsert_card` + `update_card_invoice`, ou em lote via `batch_update_card_invoices` / `schedule_card_series`).\n\n' +
+            '## Parcelas Futuras e Notas no App\n' +
+            '- Para lançar vários meses ou cartões futuros, use **`batch_update_card_invoices`** ou **`schedule_card_series`** (1 chamada atômica, com `archiveAfterLastMonth: true` quando a última parcela encerrar o cartão).\n' +
+            '- Sempre preencha o campo `note` com um resumo curto e útil (ex.: `"App Coders 7/12"`, `"Fatura C6 parcial até 20/12"`): ele aparece diretamente nos cartões e lançamentos do app.\n\n' +
+            '## Checklist de Fechamento do Setup\n' +
+            '- Pergunte explicitamente sobre **despesas anuais** (IPVA, IPTU, seguros, anuidades, matrícula) e **receitas anuais** (13º, restituição, bônus).\n' +
+            '- Publique **1 ou 2 insights curtos** via `publish_insight` (ex.: sobra mensal prevista para investir, cartões próximos ou acima da meta) para a tela Início.\n\n' +
             '## Cenários de Personalização (10 modos — use `update_ui_preferences`)\n' +
             '- "Gosto de categorizar cada gasto" → `layoutPreset: "categoryRadar"`, `showCategoryBreakdown: true` + `categoryTotals` nas faturas.\n' +
-            '- "Não curto categorizar, quero só o número fechado do cartão e quanto falta da meta" → `layoutPreset: "cardFocus"`, `showCategoryBreakdown: false`.\n' +
+            '- "Não curto categorizar / uso cartões virtuais como envelopes (Feira, Saúde, Assinaturas, Parcelas)" → `layoutPreset: "cardFocus"`, `showCategoryBreakdown: false` + `cardColors` individuais (evite `#FFFFFF` no tema claro).\n' +
             '- "Foco em patrimônio, aportes e projeção" → `layoutPreset: "investorFirst"`.\n' +
             '- "Quero saber quanto ainda tenho livre no caixa agora" → `layoutPreset: "cashflowPulse"`.\n' +
             '- "Quero tela limpa, só o essencial" → `layoutPreset: "minimalZen"`.\n' +
@@ -449,8 +500,9 @@ export function createCarteiraMcpServer(params: {
               'Conduza a configuração inicial do Carteira Educada comigo:\n' +
               '1. Chame `get_onboarding_status` e leia `carteira://playbook-assistente`.\n' +
               '2. Pergunte se tenho Open Finance conectado aqui na IA. Se não tiver, recomende conectar ao Belvo para puxar os 3 últimos extratos; se eu não quiser/não tiver, me instrua a enviar os extratos bancários dos últimos 3 meses + faturas ou prints do cartão.\n' +
-              '3. Mesmo com Open Finance, apresente a sugestão de receitas fixas, despesas fixas do caixa (sem cartão) e metas dos cartões, e PEÇA MINHA CONFIRMAÇÃO antes de gravar.\n' +
-              '4. No final, faça 2–3 perguntas rápidas sobre como gosto de ver meus dados (categorizar gastos vs. número fechado do cartão, foco em investimentos, visual minimalista, cores de cartões/categorias/variâncias) e configure o app ao vivo via `update_ui_preferences`.',
+              '3. Mesmo com Open Finance, apresente a sugestão de receitas fixas, despesas fixas do caixa (sem cartão), itens **anuais** (IPVA, IPTU, seguros, 13º) e metas dos cartões, e PEÇA MINHA CONFIRMAÇÃO antes de gravar.\n' +
+              '4. Para parcelas/assinaturas futuras em vários meses, use `batch_update_card_invoices` ou `schedule_card_series` (com notas curtas no campo `note`).\n' +
+              '5. No final, publique 1–2 insights curtos via `publish_insight`, faça 2–3 perguntas rápidas sobre como gosto de ver meus dados (categorizar gastos vs. número fechado / cartões virtuais como envelopes, foco em investimentos, visual minimalista, cores de cartões/categorias/variâncias) e configure o app ao vivo via `update_ui_preferences`.',
           },
         },
       ],
@@ -495,7 +547,8 @@ export function createCarteiraMcpServer(params: {
             text:
               'Vou te enviar uma fatura ou print de cartão de crédito. Siga estas regras:\n' +
               '- Chame `list_base_month` para localizar o cartão (ou crie com `upsert_card`) e `get_ui_preferences` para saber se o usuário gosta de categorizar (`showCategoryBreakdown`).\n' +
-              '- Tudo que está na fatura (compras avulsas, parcelas e assinaturas como Netflix/Spotify) fica 100% no cartão (`update_card_invoice`), NUNCA em despesas fixas ou do mês.\n' +
+              '- Tudo que está na fatura (compras avulsas, parcelas e assinaturas como Netflix/Spotify) fica 100% no cartão (`update_card_invoice`, ou em lote via `batch_update_card_invoices` / `schedule_card_series` para meses futuros), NUNCA em despesas fixas ou do mês.\n' +
+              '- Preencha sempre uma `note` curta e clara (ex.: "Fatura parcial até 20/12", "Parcela 7/12") — o app exibe essa nota diretamente no cartão.\n' +
               '- Se o usuário gostar de categorizar, envie `categoryTotals` dentro da fatura.\n' +
               '- Mostre o resumo, pergunte se está correta (aberta ou paga) e peça confirmação antes de salvar.',
           },

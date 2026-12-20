@@ -60,6 +60,7 @@ class CardGoalsCard extends StatelessWidget {
                 progress: c.progress,
                 height: 7,
                 customColor: parseHexColor(cardColors[c.entry.name]),
+                note: c.entry.note,
               ),
             ),
           ],
@@ -77,6 +78,7 @@ class _GoalBar extends StatelessWidget {
     required this.progress,
     required this.height,
     this.customColor,
+    this.note,
   });
 
   final String title;
@@ -84,6 +86,7 @@ class _GoalBar extends StatelessWidget {
   final GoalProgress progress;
   final double height;
   final Color? customColor;
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -157,6 +160,18 @@ class _GoalBar extends StatelessWidget {
             ),
           ],
         ),
+        if (note != null && note!.trim().isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            note!.trim(),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: colors.heroMuted,
+              fontSize: 12,
+            ),
+          ),
+        ],
       ],
     );
   }
