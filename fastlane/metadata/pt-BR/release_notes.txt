@@ -1,1 +1,1 @@
-Primeira versão: mês base, mês atual, cartões, investimentos com projeção e bloqueio com PIN e biometria.
+Versão 1.0.1: abertura direta nos apps do Claude e do ChatGPT para conectar via MCP com prompt guiado, 10 modos de visualização e personalização de cores de variâncias, cartões e categorias.

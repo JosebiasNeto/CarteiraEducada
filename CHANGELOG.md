@@ -2,9 +2,15 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com [versionamento semântico](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [1.0.1] - Em preparação
 
 ### Adicionado
+
+- **Preparação da release nativa `1.0.1+20` com lançamento prioritário nos apps de IA:**
+  - `AiAppTarget` em `lib/domain/rules/ai_connect_links.dart` e envio de `androidPackage` / `iosAppUrls` pelo `MethodChannelAiLauncher` (`lib/data/platform/ai_launcher.dart`) a partir da `ConnectAiScreen`.
+  - Android: `MainActivity.kt` tenta abrir o app instalado (intent direcionado ao pacote → launcher do pacote → navegador) e `AndroidManifest.xml` declara `<intent>` `ACTION_VIEW` para `https` em `<queries>`.
+  - iOS: `AppDelegate.swift` tenta Universal Link direto no app → URL schemes (`claude://`, `chatgpt://`) → Safari, com `LSApplicationQueriesSchemes` em `ios/Runner/Info.plist`.
+  - Versão atualizada para `1.0.1+20` (`pubspec.yaml` e `lib/core/app_info.dart`), notas da versão em `fastlane/metadata/pt-BR/release_notes.txt` e exclusão de `videos/**` em `analysis_options.yaml` para manter `dart analyze` verde na raiz.
 
 - **Fase 0 — Arquitetura AI-First via MCP e Firestore Read-Only:**
   - Especificação técnica completa em `docs/ARQUITETURA_MCP.md` (modelo Firestore, servidor MCP remoto com OAuth 2.1, engine de mutações e algoritmo de Desfazer ordenado em cascata, prompts com orientação de Open Finance pelo usuário e UI personalizável).

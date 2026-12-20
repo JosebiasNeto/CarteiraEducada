@@ -30,3 +30,27 @@ Uri buildClaudeLaunchUri(String prompt) =>
 /// Monta a URL que abre o ChatGPT já com o prompt pré-preenchido (`?q=`).
 Uri buildChatGptLaunchUri(String prompt) =>
     Uri.https('chatgpt.com', '/', {'q': prompt});
+
+/// Alvos nativos suportados para abertura direta do app de IA (com fallback web).
+enum AiAppTarget {
+  claude(
+    displayName: 'Claude',
+    androidPackage: 'com.anthropic.claude',
+    iosAppUrls: ['claude://'],
+  ),
+  chatGpt(
+    displayName: 'ChatGPT',
+    androidPackage: 'com.openai.chatgpt',
+    iosAppUrls: ['chatgpt://'],
+  );
+
+  const AiAppTarget({
+    required this.displayName,
+    required this.androidPackage,
+    required this.iosAppUrls,
+  });
+
+  final String displayName;
+  final String androidPackage;
+  final List<String> iosAppUrls;
+}

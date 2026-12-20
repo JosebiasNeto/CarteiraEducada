@@ -69,7 +69,7 @@ class ConnectAiScreen extends StatelessWidget {
                   onPressed: () => unawaited(
                     _launchAi(
                       context,
-                      providerName: 'Claude',
+                      target: AiAppTarget.claude,
                       prompt: buildClaudeOnboardingPrompt(),
                       uri: buildClaudeLaunchUri(buildClaudeOnboardingPrompt()),
                     ),
@@ -87,7 +87,7 @@ class ConnectAiScreen extends StatelessWidget {
                   onPressed: () => unawaited(
                     _launchAi(
                       context,
-                      providerName: 'ChatGPT',
+                      target: AiAppTarget.chatGpt,
                       prompt: buildChatGptOnboardingPrompt(),
                       uri: buildChatGptLaunchUri(buildChatGptOnboardingPrompt()),
                     ),
@@ -187,7 +187,7 @@ class ConnectAiScreen extends StatelessWidget {
                         onPressed: () => unawaited(
                           _launchAi(
                             context,
-                            providerName: 'Claude',
+                            target: AiAppTarget.claude,
                             prompt: body,
                             uri: buildClaudeLaunchUri(body),
                           ),
@@ -199,7 +199,7 @@ class ConnectAiScreen extends StatelessWidget {
                         onPressed: () => unawaited(
                           _launchAi(
                             context,
-                            providerName: 'ChatGPT',
+                            target: AiAppTarget.chatGpt,
                             prompt: body,
                             uri: buildChatGptLaunchUri(body),
                           ),
@@ -228,16 +228,16 @@ class ConnectAiScreen extends StatelessWidget {
 
   Future<void> _launchAi(
     BuildContext context, {
-    required String providerName,
+    required AiAppTarget target,
     required String prompt,
     required Uri uri,
   }) async {
     await Clipboard.setData(ClipboardData(text: prompt));
-    final opened = await getIt<AiLauncher>().openUrl(uri);
+    final opened = await getIt<AiLauncher>().openUrl(uri, target: target);
     if (!context.mounted) return;
     final message = opened
-        ? 'Abrindo $providerName com o guia pronto (também copiado).'
-        : 'Prompt copiado. Abra o $providerName e cole na conversa.';
+        ? 'Abrindo ${target.displayName} (prompt copiado — se não preencher, basta colar).'
+        : 'Prompt copiado. Abra o ${target.displayName} e cole na conversa.';
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));

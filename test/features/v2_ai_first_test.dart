@@ -6,6 +6,7 @@ import 'package:carteira_educada/data/platform/ai_launcher.dart';
 import 'package:carteira_educada/data/repositories/demo_finance_data_source.dart';
 import 'package:carteira_educada/design_system/design_system.dart';
 import 'package:carteira_educada/domain/models/ai_models.dart';
+import 'package:carteira_educada/domain/rules/ai_connect_links.dart';
 import 'package:carteira_educada/features/ai/store/ai_history_store.dart';
 import 'package:carteira_educada/features/settings/store/ui_preferences_store.dart';
 import 'package:flutter/services.dart';
@@ -15,11 +16,11 @@ import 'package:material_ui/material_ui.dart';
 const dec = MonthKey(2026, 12);
 
 class _RecordingAiLauncher implements AiLauncher {
-  final List<Uri> opened = [];
+  final List<({Uri uri, AiAppTarget? target})> opened = [];
 
   @override
-  Future<bool> openUrl(Uri uri) async {
-    opened.add(uri);
+  Future<bool> openUrl(Uri uri, {AiAppTarget? target}) async {
+    opened.add((uri: uri, target: target));
     return true;
   }
 }
@@ -179,23 +180,25 @@ void main() {
 
       expect(launcher.opened, hasLength(2));
       expect(copiedTexts, hasLength(2));
-      expect(launcher.opened[0].host, 'claude.ai');
-      expect(launcher.opened[0].path, '/new');
+      expect(launcher.opened[0].target, AiAppTarget.claude);
+      expect(launcher.opened[0].uri.host, 'claude.ai');
+      expect(launcher.opened[0].uri.path, '/new');
       expect(
-        launcher.opened[0].queryParameters['q'],
+        launcher.opened[0].uri.queryParameters['q'],
         contains('https://carteiraeducada.web.app/mcp'),
       );
       expect(
-        launcher.opened[0].queryParameters['q'],
+        launcher.opened[0].uri.queryParameters['q'],
         contains('https://claude.ai/settings/connectors'),
       );
-      expect(launcher.opened[1].host, 'chatgpt.com');
+      expect(launcher.opened[1].target, AiAppTarget.chatGpt);
+      expect(launcher.opened[1].uri.host, 'chatgpt.com');
       expect(
-        launcher.opened[1].queryParameters['q'],
+        launcher.opened[1].uri.queryParameters['q'],
         contains('https://carteiraeducada.web.app/mcp'),
       );
       expect(
-        launcher.opened[1].queryParameters['q'],
+        launcher.opened[1].uri.queryParameters['q'],
         contains('https://chatgpt.com/#settings/Connectors'),
       );
 
@@ -231,6 +234,40 @@ void main() {
       final mut5 = history.mutations.value.singleWhere((m) => m.id == 'mut_5');
       expect(mut4.isUndone, isTrue);
       expect(mut5.isUndone, isTrue);
+    },
+  );
+
+  test(
+    'MethodChannelAiLauncher envia payload nativo e trata MissingPluginException',
+    () async {
+      const channel = MethodChannel('app.web.carteiraeducada/backup_platform');
+      final calls = <MethodCall>[];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return true;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      const launcher = MethodChannelAiLauncher();
+      final uri = Uri.https('claude.ai', '/new', {'q': 'oi'});
+      final ok = await launcher.openUrl(uri, target: AiAppTarget.claude);
+      expect(ok, isTrue);
+      expect(calls, hasLength(1));
+      expect(calls.single.method, 'openExternalUrl');
+      expect(calls.single.arguments, <String, Object>{
+        'url': uri.toString(),
+        'androidPackage': 'com.anthropic.claude',
+        'iosAppUrls': ['claude://'],
+      });
+
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        throw MissingPluginException('not implemented');
+      });
+      final fallback = await launcher.openUrl(uri, target: AiAppTarget.chatGpt);
+      expect(fallback, isFalse);
     },
   );
 }

@@ -14,6 +14,7 @@ analyzer:
     - "**/*.g.dart"
     - "android/**"
     - "ios/**"
+    - "videos/**"
 
 linter:
   rules:

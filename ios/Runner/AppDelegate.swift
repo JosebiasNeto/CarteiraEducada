@@ -58,10 +58,10 @@ private final class IncomingBackupPlugin: NSObject, FlutterPlugin, FlutterSceneL
         result(false)
         return
       }
+      let rawAppUrls = args["iosAppUrls"] as? [String] ?? []
+      let appUrls = rawAppUrls.compactMap(URL.init(string:))
       DispatchQueue.main.async {
-        UIApplication.shared.open(url, options: [:]) { opened in
-          result(opened)
-        }
+        self.openExternalUrl(url, appUrls: appUrls, result: result)
       }
     default:
       result(FlutterMethodNotImplemented)
@@ -88,6 +88,54 @@ private final class IncomingBackupPlugin: NSObject, FlutterPlugin, FlutterSceneL
     options: [UIApplication.OpenURLOptionsKey: Any] = [:]
   ) -> Bool {
     return handleIncomingURLs([url])
+  }
+
+  private func openExternalUrl(
+    _ url: URL,
+    appUrls: [URL],
+    result: @escaping FlutterResult
+  ) {
+    guard !appUrls.isEmpty else {
+      UIApplication.shared.open(url, options: [:]) { opened in
+        result(opened)
+      }
+      return
+    }
+
+    // Nível 1: tenta Universal Link diretamente no app instalado.
+    UIApplication.shared.open(url, options: [.universalLinksOnly: true]) { opened in
+      if opened {
+        result(true)
+        return
+      }
+      // Nível 2: tenta URL schemes do app; Nível 3: fallback web/Safari.
+      self.openFirstAppUrl(appUrls, fallback: url, result: result)
+    }
+  }
+
+  private func openFirstAppUrl(
+    _ remaining: [URL],
+    fallback: URL,
+    result: @escaping FlutterResult
+  ) {
+    guard let candidate = remaining.first else {
+      UIApplication.shared.open(fallback, options: [:]) { opened in
+        result(opened)
+      }
+      return
+    }
+    let next = Array(remaining.dropFirst())
+    guard UIApplication.shared.canOpenURL(candidate) else {
+      openFirstAppUrl(next, fallback: fallback, result: result)
+      return
+    }
+    UIApplication.shared.open(candidate, options: [:]) { opened in
+      if opened {
+        result(true)
+        return
+      }
+      self.openFirstAppUrl(next, fallback: fallback, result: result)
+    }
   }
 
   private func handleIncomingURLs(_ urls: [URL]) -> Bool {

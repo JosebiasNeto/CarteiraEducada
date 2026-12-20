@@ -29,4 +29,14 @@ void main() {
     expect(chatUri.path, '/');
     expect(chatUri.queryParameters['q'], chatPrompt);
   });
+
+  test('AiAppTarget define pacotes Android e URL schemes iOS esperados', () {
+    expect(AiAppTarget.claude.displayName, 'Claude');
+    expect(AiAppTarget.claude.androidPackage, 'com.anthropic.claude');
+    expect(AiAppTarget.claude.iosAppUrls, ['claude://']);
+
+    expect(AiAppTarget.chatGpt.displayName, 'ChatGPT');
+    expect(AiAppTarget.chatGpt.androidPackage, 'com.openai.chatgpt');
+    expect(AiAppTarget.chatGpt.iosAppUrls, ['chatgpt://']);
+  });
 }

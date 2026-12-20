@@ -83,10 +83,11 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 "openExternalUrl" -> {
                     val url = call.argument<String>("url")
+                    val androidPackage = call.argument<String>("androidPackage")
                     if (url.isNullOrBlank()) {
                         result.success(false)
                     } else {
-                        result.success(openExternalUrl(url))
+                        result.success(openExternalUrl(url, androidPackage))
                     }
                 }
                 else -> result.notImplemented()
@@ -121,9 +122,42 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
-    private fun openExternalUrl(url: String): Boolean {
+    private fun openExternalUrl(url: String, androidPackage: String? = null): Boolean {
+        val uri = try {
+            Uri.parse(url)
+        } catch (_: Exception) {
+            return false
+        }
+
+        // Nível 1: tenta abrir o app instalado diretamente (link ou launcher do pacote).
+        if (!androidPackage.isNullOrBlank() && isPackageInstalled(androidPackage)) {
+            val targetedIntent = Intent(Intent.ACTION_VIEW, uri).apply {
+                setPackage(androidPackage)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            try {
+                startActivity(targetedIntent)
+                return true
+            } catch (_: ActivityNotFoundException) {
+                val launchIntent = packageManager.getLaunchIntentForPackage(androidPackage)?.apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                if (launchIntent != null) {
+                    try {
+                        startActivity(launchIntent)
+                        return true
+                    } catch (_: Exception) {
+                        // Continua para o fallback web/sistema.
+                    }
+                }
+            } catch (_: Exception) {
+                // Continua para o fallback web/sistema.
+            }
+        }
+
+        // Nível 2: fallback web/sistema.
         return try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            val intent = Intent(Intent.ACTION_VIEW, uri).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             startActivity(intent)
