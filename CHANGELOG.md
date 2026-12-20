@@ -16,6 +16,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
   - OAuth 2.1 com PKCE, descoberta `/.well-known/oauth-authorization-server` e `/.well-known/oauth-protected-resource`, registro dinâmico `/oauth/register` e consentimento vinculado ao Firebase Auth.
   - Ferramentas MCP para leitura completa, gestão do Mês base, faturas, lançamentos, investimentos, insights e histórico com Undo em cascata ordenada (`seq` decrescente) exposto também pela callable `undoMutation`.
 
+- **Conexão em 1 toque com Claude e ChatGPT (`ConnectAiScreen`):**
+  - Tela **Conectar IA (MCP)** agora exibe apenas os botões **Abrir no Claude** (`https://claude.ai/new?q=...`) e **Abrir no ChatGPT** (`https://chatgpt.com/?q=...`), com prompt guiado que pede para a própria IA conduzir o cadastro do conector MCP (com link da página de conectores + `https://carteiraeducada.web.app/mcp`) e acompanhar até concluir.
+  - Prompt também é copiado automaticamente para a área de transferência (fallback caso o app/navegador ignore `?q=`), e os 4 prompts prontos ganharam botões diretos **Claude**, **ChatGPT** e **Copiar**.
+  - Abertura nativa via método `openExternalUrl` no canal existente (`MainActivity.kt` e `ios/Runner/AppDelegate.swift`), sem adicionar pacotes externos.
+
 - **10 modos de visualização, categorizador opcional, cores granulares e playbook conversacional MCP:**
   - `AppLayoutPreset` expandido para 10 modos (`Executivo`, `Foco no Cartão`, `Radar de Categorias`, `Investidor`, `Pulso do Caixa`, `Minimalista`, `Detalhado`, `Visual`, `Envelopes / Orçamento` e `Copiloto IA`), com `showCategoryBreakdown` opcional e cores customizáveis (`#RRGGBB`) para **variâncias do mês** (`variancePositiveHex`, `varianceWarningHex`, `varianceNegativeHex`), **cartões** (`cardColors`) e **categorias** (`categoryColors`).
   - `firestore.rules` atualizado (`firestore-rules-author`) validando os 10 modos e os 6 novos campos opcionais em `users/{uid}/preferences/ui`, mantendo todos os dados financeiros 100% somente leitura pelo cliente.

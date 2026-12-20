@@ -1,0 +1,32 @@
+import 'package:carteira_educada/domain/rules/ai_connect_links.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('prompts de onboarding incluem URL do MCP e link de conectores', () {
+    final claudePrompt = buildClaudeOnboardingPrompt();
+    expect(claudePrompt, contains(mcpServerUrl));
+    expect(claudePrompt, contains(claudeConnectorsUrl));
+    expect(claudePrompt, contains('get_onboarding_status'));
+
+    final chatGptPrompt = buildChatGptOnboardingPrompt();
+    expect(chatGptPrompt, contains(mcpServerUrl));
+    expect(chatGptPrompt, contains(chatGptConnectorsUrl));
+    expect(chatGptPrompt, contains('Modo Desenvolvedor'));
+  });
+
+  test('URIs de lançamento pré-preenchem parâmetro q corretamente', () {
+    final prompt = buildClaudeOnboardingPrompt();
+    final claudeUri = buildClaudeLaunchUri(prompt);
+    expect(claudeUri.scheme, 'https');
+    expect(claudeUri.host, 'claude.ai');
+    expect(claudeUri.path, '/new');
+    expect(claudeUri.queryParameters['q'], prompt);
+
+    final chatPrompt = buildChatGptOnboardingPrompt();
+    final chatUri = buildChatGptLaunchUri(chatPrompt);
+    expect(chatUri.scheme, 'https');
+    expect(chatUri.host, 'chatgpt.com');
+    expect(chatUri.path, '/');
+    expect(chatUri.queryParameters['q'], chatPrompt);
+  });
+}

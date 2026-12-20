@@ -81,6 +81,14 @@ class MainActivity : FlutterFragmentActivity() {
                     pendingIncomingFile = null
                     result.success(payload)
                 }
+                "openExternalUrl" -> {
+                    val url = call.argument<String>("url")
+                    if (url.isNullOrBlank()) {
+                        result.success(false)
+                    } else {
+                        result.success(openExternalUrl(url))
+                    }
+                }
                 else -> result.notImplemented()
             }
         }
@@ -109,6 +117,20 @@ class MainActivity : FlutterFragmentActivity() {
             }
             true
         } catch (_: PackageManager.NameNotFoundException) {
+            false
+        }
+    }
+
+    private fun openExternalUrl(url: String): Boolean {
+        return try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: Exception) {
             false
         }
     }

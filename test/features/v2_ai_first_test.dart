@@ -2,15 +2,27 @@ import 'package:carteira_educada/app/app.dart';
 import 'package:carteira_educada/app/setup.dart';
 import 'package:carteira_educada/core/month/month_key.dart';
 import 'package:carteira_educada/data/auth/auth_service.dart';
+import 'package:carteira_educada/data/platform/ai_launcher.dart';
 import 'package:carteira_educada/data/repositories/demo_finance_data_source.dart';
 import 'package:carteira_educada/design_system/design_system.dart';
 import 'package:carteira_educada/domain/models/ai_models.dart';
 import 'package:carteira_educada/features/ai/store/ai_history_store.dart';
 import 'package:carteira_educada/features/settings/store/ui_preferences_store.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 const dec = MonthKey(2026, 12);
+
+class _RecordingAiLauncher implements AiLauncher {
+  final List<Uri> opened = [];
+
+  @override
+  Future<bool> openUrl(Uri uri) async {
+    opened.add(uri);
+    return true;
+  }
+}
 
 void main() {
   tearDown(() => getIt.reset());
@@ -22,10 +34,28 @@ void main() {
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
 
+      final copiedTexts = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+            if (call.method == 'Clipboard.setData') {
+              final args = call.arguments as Map?;
+              if (args?['text'] is String) {
+                copiedTexts.add(args!['text'] as String);
+              }
+            }
+            return null;
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+
+      final launcher = _RecordingAiLauncher();
       await tester.runAsync(() async {
         await setupDependencies(
           authService: DemoAuthService(),
           dataSource: DemoFinanceDataSource(today: () => dec),
+          aiLauncher: launcher,
           today: () => dec,
         );
         await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -132,12 +162,42 @@ void main() {
       );
       expect(find.byKey(const Key('category-breakdown-card')), findsOneWidget);
 
-      // 4. Conectar IA (MCP): valida URL e instruções de Open Finance / extratos.
+      // 4. Conectar IA (MCP): valida botões Claude/ChatGPT com prompt guiado, URL e Belvo.
       await tester.tap(find.byKey(const Key('home-connect-ai')));
       await tester.pumpAndSettle();
+      expect(find.byKey(const Key('open-claude-mcp')), findsOneWidget);
+      expect(find.byKey(const Key('open-chatgpt-mcp')), findsOneWidget);
+      expect(find.textContaining('Gemini'), findsNothing);
       expect(find.byKey(const Key('mcp-endpoint-url')), findsOneWidget);
       expect(find.text('https://carteiraeducada.web.app/mcp'), findsOneWidget);
       expect(find.textContaining('Belvo'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('open-claude-mcp')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('open-chatgpt-mcp')));
+      await tester.pumpAndSettle();
+
+      expect(launcher.opened, hasLength(2));
+      expect(copiedTexts, hasLength(2));
+      expect(launcher.opened[0].host, 'claude.ai');
+      expect(launcher.opened[0].path, '/new');
+      expect(
+        launcher.opened[0].queryParameters['q'],
+        contains('https://carteiraeducada.web.app/mcp'),
+      );
+      expect(
+        launcher.opened[0].queryParameters['q'],
+        contains('https://claude.ai/settings/connectors'),
+      );
+      expect(launcher.opened[1].host, 'chatgpt.com');
+      expect(
+        launcher.opened[1].queryParameters['q'],
+        contains('https://carteiraeducada.web.app/mcp'),
+      );
+      expect(
+        launcher.opened[1].queryParameters['q'],
+        contains('https://chatgpt.com/#settings/Connectors'),
+      );
 
       Navigator.of(
         tester.element(find.byKey(const Key('mcp-endpoint-url'))),

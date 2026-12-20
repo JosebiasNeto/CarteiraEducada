@@ -59,7 +59,7 @@ class SettingsScreen extends StatelessWidget {
                         ),
                         title: const Text('Conectar IA (MCP)'),
                         subtitle: const Text(
-                          'URL do servidor OAuth 2.1, ChatGPT, Claude e Gemini',
+                          'Abrir no Claude ou ChatGPT com guia automático',
                         ),
                         trailing: Icon(
                           Icons.chevron_right_rounded,
@@ -248,7 +248,7 @@ class SettingsScreen extends StatelessWidget {
                         ),
                         subtitle: Text(
                           user?.isDemo == true
-                              ? 'Dados locais de exemplo · somentes leitura'
+                              ? 'Dados locais de exemplo · somente leitura'
                               : 'Sincronizado em tempo real com Cloud Firestore',
                         ),
                       ),
@@ -266,6 +266,25 @@ class SettingsScreen extends StatelessWidget {
                         ),
                         onTap: () => unawaited(auth.signOut()),
                       ),
+                      if (user != null && !user.isDemo) ...<Widget>[
+                        Divider(height: 1, indent: 68, color: colors.border),
+                        ListTile(
+                          key: const Key('settings-delete-account'),
+                          leading: const AppIconBadge(
+                            Icons.delete_forever_rounded,
+                            tone: AppBadgeTone.negative,
+                          ),
+                          title: Text(
+                            'Excluir conta',
+                            style: TextStyle(color: colors.negative),
+                          ),
+                          subtitle: const Text(
+                            'Apaga permanentemente sua conta e todos os dados',
+                          ),
+                          onTap: () =>
+                              unawaited(_confirmDeleteAccount(context, auth)),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -333,5 +352,49 @@ class SettingsScreen extends StatelessWidget {
         builder: (_) => const PinSetupScreen(mode: PinSetupMode.verify),
       ),
     );
+  }
+
+  Future<void> _confirmDeleteAccount(
+    BuildContext context,
+    AuthStore auth,
+  ) async {
+    final colors = context.appColors;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Excluir conta permanentemente?'),
+        content: const Text(
+          'Sua conta, todos os relatórios financeiros, o histórico da IA, '
+          'preferências e conexões MCP serão removidos permanentemente sem '
+          'possibilidade de recuperação.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            key: const Key('confirm-delete-account'),
+            style: TextButton.styleFrom(foregroundColor: colors.negative),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Excluir conta'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final ok = await auth.deleteAccount();
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              auth.errorMessage.value ??
+                  'Não foi possível excluir a conta. Tente novamente.',
+            ),
+          ),
+        );
+    }
   }
 }

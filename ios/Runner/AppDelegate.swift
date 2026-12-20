@@ -49,6 +49,20 @@ private final class IncomingBackupPlugin: NSObject, FlutterPlugin, FlutterSceneL
       let payload = pendingIncomingFile
       pendingIncomingFile = nil
       result(payload)
+    case "openExternalUrl":
+      guard
+        let args = call.arguments as? [String: Any],
+        let raw = args["url"] as? String,
+        let url = URL(string: raw)
+      else {
+        result(false)
+        return
+      }
+      DispatchQueue.main.async {
+        UIApplication.shared.open(url, options: [:]) { opened in
+          result(opened)
+        }
+      }
     default:
       result(FlutterMethodNotImplemented)
     }

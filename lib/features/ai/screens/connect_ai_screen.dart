@@ -3,28 +3,34 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/setup.dart';
+import '../../../data/platform/ai_launcher.dart';
 import '../../../design_system/design_system.dart';
+import '../../../domain/rules/ai_connect_links.dart';
 
-/// Guia completo para conectar ChatGPT, Claude ou Gemini ao servidor MCP do
-/// Carteira Educada e enviar dados via Open Finance (por conta do usuário) ou
-/// extratos e faturas.
+/// Tela de conexão com Claude e ChatGPT: abre a IA escolhida já com um prompt
+/// guiado que orienta a própria IA a acompanhar o usuário na conexão do MCP.
 class ConnectAiScreen extends StatelessWidget {
   const ConnectAiScreen({super.key});
 
-  static const mcpEndpoint = 'https://carteiraeducada.web.app/mcp';
+  static const mcpEndpoint = mcpServerUrl;
 
   static const _prompts = <(String title, String body)>[
     (
       'Montar meu Mês base passo a passo',
-      'Conecte no meu Carteira Educada via MCP, leia meu estado atual e me faça perguntas objetivas (uma por vez) para montar meu mês base: salários/receitas, despesas fixas, cartões com metas e despesas anuais.',
+      'Conecte no meu Carteira Educada via MCP, chame `get_onboarding_status`, leia `carteira://playbook-assistente` e me guie passo a passo (confirmando cada item antes de gravar) para montar meu mês base, cartões com metas e despesas anuais.',
     ),
     (
-      'Processar fatura do cartão',
-      'Analise esta fatura do cartão em anexo, identifique a competência e a meta/total, atualize o cartão correspondente no meu Carteira Educada via MCP e crie um insight curto resumindo os principais gastos.',
+      'Personalizar visual e 10 modos do app',
+      'Chame `get_ui_preferences` no meu Carteira Educada, me faça perguntas curtas sobre como prefiro enxergar meus dados (categorizar gastos vs. número fechado do cartão, foco em investimentos, minimalista, cores de variância/cartões/categorias) e aplique ao vivo com `update_ui_preferences`.',
     ),
     (
-      'Processar extrato bancário',
-      'Analise este extrato dos últimos meses, compare com o que já está previsto no meu Carteira Educada via MCP, confirme receitas/despesas executadas e lance apenas os avulsos reais sem duplicar.',
+      'Processar fatura ou print do cartão',
+      'Analise esta fatura/print do cartão em anexo, identifique a competência e o valor, atualize o cartão correspondente no meu Carteira Educada via MCP (pedindo confirmação antes de gravar) e crie um insight curto.',
+    ),
+    (
+      'Processar extratos dos últimos 3 meses',
+      'Analise estes extratos bancários dos últimos 3 meses (ou Open Finance/Belvo), sugira receitas fixas, despesas fixas do caixa e faturas de cartão, peça minha confirmação antes de salvar e atualize meu Carteira Educada sem duplicar.',
     ),
   ];
 
@@ -42,64 +48,96 @@ class ConnectAiScreen extends StatelessWidget {
             tone: AppCardTone.hero,
             padding: AppSpacing.heroPadding,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'ENDEREÇO DO SERVIDOR MCP',
+                  'CONECTAR EM 1 TOQUE',
                   style: AppTypography.eyebrow(colors.brandGold),
                 ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Escolha sua IA. Ela abre já com um guia pronto para ajudar você a conectar e acompanhar cada passo.',
+                  style: textTheme.bodySmall?.copyWith(color: colors.heroMuted),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                FilledButton.icon(
+                  key: const Key('open-claude-mcp'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colors.brandGold,
+                    foregroundColor: AppPalette.ink,
+                  ),
+                  onPressed: () => unawaited(
+                    _launchAi(
+                      context,
+                      providerName: 'Claude',
+                      prompt: buildClaudeOnboardingPrompt(),
+                      uri: buildClaudeLaunchUri(buildClaudeOnboardingPrompt()),
+                    ),
+                  ),
+                  icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                  label: const Text('Abrir no Claude'),
+                ),
                 const SizedBox(height: AppSpacing.sm),
+                OutlinedButton.icon(
+                  key: const Key('open-chatgpt-mcp'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: colors.heroOnSurface,
+                    side: BorderSide(color: colors.heroBorder),
+                  ),
+                  onPressed: () => unawaited(
+                    _launchAi(
+                      context,
+                      providerName: 'ChatGPT',
+                      prompt: buildChatGptOnboardingPrompt(),
+                      uri: buildChatGptLaunchUri(buildChatGptOnboardingPrompt()),
+                    ),
+                  ),
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                  label: const Text('Abrir no ChatGPT'),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'O prompt também é copiado automaticamente caso o navegador ou app não preencha a caixa de texto.',
+                  style: textTheme.labelSmall?.copyWith(color: colors.heroMuted),
+                ),
+              ],
+            ),
+          ),
+          const SectionHeader('Endereço do servidor MCP'),
+          AppCard(
+            padding: AppSpacing.cardPadding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 SelectableText(
                   mcpEndpoint,
                   key: const Key('mcp-endpoint-url'),
-                  style: textTheme.titleMedium?.copyWith(
-                    color: colors.heroOnSurface,
+                  style: textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Conecte com sua própria conta do Carteira Educada (OAuth 2.1). A IA passa a consultar e alimentar seu painel em tempo real.',
-                  style: textTheme.bodySmall?.copyWith(color: colors.heroMuted),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                FilledButton.icon(
-                  key: const Key('copy-mcp-url'),
-                  onPressed: () => unawaited(
-                    _copy(
-                      context,
-                      mcpEndpoint,
-                      'URL do servidor MCP copiada.',
-                    ),
+                  'Autenticação OAuth 2.1 vinculada à mesma conta do app (Google ou e-mail e senha).',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.textSecondary,
                   ),
-                  icon: const Icon(Icons.copy_rounded, size: 18),
-                  label: const Text('Copiar URL do MCP'),
                 ),
-              ],
-            ),
-          ),
-          const SectionHeader('Como conectar na sua IA'),
-          AppCard(
-            padding: AppSpacing.cardPadding,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _stepRow(
-                  context,
-                  'ChatGPT',
-                  'Ative o modo conector / Developer Apps, adicione um MCP remoto com a URL acima e faça login com sua conta do Carteira Educada.',
-                ),
-                Divider(height: AppSpacing.lg, color: colors.border),
-                _stepRow(
-                  context,
-                  'Claude',
-                  'Em Configurações > Conectores (Connectors), adicione um Custom Connector remoto colando a URL acima e autorize o acesso OAuth.',
-                ),
-                Divider(height: AppSpacing.lg, color: colors.border),
-                _stepRow(
-                  context,
-                  'Gemini / Clientes MCP',
-                  'Configure a URL remota Streamable HTTP (`https://carteiraeducada.web.app/mcp`) com autenticação OAuth 2.1.',
+                const SizedBox(height: AppSpacing.sm),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: OutlinedButton.icon(
+                    key: const Key('copy-mcp-url'),
+                    onPressed: () => unawaited(
+                      _copy(
+                        context,
+                        mcpEndpoint,
+                        'URL do servidor MCP copiada.',
+                      ),
+                    ),
+                    icon: const Icon(Icons.copy_rounded, size: 18),
+                    label: const Text('Copiar URL do MCP'),
+                  ),
                 ),
               ],
             ),
@@ -116,8 +154,8 @@ class ConnectAiScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Se você já usa Open Finance via Belvo conectado na sua própria IA, peça para ela puxar seus saldos, contas e cartões e atualizar o Carteira Educada.\n\n'
-                  'Se não usar Open Finance, basta enviar na conversa com a IA os extratos bancários e faturas de cartão dos últimos meses (PDF ou CSV) para ela organizar tudo automaticamente.',
+                  'Se você usa Open Finance via Belvo conectado na sua própria IA, ela analisa seus 3 últimos extratos e pede sua confirmação antes de gravar.\n\n'
+                  'Sem Open Finance, basta enviar os extratos bancários dos últimos 3 meses (PDF ou CSV) e a fatura ou prints do cartão direto na conversa.',
                   style: textTheme.bodySmall?.copyWith(
                     color: colors.textSecondary,
                   ),
@@ -125,7 +163,7 @@ class ConnectAiScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SectionHeader('Prompts prontos para copiar'),
+          const SectionHeader('Prompts prontos'),
           for (final (title, body) in _prompts) ...[
             AppCard(
               padding: AppSpacing.cardPadding,
@@ -141,15 +179,42 @@ class ConnectAiScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: OutlinedButton.icon(
-                      onPressed: () => unawaited(
-                        _copy(context, body, 'Prompt "$title" copiado.'),
+                  Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () => unawaited(
+                          _launchAi(
+                            context,
+                            providerName: 'Claude',
+                            prompt: body,
+                            uri: buildClaudeLaunchUri(body),
+                          ),
+                        ),
+                        icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                        label: const Text('Claude'),
                       ),
-                      icon: const Icon(Icons.content_copy_rounded, size: 16),
-                      label: const Text('Copiar prompt'),
-                    ),
+                      OutlinedButton.icon(
+                        onPressed: () => unawaited(
+                          _launchAi(
+                            context,
+                            providerName: 'ChatGPT',
+                            prompt: body,
+                            uri: buildChatGptLaunchUri(body),
+                          ),
+                        ),
+                        icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                        label: const Text('ChatGPT'),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => unawaited(
+                          _copy(context, body, 'Prompt "$title" copiado.'),
+                        ),
+                        icon: const Icon(Icons.content_copy_rounded, size: 16),
+                        label: const Text('Copiar'),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -161,20 +226,21 @@ class ConnectAiScreen extends StatelessWidget {
     );
   }
 
-  Widget _stepRow(BuildContext context, String title, String text) {
-    final colors = context.appColors;
-    final textTheme = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: textTheme.titleSmall),
-        const SizedBox(height: AppSpacing.xxs),
-        Text(
-          text,
-          style: textTheme.bodySmall?.copyWith(color: colors.textSecondary),
-        ),
-      ],
-    );
+  Future<void> _launchAi(
+    BuildContext context, {
+    required String providerName,
+    required String prompt,
+    required Uri uri,
+  }) async {
+    await Clipboard.setData(ClipboardData(text: prompt));
+    final opened = await getIt<AiLauncher>().openUrl(uri);
+    if (!context.mounted) return;
+    final message = opened
+        ? 'Abrindo $providerName com o guia pronto (também copiado).'
+        : 'Prompt copiado. Abra o $providerName e cole na conversa.';
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _copy(

@@ -6,6 +6,7 @@ import '../core/month/month_key.dart';
 import '../data/auth/auth_service.dart';
 import '../data/firebase/firebase_bootstrap.dart';
 import '../data/firebase/firestore_finance_data_source.dart';
+import '../data/platform/ai_launcher.dart';
 import '../data/repositories/demo_finance_data_source.dart';
 import '../data/repositories/finance_data_source.dart';
 import '../data/security/app_lock_storage.dart';
@@ -107,6 +108,7 @@ Future<void> setupDependencies({
   SelicFetcher selicFetcher = fetchSelic,
   LockStorage? lockStorage,
   BiometricAuth? biometricAuth,
+  AiLauncher? aiLauncher,
 }) async {
   await getIt.reset();
 
@@ -146,6 +148,9 @@ Future<void> setupDependencies({
   final resolvedBiometricAuth =
       biometricAuth ??
       (isTestEnv ? const NoOpBiometricAuth() : DeviceBiometricAuth());
+  final resolvedAiLauncher =
+      aiLauncher ??
+      (isTestEnv ? const NoOpAiLauncher() : const MethodChannelAiLauncher());
   final appLock = AppLockStore(
     storage: resolvedLockStorage,
     biometricAuth: resolvedBiometricAuth,
@@ -183,6 +188,7 @@ Future<void> setupDependencies({
 
   getIt
     ..registerSingleton<bool>(firebaseReady, instanceName: 'firebaseReady')
+    ..registerSingleton<AiLauncher>(resolvedAiLauncher)
     ..registerSingleton<AuthService>(resolvedAuth, dispose: (s) => s.dispose())
     ..registerSingleton<AuthStore>(auth, dispose: (s) => s.dispose())
     ..registerSingleton<UiPreferencesStore>(
