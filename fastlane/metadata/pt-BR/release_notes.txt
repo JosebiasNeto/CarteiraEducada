@@ -1,1 +1,1 @@
-Versão 1.0.1: abertura direta nos apps do Claude e do ChatGPT para conectar via MCP com prompt guiado, 10 modos de visualização e personalização de cores de variâncias, cartões e categorias.
+Versão 1.0.1: abertura direta nos apps do Claude e do ChatGPT para conectar via MCP, separação clara entre realizado (Mês atual) e meta × executado (Início), valor estimado em meses futuros em Investimentos, botão Hoje no topo, seções anuais sempre visíveis no Mês base, sobra em verde e visual mais limpo sem seção/tag de relatórios nem bolinhas nos cartões.

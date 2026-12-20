@@ -73,6 +73,75 @@ class InvestmentLedger {
       .sum;
 }
 
+/// Fotografia do saldo de investimento em um mês: realizado (passado/atual) ou
+/// estimado (meses futuros acumulados com base na sobra do Mês base).
+class InvestmentMonthSnapshot {
+  const InvestmentMonthSnapshot({
+    required this.month,
+    required this.balanceCents,
+    required this.isEstimated,
+    required this.realizedBaseCents,
+    required this.estimatedAddedCents,
+    required this.monthsAhead,
+  });
+
+  final MonthKey month;
+  final int balanceCents;
+  final bool isEstimated;
+  final int realizedBaseCents;
+  final int estimatedAddedCents;
+  final int monthsAhead;
+}
+
+/// Calcula o saldo de investimento em `month`.
+///
+/// - Passado e mês atual: apenas o saldo efetivamente realizado no [ledger].
+/// - Meses futuros: saldo realizado até `today` + sobra mensal positiva do
+///   Mês base acumulada mês a mês (sem rendimentos futuros).
+InvestmentMonthSnapshot investmentSnapshotAt({
+  required InvestmentLedger ledger,
+  required MonthKey month,
+  required MonthKey today,
+  required int Function(MonthKey futureMonth) monthlySurplusFor,
+}) {
+  if (!month.isAfter(today)) {
+    final realized = ledger.balanceAtEndOf(month);
+    return InvestmentMonthSnapshot(
+      month: month,
+      balanceCents: realized,
+      isEstimated: false,
+      realizedBaseCents: realized,
+      estimatedAddedCents: 0,
+      monthsAhead: 0,
+    );
+  }
+
+  final realizedAtToday = ledger.counts(today)
+      ? ledger.balanceAtEndOf(today)
+      : ledger.settings.initialInvestmentCents;
+
+  var added = 0;
+  var monthsAhead = 0;
+  var cursor = today.next;
+  while (!cursor.isAfter(month) && monthsAhead < 1200) {
+    if (ledger.counts(cursor)) {
+      final surplus = monthlySurplusFor(cursor);
+      if (surplus > 0) added += surplus;
+      monthsAhead++;
+    }
+    cursor = cursor.next;
+  }
+
+  return InvestmentMonthSnapshot(
+    month: month,
+    balanceCents: realizedAtToday + added,
+    isEstimated: true,
+    realizedBaseCents: realizedAtToday,
+    estimatedAddedCents: added,
+    monthsAhead: monthsAhead,
+  );
+}
+
 extension on Iterable<int> {
   int get sum => fold(0, (total, value) => total + value);
 }

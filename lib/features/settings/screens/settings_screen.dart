@@ -13,18 +13,15 @@ import '../../auth/store/auth_store.dart';
 import '../../security/screens/pin_setup_screen.dart';
 import '../../security/store/app_lock_store.dart';
 import '../screens/appearance_screen.dart';
-import '../store/base_store.dart';
 import '../store/ui_preferences_store.dart';
-import '../widgets/reports_section.dart';
 
 /// Configurações v2: conexão MCP, histórico da IA + Undo, aparência/cores,
-/// seleção de relatório, segurança local, conta e sobre.
+/// segurança local, conta e sobre.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final store = getIt<BaseStore>();
     final auth = getIt<AuthStore>();
     final uiPrefs = getIt<UiPreferencesStore>();
     final aiHistory = getIt<AiHistoryStore>();
@@ -127,29 +124,6 @@ class SettingsScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ),
-                ),
-              ),
-              const SectionHeader('Relatórios'),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                child: AppCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ReportsSection(store: store),
-                      Divider(height: 1, color: colors.border),
-                      Padding(
-                        padding: AppSpacing.cardPadding,
-                        child: Text(
-                          'Para criar, renomear ou arquivar relatórios, peça à sua IA conectada.',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(color: colors.textSecondary),
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ),
@@ -364,7 +338,7 @@ class SettingsScreen extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Excluir conta permanentemente?'),
         content: const Text(
-          'Sua conta, todos os relatórios financeiros, o histórico da IA, '
+          'Sua conta, todos os seus dados financeiros, o histórico da IA, '
           'preferências e conexões MCP serão removidos permanentemente sem '
           'possibilidade de recuperação.',
         ),

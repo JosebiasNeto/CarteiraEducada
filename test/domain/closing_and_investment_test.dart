@@ -97,6 +97,67 @@ void main() {
       expect(l.counts(nov), isFalse);
       expect(l.balanceAtEndOf(dec), 1000000);
     });
+
+    test('investmentSnapshotAt retorna realizado até hoje e estimado no futuro', () {
+      final l = ledger([
+        entry(200000, month: dec, kind: EntryKind.income),
+        entry(50000, month: dec),
+      ], first: nov);
+
+      final pastSnap = investmentSnapshotAt(
+        ledger: l,
+        month: nov,
+        today: dec,
+        monthlySurplusFor: (_) => 300000,
+      );
+      expect(pastSnap.isEstimated, isFalse);
+      expect(pastSnap.balanceCents, 1000000);
+      expect(pastSnap.monthsAhead, 0);
+
+      final todaySnap = investmentSnapshotAt(
+        ledger: l,
+        month: dec,
+        today: dec,
+        monthlySurplusFor: (_) => 300000,
+      );
+      expect(todaySnap.isEstimated, isFalse);
+      expect(todaySnap.balanceCents, 1150000);
+      expect(todaySnap.monthsAhead, 0);
+
+      final plus1 = investmentSnapshotAt(
+        ledger: l,
+        month: jan,
+        today: dec,
+        monthlySurplusFor: (_) => 300000,
+      );
+      expect(plus1.isEstimated, isTrue);
+      expect(plus1.realizedBaseCents, 1150000);
+      expect(plus1.estimatedAddedCents, 300000);
+      expect(plus1.balanceCents, 1450000);
+      expect(plus1.monthsAhead, 1);
+
+      // Respeita variação da sobra mês a mês (ex.: cartão que encerra).
+      final plus6 = investmentSnapshotAt(
+        ledger: l,
+        month: const MonthKey(2027, 6),
+        today: dec,
+        monthlySurplusFor: (m) => m.isBefore(const MonthKey(2027, 4)) ? 100000 : 200000,
+      );
+      expect(plus6.isEstimated, isTrue);
+      expect(plus6.monthsAhead, 6);
+      expect(plus6.estimatedAddedCents, 3 * 100000 + 3 * 200000);
+      expect(plus6.balanceCents, 1150000 + 900000);
+
+      // Sobra zero ou negativa não diminui o saldo estimado.
+      final negativeSurplus = investmentSnapshotAt(
+        ledger: l,
+        month: jan,
+        today: dec,
+        monthlySurplusFor: (_) => -50000,
+      );
+      expect(negativeSurplus.estimatedAddedCents, 0);
+      expect(negativeSurplus.balanceCents, 1150000);
+    });
   });
 
   group('projeção', () {

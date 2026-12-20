@@ -6,9 +6,14 @@ import '../../../domain/rules/month_summary.dart';
 
 /// Destaque do modo `cardFocus`: número fechado do cartão e quanto falta gastar na meta.
 class CardFocusHeroCard extends StatelessWidget {
-  const CardFocusHeroCard({super.key, required this.summary});
+  const CardFocusHeroCard({
+    super.key,
+    required this.summary,
+    this.isFuture = false,
+  });
 
   final MonthSummary summary;
+  final bool isFuture;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +31,7 @@ class CardFocusHeroCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'CARTÃO FECHADO NO MÊS',
+            isFuture ? 'CARTÕES PREVISTOS NO MÊS' : 'CARTÃO FECHADO NO MÊS',
             style: AppTypography.eyebrow(colors.brandGold),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -66,12 +71,14 @@ class InvestorFirstHomeCard extends StatelessWidget {
     required this.monthlySurplusCents,
     required this.annualRateLabel,
     required this.sparklinePoints,
+    this.isEstimated = false,
   });
 
   final int balanceCents;
   final int monthlySurplusCents;
   final String annualRateLabel;
   final List<AppSparklinePoint> sparklinePoints;
+  final bool isEstimated;
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +93,7 @@ class InvestorFirstHomeCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'PATRIMÔNIO & APORTE',
+            isEstimated ? 'PATRIMÔNIO ESTIMADO' : 'PATRIMÔNIO & APORTE',
             style: AppTypography.eyebrow(colors.brandGold),
           ),
           const SizedBox(height: AppSpacing.xs),

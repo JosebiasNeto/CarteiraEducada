@@ -23,7 +23,10 @@ class InvestmentsScreen extends StatelessWidget {
     final base = getIt<BaseStore>();
     final colors = context.appColors;
     return Scaffold(
-      appBar: AppBar(title: const Text('Investimentos')),
+      appBar: AppBar(
+        title: const Text('Investimentos'),
+        actions: [TodayAppBarAction(store: monthStore)],
+      ),
       body: Column(
         children: [
           MonthHeader(store: monthStore),
@@ -72,7 +75,18 @@ class InvestmentsScreen extends StatelessWidget {
                     _BalanceCard(store: store, month: month),
                     const SectionHeader('Rendimentos e prejuízos'),
                     AppCard(
-                      child: moves.isEmpty
+                      child: month.isAfter(store.dataSource.today)
+                          ? Padding(
+                              padding: AppSpacing.cardPadding,
+                              child: Text(
+                                'Meses futuros exibem apenas o valor estimado com base na sobra do Mês base.',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(color: colors.textSecondary),
+                              ),
+                            )
+                          : moves.isEmpty
                           ? Padding(
                               padding: AppSpacing.cardPadding,
                               child: Text(
@@ -152,26 +166,49 @@ class _BalanceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final ledger = store.ledger.value;
+    final snapshot = store.snapshotAt(month);
+    final isEstimated = snapshot.isEstimated;
+    final monthlySurplus = store.monthlySurplusFor(month);
+    final monthsLabel = snapshot.monthsAhead == 1 ? 'mês' : 'meses';
+
     return AppCard(
       tone: AppCardTone.hero,
       padding: AppSpacing.heroPadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'PATRIMÔNIO ACUMULADO',
-            style: AppTypography.eyebrow(colors.brandGold),
-          ),
+          if (isEstimated)
+            Row(
+              children: [
+                Text(
+                  'VALOR ESTIMADO',
+                  style: AppTypography.eyebrow(colors.brandGold),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                const AppBadge(
+                  'Meta futura',
+                  key: Key('investment-estimated-badge'),
+                  tone: AppBadgeTone.gold,
+                ),
+              ],
+            )
+          else
+            Text(
+              'PATRIMÔNIO ACUMULADO',
+              style: AppTypography.eyebrow(colors.brandGold),
+            ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'Valor investido em ${month.label}',
+            isEstimated
+                ? 'Valor estimado em ${month.label} (baseado na sobra do Mês base)'
+                : 'Valor investido em ${month.label}',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: colors.heroMuted,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            formatCents(ledger.balanceAtEndOf(month)),
+            formatCents(snapshot.balanceCents),
             key: const Key('investment-balance'),
             style: AppTypography.moneyHero(colors.heroOnSurface),
           ),
@@ -179,18 +216,46 @@ class _BalanceCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
             child: Divider(height: 1, color: colors.heroBorder),
           ),
-          ValueRow(
-            'Rendimentos',
-            ledger.gainsIn(month),
-            onDark: true,
-            color: AppPalette.positiveDark,
-          ),
-          ValueRow(
-            'Prejuízos',
-            -ledger.lossesIn(month),
-            onDark: true,
-            color: AppPalette.negativeDark,
-          ),
+          if (isEstimated) ...[
+            ValueRow(
+              'Saldo real (${store.dataSource.today.label})',
+              snapshot.realizedBaseCents,
+              onDark: true,
+            ),
+            ValueRow(
+              'Aporte estimado (${snapshot.monthsAhead} $monthsLabel)',
+              snapshot.estimatedAddedCents,
+              onDark: true,
+              color: AppPalette.positiveDark,
+            ),
+            ValueRow(
+              'Sobra mensal do Mês base',
+              monthlySurplus,
+              onDark: true,
+              color: AppPalette.positiveDark,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'Estimativa baseada apenas na sobra para investir do seu Mês base. '
+              'Não inclui rendimentos futuros.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: colors.heroMuted,
+              ),
+            ),
+          ] else ...[
+            ValueRow(
+              'Rendimentos',
+              ledger.gainsIn(month),
+              onDark: true,
+              color: AppPalette.positiveDark,
+            ),
+            ValueRow(
+              'Prejuízos',
+              -ledger.lossesIn(month),
+              onDark: true,
+              color: AppPalette.negativeDark,
+            ),
+          ],
         ],
       ),
     );

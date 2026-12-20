@@ -50,32 +50,16 @@ class CardGoalsCard extends StatelessWidget {
                 horizontal: AppSpacing.xl,
                 vertical: AppSpacing.md,
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _GoalBar(
-                      title: c.entry.isDone
-                          ? '${c.entry.name} · paga'
-                          : c.entry.name,
-                      titleStyle: textTheme.titleSmall?.copyWith(
-                        color: colors.heroOnSurface,
-                      ),
-                      progress: c.progress,
-                      height: 7,
-                      customColor: parseHexColor(cardColors[c.entry.name]),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Icon(
-                    c.entry.isDone
-                        ? Icons.check_circle_rounded
-                        : Icons.radio_button_unchecked_rounded,
-                    size: 20,
-                    color: c.entry.isDone
-                        ? AppPalette.positiveDark
-                        : colors.heroMuted,
-                  ),
-                ],
+              child: _GoalBar(
+                title: c.entry.isDone
+                    ? '${c.entry.name} · paga'
+                    : c.entry.name,
+                titleStyle: textTheme.titleSmall?.copyWith(
+                  color: colors.heroOnSurface,
+                ),
+                progress: c.progress,
+                height: 7,
+                customColor: parseHexColor(cardColors[c.entry.name]),
               ),
             ),
           ],

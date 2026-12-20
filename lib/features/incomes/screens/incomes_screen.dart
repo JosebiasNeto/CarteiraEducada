@@ -2,11 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals/signals_flutter.dart';
 
 import '../../../app/setup.dart';
-import '../../../domain/models/models.dart';
 import '../../home/store/month_store.dart';
 import '../../shared/widgets/entry_section.dart';
 
-/// Receitas previstas e avulsas na aba Mês atual (100% leitura via MCP).
+/// Receitas efetivamente recebidas na aba Mês atual (100% leitura via MCP).
 class IncomesSections extends StatelessWidget {
   const IncomesSections({super.key});
 
@@ -15,23 +14,15 @@ class IncomesSections extends StatelessWidget {
     final store = getIt<MonthStore>();
     return SignalBuilder(
       builder: (context) {
-        final incomes = store.entries.value.where(
-          (e) => e.kind == EntryKind.income,
-        );
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            EntrySection(
-              title: 'Receitas previstas',
-              emptyText: 'Peça à sua IA para montar as receitas do Mês base.',
-              entries: incomes.where((e) => e.isFromBase),
-            ),
-            EntrySection(
-              title: 'Receitas avulsas',
-              emptyText: 'Nenhuma receita avulsa neste mês.',
-              entries: incomes.where((e) => !e.isFromBase),
-            ),
-          ],
+        final incomes = store.realizedIncomes.value;
+        final isFuture = store.isFuture.value;
+        return EntrySection(
+          title: 'Receitas recebidas',
+          realizedOnly: true,
+          emptyText: isFuture
+              ? 'Meses futuros ficam zerados aqui. Esta aba mostra apenas receitas que já aconteceram.'
+              : 'Nenhuma receita recebida registrada neste mês.',
+          entries: incomes,
         );
       },
     );

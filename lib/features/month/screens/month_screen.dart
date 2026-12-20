@@ -20,7 +20,10 @@ class MonthScreen extends StatelessWidget {
     final uiPrefs = getIt<UiPreferencesStore>();
     final colors = context.appColors;
     return Scaffold(
-      appBar: AppBar(title: const Text('Mês atual')),
+      appBar: AppBar(
+        title: const Text('Mês atual'),
+        actions: [TodayAppBarAction(store: store)],
+      ),
       body: Column(
         children: [
           MonthHeader(store: store),
@@ -36,8 +39,10 @@ class MonthScreen extends StatelessWidget {
                   SignalBuilder(
                     builder: (context) {
                       final layout = uiPrefs.preferences.value.layoutPreset;
-                      final summary = store.summary.value;
-                      if (layout != AppLayoutPreset.visual) {
+                      final incomes = store.realizedIncomesCents.value;
+                      final expenses = store.realizedExpensesCents.value;
+                      if (layout != AppLayoutPreset.visual ||
+                          (incomes == 0 && expenses == 0)) {
                         return const SizedBox.shrink();
                       }
                       return Padding(
@@ -53,24 +58,20 @@ class MonthScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Text(
-                                'Receita vs. compromissos do mês',
+                                'Realizado no mês',
                                 style: Theme.of(context).textTheme.titleSmall,
                               ),
                               const SizedBox(height: AppSpacing.sm),
                               AppAllocationBar(
                                 segments: [
                                   AppAllocationSegment(
-                                    label: 'Gasto até agora',
-                                    valueCents: summary.spentCents > 0
-                                        ? summary.spentCents
-                                        : 0,
+                                    label: 'Despesas pagas',
+                                    valueCents: expenses > 0 ? expenses : 0,
                                     color: colors.negative,
                                   ),
                                   AppAllocationSegment(
-                                    label: 'Saldo livre',
-                                    valueCents: summary.availableNowCents > 0
-                                        ? summary.availableNowCents
-                                        : 0,
+                                    label: 'Receitas recebidas',
+                                    valueCents: incomes > 0 ? incomes : 0,
                                     color: colors.positive,
                                   ),
                                 ],
@@ -87,8 +88,8 @@ class MonthScreen extends StatelessWidget {
                     ),
                     child: SignalBuilder(
                       builder: (context) => TotalCard(
-                        'Receitas totais',
-                        store.summary.value.incomesCents,
+                        'Receitas realizadas',
+                        store.realizedIncomesCents.value,
                         icon: Icons.arrow_upward_rounded,
                         tone: AppTotalTone.income,
                       ),
@@ -102,8 +103,8 @@ class MonthScreen extends StatelessWidget {
                     ),
                     child: SignalBuilder(
                       builder: (context) => TotalCard(
-                        'Despesas gerais',
-                        store.summary.value.expensesCents,
+                        'Despesas realizadas',
+                        store.realizedExpensesCents.value,
                         icon: Icons.arrow_downward_rounded,
                         tone: AppTotalTone.expense,
                       ),

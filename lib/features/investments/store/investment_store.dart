@@ -6,6 +6,7 @@ import '../../../core/month/month_key.dart';
 import '../../../data/repositories/finance_data_source.dart';
 import '../../../data/selic/selic_client.dart';
 import '../../../domain/models/models.dart';
+import '../../../domain/rules/base_totals.dart';
 import '../../../domain/rules/investment_balance.dart';
 import '../../../domain/rules/investment_projection.dart';
 import '../../settings/store/base_store.dart';
@@ -56,10 +57,28 @@ class InvestmentStore {
     return left > 0 ? left : 0;
   });
 
-  /// Projeção a partir do valor investido no mês.
+  /// Sobra mensal positiva do Mês base em `month` (respeitando vigências).
+  int monthlySurplusFor(MonthKey month) {
+    final left = baseTotals(
+      month: month,
+      recurring: base.recurring.value,
+      cards: base.cards.value,
+    ).forecastBalanceCents;
+    return left > 0 ? left : 0;
+  }
+
+  /// Saldo realizado (passado/atual) ou estimado (futuro com base na sobra do Mês base).
+  InvestmentMonthSnapshot snapshotAt(MonthKey month) => investmentSnapshotAt(
+    ledger: ledger.value,
+    month: month,
+    today: dataSource.today,
+    monthlySurplusFor: monthlySurplusFor,
+  );
+
+  /// Projeção a partir do valor investido (real ou estimado) no mês.
   List<ProjectionPoint> projectionFrom(MonthKey month) => projectInvestment(
-    balanceCents: ledger.value.balanceAtEndOf(month),
-    monthlyCents: monthlyCents.value,
+    balanceCents: snapshotAt(month).balanceCents,
+    monthlyCents: monthlySurplusFor(month),
     annualRateBps: effectiveAnnualRateBps.value,
   );
 

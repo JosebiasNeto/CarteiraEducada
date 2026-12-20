@@ -41,6 +41,8 @@ class ProjectionCard extends StatelessWidget {
       builder: (context) {
         final effectiveRateBps = store.effectiveAnnualRateBps.value;
         final isSimulated = store.simulatedRateBps.value != null;
+        final snapshot = store.snapshotAt(month);
+        final monthly = store.monthlySurplusFor(month);
         final points = store.projectionFrom(month);
         final largest = points.fold(
           0,
@@ -49,8 +51,8 @@ class ProjectionCard extends StatelessWidget {
 
         final sparkPoints = [
           AppSparklinePoint(
-            label: 'Hoje',
-            valueCents: store.ledger.value.balanceAtEndOf(month).toDouble(),
+            label: snapshot.isEstimated ? month.label : 'Hoje',
+            valueCents: snapshot.balanceCents.toDouble(),
           ),
           for (final p in points)
             AppSparklinePoint(
@@ -79,7 +81,7 @@ class ProjectionCard extends StatelessWidget {
                       children: [
                         Text('Projeção', style: textTheme.titleMedium),
                         Text(
-                          'Investindo ${formatCents(store.monthlyCents.value)} '
+                          'Investindo ${formatCents(monthly)} '
                           'por mês, a sobra do Mês base.',
                           style: textTheme.bodySmall?.copyWith(
                             color: colors.textSecondary,

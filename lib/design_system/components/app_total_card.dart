@@ -16,16 +16,19 @@ class TotalCard extends StatelessWidget {
     super.key,
     this.icon,
     this.tone = AppTotalTone.neutral,
+    this.subtitle,
   });
 
   final String label;
   final int cents;
   final IconData? icon;
   final AppTotalTone tone;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final textTheme = Theme.of(context).textTheme;
     final (badgeTone, valueColor) = switch (tone) {
       AppTotalTone.income => (AppBadgeTone.positive, colors.positive),
       AppTotalTone.expense => (AppBadgeTone.negative, colors.textPrimary),
@@ -43,13 +46,25 @@ class TotalCard extends StatelessWidget {
             const SizedBox(width: AppSpacing.md),
           ],
           Expanded(
-            child: ValueRow(
-              label,
-              cents,
-              bold: true,
-              large: true,
-              labelColor: colors.textPrimary,
-              color: valueColor,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ValueRow(
+                  label,
+                  cents,
+                  bold: true,
+                  large: true,
+                  labelColor: colors.textPrimary,
+                  color: valueColor,
+                ),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+              ],
             ),
           ),
         ],

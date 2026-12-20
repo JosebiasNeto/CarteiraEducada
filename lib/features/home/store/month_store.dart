@@ -45,6 +45,8 @@ class MonthStore {
     () => !_months.value.contains(_selectedMonth.value),
   );
   late final isCurrent = computed(() => _selectedMonth.value == today);
+  late final isFuture = computed(() => _selectedMonth.value.isAfter(today));
+  late final isPast = computed(() => _selectedMonth.value.isBefore(today));
 
   late final entries = computed<List<MonthEntry>>(() {
     final month = _selectedMonth.value;
@@ -61,6 +63,38 @@ class MonthStore {
   });
 
   late final summary = computed(() => MonthSummary.of(entries.value));
+
+  /// Apenas lançamentos efetivamente realizados no mês selecionado.
+  /// Meses futuros ficam obrigatoriamente vazios na aba Mês atual.
+  late final realizedEntries = computed<List<MonthEntry>>(() {
+    final month = _selectedMonth.value;
+    if (isFuture.value || isProjection.value) return const [];
+    final stored = _stored.value;
+    if (stored == null || stored.$1 != month) return const [];
+    return stored.$2
+        .where((e) => e.isDone && !e.isSkipped && !e.isCardDetail)
+        .toList();
+  });
+
+  late final realizedIncomes = computed<List<MonthEntry>>(
+    () => realizedEntries.value
+        .where((e) => e.kind == EntryKind.income)
+        .toList(),
+  );
+
+  late final realizedExpenses = computed<List<MonthEntry>>(
+    () => realizedEntries.value
+        .where((e) => e.kind == EntryKind.expense)
+        .toList(),
+  );
+
+  late final realizedIncomesCents = computed<int>(
+    () => realizedIncomes.value.fold(0, (sum, e) => sum + e.valueCents),
+  );
+
+  late final realizedExpensesCents = computed<int>(
+    () => realizedExpenses.value.fold(0, (sum, e) => sum + e.valueCents),
+  );
 
   void startListening() {
     if (_isDisposed) return;

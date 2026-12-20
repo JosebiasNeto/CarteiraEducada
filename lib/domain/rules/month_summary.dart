@@ -38,15 +38,28 @@ class MonthSummary {
     required this.invoicesCents,
     required this.spentCents,
     required this.cards,
+    this.receivedIncomesCents = 0,
+    this.paidExpensesCents = 0,
+    this.paidInvoicesCents = 0,
   });
 
   factory MonthSummary.of(List<MonthEntry> entries) {
     int total(EntryKind kind) => totalOf(entries.where((e) => e.kind == kind));
 
+    var receivedIncomes = 0;
     var paidExpenses = 0;
+    var paidInvoices = 0;
     final detailByCard = <(int, int), int>{};
     for (final e in entries) {
-      if (e.isSkipped || e.kind != EntryKind.expense) continue;
+      if (e.isSkipped) continue;
+      if (e.kind == EntryKind.income) {
+        if (e.isDone) receivedIncomes += e.valueCents;
+        continue;
+      }
+      if (e.kind == EntryKind.card) {
+        if (e.isDone) paidInvoices += e.valueCents;
+        continue;
+      }
       if (e.isCardDetail) {
         final key = (e.paidWithCardId!, e.effectiveReferenceMonth.value);
         detailByCard[key] = (detailByCard[key] ?? 0) + e.valueCents;
@@ -71,6 +84,9 @@ class MonthSummary {
       invoicesCents: total(EntryKind.card),
       spentCents: cards.fold(paidExpenses, (sum, c) => sum + c.spentCents),
       cards: cards,
+      receivedIncomesCents: receivedIncomes,
+      paidExpensesCents: paidExpenses,
+      paidInvoicesCents: paidInvoices,
     );
   }
 
@@ -86,6 +102,22 @@ class MonthSummary {
   /// Gasto até agora: despesas executadas e o valor atual das faturas.
   final int spentCents;
   final List<CardStatus> cards;
+
+  /// Receitas efetivamente recebidas (`isDone`).
+  final int receivedIncomesCents;
+
+  /// Despesas efetivamente pagas (`isDone`), sem detalhes de cartão.
+  final int paidExpensesCents;
+
+  /// Faturas efetivamente pagas (`isDone`).
+  final int paidInvoicesCents;
+
+  /// Soma do gasto atual/comprometido dos cartões do mês.
+  int get cardsSpentCents => cards.fold(0, (sum, c) => sum + c.spentCents);
+
+  /// Resultado efetivamente realizado no mês.
+  int get realizedBalanceCents =>
+      receivedIncomesCents - paidExpensesCents - paidInvoicesCents;
 
   /// Gasto previsto: despesas e faturas.
   int get forecastSpentCents => expensesCents + invoicesCents;

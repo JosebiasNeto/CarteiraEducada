@@ -14,25 +14,29 @@ class EntryTile extends StatelessWidget {
     super.key,
     required this.entry,
     this.subtitle,
+    this.realizedOnly = false,
   });
 
   final MonthEntry entry;
   final String? subtitle;
+  final bool realizedOnly;
 
   @override
   Widget build(BuildContext context) {
     final state = displayStateOf(entry);
     final colors = context.appColors;
-    final skipped = state == EntryDisplayState.skipped;
+    final skipped = !realizedOnly && state == EntryDisplayState.skipped;
     final done =
+        realizedOnly ||
         state == EntryDisplayState.confirmed ||
         state == EntryDisplayState.adjusted;
     final differs =
-        state == EntryDisplayState.changed ||
-        state == EntryDisplayState.adjusted;
+        !realizedOnly &&
+        (state == EntryDisplayState.changed ||
+            state == EntryDisplayState.adjusted);
 
     final parts = [
-      displayStateLabel(state),
+      realizedOnly ? 'Executado' : displayStateLabel(state),
       if (entry.isMoved) 'de ${entry.referenceMonthKey!.label}',
       ?subtitle,
     ];
@@ -45,6 +49,8 @@ class EntryTile extends StatelessWidget {
           : Icons.radio_button_unchecked_rounded,
       color: done ? colors.positive : colors.textMuted,
     );
+
+    final amountCents = realizedOnly ? entry.valueCents : entry.forecastCents;
 
     return ListTile(
       contentPadding: const EdgeInsets.only(
@@ -73,7 +79,7 @@ class EntryTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Text(
-            formatCents(entry.forecastCents),
+            formatCents(amountCents),
             style: AppTypography.moneyMedium(
               skipped ? colors.textMuted : colors.textPrimary,
             ).copyWith(

@@ -23,9 +23,13 @@ class TotalsStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final balance = summary.forecastBalanceCents;
-    final balanceTextColor = balance < 0
+    final positiveHeroColor = colors.positive == AppPalette.positiveLight
+        ? AppPalette.positiveDark
+        : colors.positive;
+    final negativeHeroColor = colors.negative == AppPalette.negativeLight
         ? AppPalette.negativeDark
-        : AppPalette.gold;
+        : colors.negative;
+    final balanceTextColor = balance < 0 ? negativeHeroColor : positiveHeroColor;
 
     return AppCard(
       tone: AppCardTone.hero,

@@ -15,7 +15,6 @@ import '../../ai/screens/connect_ai_screen.dart';
 import '../../ai/store/ai_history_store.dart';
 import '../../auth/store/auth_store.dart';
 import '../../investments/store/investment_store.dart';
-import '../../settings/store/base_store.dart';
 import '../../settings/store/ui_preferences_store.dart';
 import '../store/month_store.dart';
 import '../widgets/card_goals_card.dart';
@@ -37,7 +36,6 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = getIt<MonthStore>();
-    final base = getIt<BaseStore>();
     final auth = getIt<AuthStore>();
     final uiPrefs = getIt<UiPreferencesStore>();
     final aiHistory = getIt<AiHistoryStore>();
@@ -46,27 +44,15 @@ class HomeScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(
+        title: const Row(
           children: [
-            const AppBrandMark(size: 28),
-            const SizedBox(width: AppSpacing.sm + 2),
-            const Text('Início'),
-            const SizedBox(width: AppSpacing.sm),
-            Flexible(
-              child: SignalBuilder(
-                builder: (context) {
-                  final name = base.activeReport.value?.name ?? '';
-                  return AppBadge(
-                    name,
-                    key: const Key('active-report'),
-                    tone: AppBadgeTone.gold,
-                  );
-                },
-              ),
-            ),
+            AppBrandMark(size: 28),
+            SizedBox(width: AppSpacing.sm + 2),
+            Text('Início'),
           ],
         ),
         actions: [
+          TodayAppBarAction(store: store),
           IconButton(
             key: const Key('home-ai-history'),
             tooltip: 'Histórico da IA',
@@ -109,6 +95,9 @@ class HomeScreen extends StatelessWidget {
                     .where((e) => !e.isSkipped && !e.isCardDetail)
                     .toList();
                 final selectedMonth = store.selectedMonth.value;
+                final isFuture = store.isFuture.value;
+                final isPast = store.isPast.value;
+                final invSnap = investment.snapshotAt(selectedMonth);
                 final showCategories =
                     prefs.showCategoryBreakdown ||
                     layout == AppLayoutPreset.categoryRadar;
@@ -130,6 +119,9 @@ class HomeScreen extends StatelessWidget {
                     TotalCard(
                       'Despesas gerais',
                       s.expensesCents,
+                      subtitle: isFuture
+                          ? 'Meta prevista do mês'
+                          : 'Executado: ${formatCents(s.paidExpensesCents)}',
                       icon: Icons.arrow_downward_rounded,
                       tone: AppTotalTone.expense,
                     ),
@@ -137,6 +129,9 @@ class HomeScreen extends StatelessWidget {
                     TotalCard(
                       'Receitas totais',
                       s.incomesCents,
+                      subtitle: isFuture
+                          ? 'Meta prevista do mês'
+                          : 'Recebido: ${formatCents(s.receivedIncomesCents)}',
                       icon: Icons.arrow_upward_rounded,
                       tone: AppTotalTone.income,
                     ),
@@ -148,6 +143,8 @@ class HomeScreen extends StatelessWidget {
                       summary: s,
                       layoutName: layout.name,
                       expanded: expanded,
+                      isFuture: isFuture,
+                      isPast: isPast,
                     );
 
                 Widget categoryWidget() => CategoryBreakdownCard(
@@ -236,7 +233,7 @@ class HomeScreen extends StatelessWidget {
                   ],
                   AppLayoutPreset.cardFocus => <Widget>[
                     if (s.cards.isNotEmpty) ...[
-                      CardFocusHeroCard(summary: s),
+                      CardFocusHeroCard(summary: s, isFuture: isFuture),
                       const SizedBox(height: AppSpacing.md),
                     ],
                     cardsWidget(),
@@ -260,19 +257,18 @@ class HomeScreen extends StatelessWidget {
                   ],
                   AppLayoutPreset.investorFirst => <Widget>[
                     InvestorFirstHomeCard(
-                      balanceCents: investment.ledger.value.balanceAtEndOf(
+                      balanceCents: invSnap.balanceCents,
+                      monthlySurplusCents: investment.monthlySurplusFor(
                         selectedMonth,
                       ),
-                      monthlySurplusCents: investment.monthlyCents.value,
                       annualRateLabel: formatRate(
                         investment.effectiveAnnualRateBps.value,
                       ),
+                      isEstimated: invSnap.isEstimated,
                       sparklinePoints: [
                         AppSparklinePoint(
-                          label: 'Hoje',
-                          valueCents: investment.ledger.value
-                              .balanceAtEndOf(selectedMonth)
-                              .toDouble(),
+                          label: invSnap.isEstimated ? selectedMonth.label : 'Hoje',
+                          valueCents: invSnap.balanceCents.toDouble(),
                         ),
                         for (final p in investment.projectionFrom(selectedMonth))
                           AppSparklinePoint(
@@ -418,15 +414,24 @@ class _MonthSummaryTile extends StatelessWidget {
     required this.summary,
     required this.layoutName,
     this.expanded = false,
+    this.isFuture = false,
+    this.isPast = false,
   });
 
   final MonthSummary summary;
   final String layoutName;
   final bool expanded;
+  final bool isFuture;
+  final bool isPast;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final caption = isFuture
+        ? 'Comparativo: meta × já comprometido'
+        : isPast
+        ? 'Comparativo: meta × executado'
+        : 'Comparativo: meta × executado até agora';
     return AppCard(
       child: ExpansionTile(
         key: ValueKey('summary-tile-$layoutName'),
@@ -443,6 +448,12 @@ class _MonthSummaryTile extends StatelessWidget {
             Text(
               'Resumo do mês',
               style: Theme.of(context).textTheme.titleMedium,
+            ),
+            Text(
+              caption,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: colors.textSecondary,
+              ),
             ),
             const SizedBox(height: AppSpacing.sm),
             ValueRow(
@@ -468,11 +479,19 @@ class _MonthSummaryTile extends StatelessWidget {
         children: [
           Divider(height: 1, color: colors.border),
           const SizedBox(height: AppSpacing.sm),
-          ValueRow('Receita prevista', summary.incomesCents),
+          ValueRow('Receita (meta)', summary.incomesCents),
+          if (!isFuture)
+            ValueRow('Receita executada', summary.receivedIncomesCents),
+          ValueRow('Despesas (meta)', summary.expensesCents),
+          if (!isFuture)
+            ValueRow('Despesas executadas', summary.paidExpensesCents),
+          ValueRow('Faturas dos cartões (meta)', summary.invoicesCents),
+          ValueRow(
+            'Faturas (${isFuture ? 'já comprometido' : 'gasto atual'})',
+            summary.cardsSpentCents,
+          ),
           ValueRow('Gasto até agora', summary.spentCents),
           ValueRow('Gasto previsto', summary.forecastSpentCents),
-          ValueRow('• Despesas', summary.expensesCents),
-          ValueRow('• Faturas dos cartões', summary.invoicesCents),
         ],
       ),
     );

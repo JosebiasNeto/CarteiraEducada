@@ -6,6 +6,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ### Adicionado
 
+- **Separação clara entre Realizado × Meta, Investimento futuro estimado e refinamentos de UX:**
+  - **Mês base:** seções **Despesas anuais** e **Receitas anuais** passam a aparecer sempre visíveis (com estado vazio orientativo quando não houver itens), e **Sobra para investir** volta a usar cor verde (com suporte a override de `variancePositiveHex`).
+  - **Mês atual (100% realizado):** exibe apenas receitas e despesas efetivamente executadas (`done`); meses futuros ficam obrigatoriamente zerados mesmo que haja metas ou faturas previstas gravadas no Firestore.
+  - **Início (comparativo Meta × Executado):** remove a badge de relatório da AppBar e as bolinhas de status nos cartões (`CardGoalsCard`), exibe o realizado junto das metas em **Despesas gerais** / **Receitas totais** e detalha meta vs. executado no **Resumo do mês**.
+  - **Investimentos (estimativa futura + botão "Hoje"):** o atalho **Hoje** sai de dentro do seletor de mês (`MonthHeader`) e vai para a AppBar à direita (`TodayAppBarAction`, também em Início e Mês atual). Em meses futuros, exibe o **valor estimado** acumulando a sobra mensal do Mês base (respeitando vigência de cartões e itens), com badge **Meta futura** e detalhamento de saldo real + aporte estimado.
+  - **Configurações:** removida a seção **Relatórios** (dados sincronizados diretamente do Firebase via MCP).
+
 - **Preparação da release nativa `1.0.1+20` com lançamento prioritário nos apps de IA:**
   - `AiAppTarget` em `lib/domain/rules/ai_connect_links.dart` e envio de `androidPackage` / `iosAppUrls` pelo `MethodChannelAiLauncher` (`lib/data/platform/ai_launcher.dart`) a partir da `ConnectAiScreen`.
   - Android: `MainActivity.kt` tenta abrir o app instalado (intent direcionado ao pacote → launcher do pacote → navegador) e `AndroidManifest.xml` declara `<intent>` `ACTION_VIEW` para `https` em `<queries>`.

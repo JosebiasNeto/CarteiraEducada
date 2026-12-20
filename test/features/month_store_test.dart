@@ -46,6 +46,29 @@ void main() {
     expect(month.entries.value, isNotEmpty);
   });
 
+  test('realizedEntries traz apenas done no presente/passado e zera no futuro', () async {
+    // Mês atual (dec): demo tem Salário e Aluguel done; Condomínio pending.
+    expect(month.realizedIncomes.value.map((e) => e.name), ['Salário']);
+    expect(month.realizedExpenses.value.map((e) => e.name), ['Aluguel']);
+    expect(month.realizedIncomesCents.value, 950000);
+    expect(month.realizedExpensesCents.value, 240000);
+
+    // Mês passado sem dados gravados (out/2026): vazio.
+    month.selectMonth(const MonthKey(2026, 10));
+    await settle();
+    expect(month.realizedEntries.value, isEmpty);
+    expect(month.realizedIncomesCents.value, 0);
+    expect(month.realizedExpensesCents.value, 0);
+
+    // Mês futuro (jan/2027): obrigatoriamente zerado.
+    month.selectMonth(dec.next);
+    await settle();
+    expect(month.isFuture.value, isTrue);
+    expect(month.realizedEntries.value, isEmpty);
+    expect(month.realizedIncomesCents.value, 0);
+    expect(month.realizedExpensesCents.value, 0);
+  });
+
   test('expõe o relatório padrão em modo leitura', () async {
     expect(base.activeReport.value?.id, 1);
     expect(base.reports.value.single.name, 'Relatório padrão');

@@ -142,36 +142,48 @@ class BaseScreen extends StatelessWidget {
                       ),
                   ],
                 ),
-                if (annualExpenses.isNotEmpty)
-                  CollapsibleSection(
-                    title: 'Despesas anuais',
-                    totalCents: annualExpenses.fold<int>(
-                      0,
-                      (sum, a) => sum + a.currentOrNext(store.today).amountCents,
-                    ),
-                    children: [
-                      for (var i = 0; i < annualExpenses.length; i++) ...[
-                        if (i > 0)
-                          Divider(height: 1, indent: 16, color: colors.border),
-                        _annualTile(context, store, annualExpenses[i]),
-                      ],
-                    ],
+                CollapsibleSection(
+                  key: const Key('base-annual-expenses'),
+                  title: 'Despesas anuais',
+                  hint: 'Contas pontuais do ano (IPVA, IPTU, seguros)',
+                  totalCents: annualExpenses.fold<int>(
+                    0,
+                    (sum, a) => sum + a.currentOrNext(store.today).amountCents,
                   ),
-                if (annualIncomes.isNotEmpty)
-                  CollapsibleSection(
-                    title: 'Receitas anuais',
-                    totalCents: annualIncomes.fold<int>(
-                      0,
-                      (sum, a) => sum + a.currentOrNext(store.today).amountCents,
-                    ),
-                    children: [
-                      for (var i = 0; i < annualIncomes.length; i++) ...[
-                        if (i > 0)
-                          Divider(height: 1, indent: 16, color: colors.border),
-                        _annualTile(context, store, annualIncomes[i]),
-                      ],
+                  children: [
+                    for (var i = 0; i < annualExpenses.length; i++) ...[
+                      if (i > 0)
+                        Divider(height: 1, indent: 16, color: colors.border),
+                      _annualTile(context, store, annualExpenses[i]),
                     ],
+                    if (annualExpenses.isEmpty)
+                      _emptyHint(
+                        context,
+                        'Nenhuma despesa anual registrada ainda.',
+                      ),
+                  ],
+                ),
+                CollapsibleSection(
+                  key: const Key('base-annual-incomes'),
+                  title: 'Receitas anuais',
+                  hint: 'Entradas pontuais do ano (13º, bônus, restituição)',
+                  totalCents: annualIncomes.fold<int>(
+                    0,
+                    (sum, a) => sum + a.currentOrNext(store.today).amountCents,
                   ),
+                  children: [
+                    for (var i = 0; i < annualIncomes.length; i++) ...[
+                      if (i > 0)
+                        Divider(height: 1, indent: 16, color: colors.border),
+                      _annualTile(context, store, annualIncomes[i]),
+                    ],
+                    if (annualIncomes.isEmpty)
+                      _emptyHint(
+                        context,
+                        'Nenhuma receita anual registrada ainda.',
+                      ),
+                  ],
+                ),
               ],
             ),
           );
