@@ -16,7 +16,7 @@ class AboutScreen extends StatelessWidget {
     ),
     (
       'Open Finance ou extratos',
-      'Se você usa Open Finance via Belvo conectado na sua IA, ela lê seus '
+      'Se você usa Open Finance (Cumbuca, Belvo ou UPX) conectado na sua IA, ela lê seus '
           'dados por lá. Sem Open Finance, envie faturas de cartão e extratos '
           'dos últimos meses diretamente na conversa com a IA.',
     ),

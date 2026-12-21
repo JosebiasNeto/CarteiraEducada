@@ -153,15 +153,61 @@ class ConnectAiScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Opção A: Belvo (Open Finance, automático)',
+                  'Opção A: conectores gratuitos de Open Finance',
                   style: textTheme.titleSmall,
                 ),
                 const SizedBox(height: AppSpacing.xs),
-                for (var i = 0; i < belvoConnectSteps.length; i++)
+                Text(
+                  multiConnectorTip,
+                  key: const Key('multi-connector-tip'),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                for (final connector in openFinanceConnectors) ...[
+                  Text(connector.name, style: textTheme.titleSmall),
+                  Text(
+                    connector.summary,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      OutlinedButton.icon(
+                        key: Key('open-site-${connector.name}'),
+                        onPressed: () => unawaited(
+                          _openLink(context, Uri.parse(connector.siteUrl)),
+                        ),
+                        icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                        label: const Text('Abrir site'),
+                      ),
+                      if (connector.mcpUrl != null)
+                        OutlinedButton.icon(
+                          key: Key('copy-url-${connector.name}'),
+                          onPressed: () => unawaited(
+                            _copy(
+                              context,
+                              connector.mcpUrl!,
+                              'URL do conector ${connector.name} copiada.',
+                            ),
+                          ),
+                          icon: const Icon(Icons.copy_rounded, size: 16),
+                          label: const Text('Copiar URL'),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+                for (var i = 0; i < connectorSteps.length; i++)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
                     child: Text(
-                      '${i + 1}. ${belvoConnectSteps[i]}',
+                      '${i + 1}. ${connectorSteps[i]}',
                       style: textTheme.bodySmall?.copyWith(
                         color: colors.textSecondary,
                       ),
@@ -173,46 +219,30 @@ class ConnectAiScreen extends StatelessWidget {
                   runSpacing: AppSpacing.xs,
                   children: [
                     OutlinedButton.icon(
-                      key: const Key('open-belvo-panorama'),
-                      onPressed: () => unawaited(
-                        _openLink(context, Uri.parse(belvoPanoramaUrl)),
-                      ),
-                      icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                      label: const Text('Autorizar na Belvo'),
-                    ),
-                    OutlinedButton.icon(
-                      key: const Key('copy-belvo-mcp-url'),
-                      onPressed: () => unawaited(
-                        _copy(
-                          context,
-                          belvoMcpUrl,
-                          'URL do conector da Belvo copiada.',
-                        ),
-                      ),
-                      icon: const Icon(Icons.copy_rounded, size: 16),
-                      label: const Text('Copiar URL da Belvo'),
-                    ),
-                    OutlinedButton.icon(
-                      key: const Key('belvo-connect-help'),
+                      key: const Key('connector-help-claude'),
                       onPressed: () => unawaited(
                         _launchAi(
                           context,
                           target: AiAppTarget.claude,
-                          prompt: buildBelvoConnectPrompt(),
-                          uri: buildClaudeLaunchUri(buildBelvoConnectPrompt()),
+                          prompt: buildConnectorGuidePrompt(),
+                          uri: buildClaudeLaunchUri(
+                            buildConnectorGuidePrompt(),
+                          ),
                         ),
                       ),
                       icon: const Icon(Icons.support_agent_rounded, size: 16),
                       label: const Text('Guiar conexão (Claude)'),
                     ),
                     OutlinedButton.icon(
-                      key: const Key('belvo-connect-help-chatgpt'),
+                      key: const Key('connector-help-chatgpt'),
                       onPressed: () => unawaited(
                         _launchAi(
                           context,
                           target: AiAppTarget.chatGpt,
-                          prompt: buildBelvoConnectPrompt(),
-                          uri: buildChatGptLaunchUri(buildBelvoConnectPrompt()),
+                          prompt: buildConnectorGuidePrompt(),
+                          uri: buildChatGptLaunchUri(
+                            buildConnectorGuidePrompt(),
+                          ),
                         ),
                       ),
                       icon: const Icon(Icons.support_agent_rounded, size: 16),
@@ -222,31 +252,33 @@ class ConnectAiScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 FilledButton.icon(
-                  key: const Key('belvo-import-claude'),
+                  key: const Key('connector-import-claude'),
                   onPressed: () => unawaited(
                     _launchAi(
                       context,
                       target: AiAppTarget.claude,
-                      prompt: buildBelvoImportPrompt(),
-                      uri: buildClaudeLaunchUri(buildBelvoImportPrompt()),
+                      prompt: buildOpenFinanceImportPrompt(),
+                      uri: buildClaudeLaunchUri(buildOpenFinanceImportPrompt()),
                     ),
                   ),
                   icon: const Icon(Icons.download_rounded, size: 18),
-                  label: const Text('Importar com a Belvo (Claude)'),
+                  label: const Text('Importar meus dados (Claude)'),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 OutlinedButton.icon(
-                  key: const Key('belvo-import-chatgpt'),
+                  key: const Key('connector-import-chatgpt'),
                   onPressed: () => unawaited(
                     _launchAi(
                       context,
                       target: AiAppTarget.chatGpt,
-                      prompt: buildBelvoImportPrompt(),
-                      uri: buildChatGptLaunchUri(buildBelvoImportPrompt()),
+                      prompt: buildOpenFinanceImportPrompt(),
+                      uri: buildChatGptLaunchUri(
+                        buildOpenFinanceImportPrompt(),
+                      ),
                     ),
                   ),
                   icon: const Icon(Icons.download_rounded, size: 18),
-                  label: const Text('Importar com a Belvo (ChatGPT)'),
+                  label: const Text('Importar meus dados (ChatGPT)'),
                 ),
               ],
             ),
@@ -322,7 +354,7 @@ class ConnectAiScreen extends StatelessWidget {
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   'Seus dados passam pela sua própria IA e pelo conector que você escolher. '
-                  'A Belvo é um serviço independente do Carteira Educada, que nunca pede senha de banco. '
+                  'Os conectores são serviços independentes do Carteira Educada, que nunca pede senha de banco. '
                   'A IA sempre mostra um resumo e pede sua confirmação antes de gravar.',
                   style: textTheme.bodySmall?.copyWith(
                     color: colors.textSecondary,

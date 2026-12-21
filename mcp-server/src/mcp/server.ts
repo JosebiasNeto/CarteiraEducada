@@ -40,11 +40,11 @@ export function createCarteiraMcpServer(params: {
         'em 1 única chamada (com `archiveAfterLastMonth` quando o cartão acabar após a última parcela). Sempre preencha `note` curta e clara — o app exibe essa nota diretamente nos cartões e lançamentos.\n' +
         '4. FUNIL OPEN FINANCE / EXTRATOS: (a) Verifique se o usuário já tem Open Finance conectado aqui na IA. ' +
         'Se tiver, analise os 3 últimos extratos para sugerir o que é receita fixa, despesa fixa e o gasto dos cartões; ' +
-        '(b) Se NÃO tiver Open Finance, recomende que ele conecte a própria IA ao Belvo para puxar os 3 últimos extratos automaticamente; ' +
-        '(c) Se ele não tiver ou não quiser usar Belvo, instrua claramente a enviar os extratos bancários dos últimos 3 meses (PDF/CSV) ' +
-        'e a fatura ou prints da tela do cartão de crédito. Se o usuário perguntar COMO conectar a Belvo ou exportar extratos, chame `get_data_import_guide` (passo a passo com links). ' +
+        '(b) Se NÃO tiver Open Finance, recomende que ele conecte a própria IA a um conector gratuito de Open Finance (Cumbuca, Belvo ou UPX; pode usar mais de um se tiver várias contas) para puxar os 3 últimos extratos automaticamente; ' +
+        '(c) Se ele não tiver ou não quiser usar conectores de Open Finance, instrua claramente a enviar os extratos bancários dos últimos 3 meses (PDF/CSV) ' +
+        'e a fatura ou prints da tela do cartão de crédito. Se o usuário perguntar COMO conectar um conector de Open Finance ou exportar extratos, chame `get_data_import_guide` (passo a passo com links). ' +
         'Para lançar o caixa em lote use `import_transactions` (sempre `dryRun: true` primeiro; ele deduplica).\n' +
-        '5. CONFIRMAÇÃO E CHECKLIST FINAL: Mesmo com Open Finance (Belvo), apresente resumo e PEÇA CONFIRMAÇÃO EXPLÍCITA antes de gravar. ' +
+        '5. CONFIRMAÇÃO E CHECKLIST FINAL: Mesmo com Open Finance (Cumbuca, Belvo, UPX ou outro), apresente resumo e PEÇA CONFIRMAÇÃO EXPLÍCITA antes de gravar. ' +
         'Antes de concluir o setup, pergunte sobre despesas/receitas **anuais** (IPVA, IPTU, seguros, 13º) e publique 1–2 insights curtos via `publish_insight`.\n' +
         '6. PERSONALIZAÇÃO DO APP (10 modos + categorizador + cores): Pergunte como o usuário gosta de acompanhar seus dados ' +
         '(categorizar cada gasto vs. ver o cartão como número fechado / cartões virtuais como envelopes com `cardFocus` + `cardColors` + `showCategoryBreakdown: false`). ' +
@@ -184,7 +184,7 @@ export function createCarteiraMcpServer(params: {
   server.registerTool(
     'set_onboarding_progress',
     {
-      description: 'Atualiza o status da entrevista inicial e da orientação de Open Finance (Belvo próprio ou extratos/faturas manuais).',
+      description: 'Atualiza o status da entrevista inicial e da orientação de Open Finance (conector próprio, como Cumbuca, Belvo ou UPX, ou extratos/faturas manuais).',
       inputSchema: {
         onboardingState: z.enum(['not_started', 'in_progress', 'completed']).optional(),
         openFinanceGuidanceStatus: z.enum(['not_asked', 'uses_belvo', 'manual_statements']).optional(),
@@ -427,7 +427,7 @@ export function createCarteiraMcpServer(params: {
     'import_transactions',
     {
       description:
-        'Importa em lote (até 200) transações do CAIXA vindas de extrato ou Open Finance/Belvo como lançamentos executados, com deduplicação automática (reimportar o mesmo extrato não duplica). Rode primeiro com dryRun=true, mostre o resumo ao usuário e só grave após a confirmação. NÃO inclua compras no cartão nem pagamento de fatura (use update_card_invoice) e não inclua meses futuros.',
+        'Importa em lote (até 200) transações do CAIXA vindas de extrato ou Open Finance (Cumbuca, Belvo, UPX ou outro conector) como lançamentos executados, com deduplicação automática (reimportar o mesmo extrato não duplica). Rode primeiro com dryRun=true, mostre o resumo ao usuário e só grave após a confirmação. NÃO inclua compras no cartão nem pagamento de fatura (use update_card_invoice) e não inclua meses futuros.',
       inputSchema: {
         items: z
           .array(
@@ -437,7 +437,7 @@ export function createCarteiraMcpServer(params: {
               amountCents: z.number().int().min(0).describe('Valor absoluto em centavos.'),
               kind: z.enum(['income', 'expense']),
               category: z.string().nullable().optional(),
-              externalId: z.string().nullable().optional().describe('ID da transação na origem (ex.: Belvo), se existir.'),
+              externalId: z.string().nullable().optional().describe('ID da transação na origem (ex.: `cumbuca:123`, prefixado pelo conector), se existir.'),
             }),
           )
           .min(1)
@@ -453,7 +453,7 @@ export function createCarteiraMcpServer(params: {
     'get_data_import_guide',
     {
       description:
-        'Devolve o passo a passo (com links) para o usuário conectar a Belvo à IA ou exportar extratos/faturas por banco, mais o fluxo de importação. Use quando o usuário perguntar como enviar os dados.',
+        'Devolve o passo a passo (com links) para o usuário conectar conectores gratuitos de Open Finance (Cumbuca, Belvo, UPX; pode usar mais de um) à IA ou exportar extratos/faturas por banco, mais o fluxo de importação. Use quando o usuário perguntar como enviar os dados.',
       inputSchema: {},
     },
     async () => ({ content: [{ type: 'text' as const, text: buildDataImportGuide() }] }),
@@ -468,7 +468,7 @@ export function createCarteiraMcpServer(params: {
     'carteira://playbook-assistente',
     {
       title: 'Playbook do Assistente — Carteira Educada v2',
-      description: 'Guia completo de entrevista, funil Open Finance/Belvo → 3 extratos + faturas, confirmação obrigatória e cenários de personalização dos 10 modos de UI e cores.',
+      description: 'Guia completo de entrevista, funil conectores de Open Finance gratuitos → 3 extratos + faturas, confirmação obrigatória e cenários de personalização dos 10 modos de UI e cores.',
       mimeType: 'text/markdown',
     },
     async () => ({
@@ -479,13 +479,13 @@ export function createCarteiraMcpServer(params: {
           text:
             '# Playbook do Assistente — Carteira Educada v2\n\n' +
             '## Regra de Ouro: Confirmar SEMPRE antes de gravar\n' +
-            'Mesmo quando os dados vierem do Open Finance (Belvo) dos últimos 3 extratos, ' +
+            'Mesmo quando os dados vierem do Open Finance (Cumbuca, Belvo, UPX) dos últimos 3 extratos, ' +
             'NUNCA grave receitas fixas, despesas fixas ou metas de cartão automaticamente. ' +
             'Sempre apresente uma tabela/resumo em R$ e peça confirmação explícita do usuário.\n\n' +
             '## Funil de Coleta de Dados\n' +
             '1. **Tem Open Finance conectado aqui na IA?** Analise os últimos 3 extratos, identifique receitas fixas, despesas fixas do caixa e faturas de cartão, e peça confirmação + meta mensal de cada cartão.\n' +
-            '2. **Não tem Open Finance?** Recomende conectar a IA ao **Belvo** para puxar os 3 últimos extratos automaticamente (o Carteira Educada nunca pede senha de banco).\n' +
-            '3. **Não tem ou não quer Belvo?** Oriente o usuário a enviar: (a) extratos bancários dos últimos 3 meses (PDF/CSV); (b) fatura do cartão ou prints da tela do cartão.\n\n' +
+            '2. **Não tem Open Finance?** Recomende conectar a IA a conectores gratuitos de Open Finance (**Cumbuca**, **Belvo** ou **UPX**) para puxar os 3 últimos extratos automaticamente; cada um costuma liberar uma conta grátis, então quem tem mais de uma conta pode usar mais de um (o Carteira Educada nunca pede senha de banco). Use `get_data_import_guide` para os links.\n' +
+            '3. **Não tem ou não quer usar conectores?** Oriente o usuário a enviar: (a) extratos bancários dos últimos 3 meses (PDF/CSV); (b) fatura do cartão ou prints da tela do cartão.\n\n' +
             '## Conta Única & Papel das 4 Abas\n' +
             '- Não existe troca ou criação de relatórios separados — trabalhe sempre na conta única do usuário.\n' +
             '- **Mês Base:** 100% metas acordadas (cartões, despesas/receitas fixas do caixa e itens anuais). Zero dados reais.\n' +
@@ -526,7 +526,7 @@ export function createCarteiraMcpServer(params: {
     'setup_carteira_educada',
     {
       title: 'Montar Carteira Educada com a IA',
-      description: 'Entrevista guiada com funil Open Finance/Belvo → 3 extratos + faturas, confirmação obrigatória e personalização dos 10 modos de UI.',
+      description: 'Entrevista guiada com funil conectores de Open Finance gratuitos → 3 extratos + faturas, confirmação obrigatória e personalização dos 10 modos de UI.',
     },
     async () => ({
       messages: [
@@ -537,7 +537,7 @@ export function createCarteiraMcpServer(params: {
             text:
               'Conduza a configuração inicial do Carteira Educada comigo:\n' +
               '1. Chame `get_onboarding_status` e leia `carteira://playbook-assistente`.\n' +
-              '2. Pergunte se tenho Open Finance conectado aqui na IA. Se não tiver, recomende conectar ao Belvo para puxar os 3 últimos extratos; se eu não quiser/não tiver, me instrua a enviar os extratos bancários dos últimos 3 meses + faturas ou prints do cartão.\n' +
+              '2. Pergunte se tenho Open Finance conectado aqui na IA. Se não tiver, recomende conectar a conectores gratuitos de Open Finance (Cumbuca, Belvo ou UPX; pode usar mais de um) para puxar os 3 últimos extratos; se eu não quiser/não tiver, me instrua a enviar os extratos bancários dos últimos 3 meses + faturas ou prints do cartão.\n' +
               '3. Mesmo com Open Finance, apresente a sugestão de receitas fixas, despesas fixas do caixa (sem cartão), itens **anuais** (IPVA, IPTU, seguros, 13º) e metas dos cartões, e PEÇA MINHA CONFIRMAÇÃO antes de gravar.\n' +
               '4. Para parcelas/assinaturas futuras em vários meses, use `batch_update_card_invoices` ou `schedule_card_series` (com notas curtas no campo `note`).\n' +
               '5. No final, publique 1–2 insights curtos via `publish_insight`, faça 2–3 perguntas rápidas sobre como gosto de ver meus dados (categorizar gastos vs. número fechado / cartões virtuais como envelopes, foco em investimentos, visual minimalista, cores de cartões/categorias/variâncias) e configure o app ao vivo via `update_ui_preferences`.',
@@ -599,8 +599,8 @@ export function createCarteiraMcpServer(params: {
     'guia-importacao-dados',
     'carteira://guia-importacao-dados',
     {
-      title: 'Guia de importação de dados (Belvo e extratos)',
-      description: 'Passo a passo com links para conectar a Belvo ou exportar extratos e faturas, e o fluxo seguro de importação.',
+      title: 'Guia de importação de dados (conectores e extratos)',
+      description: 'Conectores de Open Finance gratuitos (Cumbuca, Belvo, UPX), como usar mais de um e como exportar extratos e faturas.',
       mimeType: 'text/markdown',
     },
     async () => ({
@@ -621,7 +621,7 @@ export function createCarteiraMcpServer(params: {
           content: {
             type: 'text',
             text:
-              'Vou te enviar os extratos bancários dos últimos 3 meses (ou dados do Open Finance/Belvo).\n' +
+              'Vou te enviar os extratos bancários dos últimos 3 meses (ou dados de conectores de Open Finance como Cumbuca, Belvo ou UPX).\n' +
               '- Analise padrões recorrentes (receitas fixas e despesas fixas do caixa), avulsos e pagamentos de fatura de cartão.\n' +
               '- Pagamento de fatura NUNCA vira despesa fixa nem avulsa: atualize a fatura correspondente via `update_card_invoice` com `status: "done"`.\n' +
               '- OBRIGATÓRIO: apresente primeiro a lista proposta para eu confirmar cada item fixo e a meta de cada cartão, e só grave depois do meu OK.',
@@ -634,8 +634,8 @@ export function createCarteiraMcpServer(params: {
   server.registerPrompt(
     'importar_via_belvo',
     {
-      title: 'Importar meus últimos 3 meses pela Belvo',
-      description: 'Usa o conector da Belvo já ativo na IA para puxar extratos e importar no Carteira Educada, com resumo e confirmação.',
+      title: 'Importar meus últimos 3 meses pelos conectores de Open Finance',
+      description: 'Usa os conectores de Open Finance já ativos na IA (Cumbuca, Belvo, UPX ou outro) para puxar extratos e importar no Carteira Educada, com resumo e confirmação.',
     },
     async () => ({
       messages: [
@@ -644,7 +644,7 @@ export function createCarteiraMcpServer(params: {
           content: {
             type: 'text',
             text:
-              'Use o conector da Belvo desta conversa para listar minhas contas e transações dos últimos 3 meses. Se ele não estiver ativo, chame `get_data_import_guide` e me guie.\n' +
+              'Use os conectores de Open Finance ativos nesta conversa (Cumbuca, Belvo, UPX ou outro) para listar minhas contas e transações dos últimos 3 meses; se eu tiver mais de um conector, junte todos. Se nenhum estiver ativo, chame `get_data_import_guide` e me guie.\n' +
               '- Separe caixa (Pix, boleto, débito, salário), pagamentos de fatura e compras de cartão.\n' +
               '- Rode `import_transactions` com `dryRun: true` apenas com o caixa avulso, me mostre o resumo (importadas, duplicadas, ignoradas) e proponha itens fixos e metas dos cartões.\n' +
               '- Só grave depois da minha confirmação explícita.',

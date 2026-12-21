@@ -206,7 +206,7 @@ class CardGoalsEmpty extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'Converse com sua IA via MCP (Open Finance/Belvo ou fatura em PDF/print) para criar seus cartões e metas.',
+            'Converse com sua IA via MCP (conector de Open Finance ou fatura em PDF/print) para criar seus cartões e metas.',
             textAlign: TextAlign.center,
             style: textTheme.bodySmall?.copyWith(color: colors.heroMuted),
           ),

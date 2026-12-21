@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MutationEngine } from '../src/engine/mutation_engine.js';
 import { InMemoryDataStore } from '../src/engine/store.js';
+import { buildDataImportGuide } from '../src/guides/data_import.js';
 import { createCarteiraMcpServer } from '../src/mcp/server.js';
 
 describe('MutationEngine — ciclo completo MCP + Undo em cascata', () => {
@@ -246,5 +247,10 @@ describe('MutationEngine — ciclo completo MCP + Undo em cascata', () => {
     const tools = Object.keys(server._registeredTools ?? {});
     expect(tools).toContain('import_transactions');
     expect(tools).toContain('get_data_import_guide');
+    const guide = buildDataImportGuide();
+    expect(guide).toContain('https://mcp.cumbuca.com/mcp');
+    expect(guide).toContain('https://panorama-mcp.belvo.com/mcp');
+    expect(guide).toContain('UPX');
+    expect(guide).toContain('mais de um conector');
   });
 });

@@ -6,6 +6,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ### Adicionado
 
+- **Vários conectores gratuitos de Open Finance (Cumbuca, Belvo e UPX):** o guia do MCP (`get_data_import_guide`, resource `carteira://guia-importacao-dados`, prompt `importar_via_belvo`, playbook e instruções), a tela "Conectar IA (MCP)" e `site/conectar.html` passam a apresentar os três conectores com URL e link, explicam que cada um costuma liberar uma conta grátis e que quem tem mais de uma conta pode usar mais de um; `import_transactions` orienta `externalId` prefixado pelo conector.
 - **Importação de dados facilitada (Belvo, extratos e faturas):**
   - `mcp-server/`: nova tool `import_transactions` (até 200 transações do caixa, `dryRun`, deduplicação determinística e Undo em cascata), tool `get_data_import_guide`, resource `carteira://guia-importacao-dados` e prompt `importar_via_belvo`, com passo a passo e links da Belvo e dicas de exportação por banco.
   - App Flutter: tela "Conectar IA (MCP)" ganha "Enviar seus dados" com Belvo (autorizar, copiar URL do conector, guiar conexão e importar via Claude/ChatGPT), envio de extratos/faturas e aviso de privacidade.

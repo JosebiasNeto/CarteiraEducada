@@ -40,20 +40,26 @@ void main() {
     expect(AiAppTarget.chatGpt.iosAppUrls, ['chatgpt://']);
   });
 
-  test('guia da Belvo traz links oficiais e prompts de importação', () {
-    expect(belvoPanoramaUrl, startsWith('https://panorama.belvo.com'));
-    expect(belvoMcpUrl, 'https://panorama-mcp.belvo.com/mcp');
-    expect(belvoConnectSteps, isNotEmpty);
+  test('catálogo de conectores gratuitos e prompts de importação', () {
+    final names = openFinanceConnectors.map((c) => c.name).join(' ');
+    expect(names, contains('Cumbuca'));
+    expect(names, contains('Belvo'));
+    expect(names, contains('UPX'));
+    final urls = openFinanceConnectors.map((c) => c.mcpUrl).toList();
+    expect(urls, contains('https://mcp.cumbuca.com/mcp'));
+    expect(urls, contains('https://panorama-mcp.belvo.com/mcp'));
+    expect(multiConnectorTip, contains('mais de um conector'));
+    expect(connectorSteps, isNotEmpty);
     expect(manualExportTips, isNotEmpty);
 
-    final connect = buildBelvoConnectPrompt();
-    expect(connect, contains(belvoPanoramaUrl));
-    expect(connect, contains(belvoMcpUrl));
+    final guide = buildConnectorGuidePrompt();
+    expect(guide, contains('https://mcp.cumbuca.com/mcp'));
+    expect(guide, contains('mais de um conector'));
 
-    final belvoImport = buildBelvoImportPrompt();
-    expect(belvoImport, contains('import_transactions'));
-    expect(belvoImport, contains('get_data_import_guide'));
-    expect(belvoImport, contains('confirmação'));
+    final importPrompt = buildOpenFinanceImportPrompt();
+    expect(importPrompt, contains('import_transactions'));
+    expect(importPrompt, contains('get_data_import_guide'));
+    expect(importPrompt, contains('confirmação'));
 
     final statements = buildStatementsImportPrompt();
     expect(statements, contains('import_transactions'));

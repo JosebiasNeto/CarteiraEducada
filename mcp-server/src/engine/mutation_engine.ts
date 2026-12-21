@@ -1513,7 +1513,7 @@ export class MutationEngine {
   private buildAssistantGuidance(openFinanceStatus: OpenFinanceGuidanceStatus) {
     return {
       confirmationRule:
-        'OBRIGATÓRIO: Mesmo quando os dados vierem do Open Finance (Belvo) dos últimos 3 extratos, ' +
+        'OBRIGATÓRIO: Mesmo quando os dados vierem do Open Finance (Cumbuca, Belvo, UPX ou outro) dos últimos 3 extratos, ' +
         'NUNCA grave receitas fixas, despesas fixas ou metas de cartão automaticamente antes de apresentar ' +
         'um resumo claro e pedir confirmação explícita do usuário ("posso confirmar e salvar assim?").',
       dataCollectionFunnel: {
@@ -1523,11 +1523,11 @@ export class MutationEngine {
           'padrões de receitas fixas, despesas fixas do caixa e faturas de cartão. Mostre a lista sugerida ' +
           'e peça confirmação item a item (e qual meta mensal ele quer para cada cartão) antes de gravar.',
         step2_recommendBelvo:
-          'Se o usuário NÃO tiver Open Finance conectado, recomende primeiro que ele conecte a própria IA ao Belvo ' +
+          'Se o usuário NÃO tiver Open Finance conectado, recomende primeiro que ele conecte a própria IA a conectores gratuitos de Open Finance (Cumbuca, Belvo ou UPX; se tiver mais de uma conta, pode usar mais de um) ' +
           'para importar os 3 últimos extratos com segurança (sem o Carteira Educada pedir senha de banco). ' +
           'Chame `get_data_import_guide` para entregar o passo a passo com links.',
         step3_manualFallback:
-          'Se ele não tiver ou não quiser usar Belvo, instrua de forma prática: ' +
+          'Se ele não tiver ou não quiser usar conectores de Open Finance, instrua de forma prática: ' +
           '(a) baixar e enviar os extratos bancários dos últimos 3 meses (PDF/CSV); ' +
           '(b) enviar a fatura do cartão de crédito ou prints da tela do cartão para definir as metas e o gasto atual. ' +
           'Para lançar o caixa em lote use `import_transactions` (dryRun primeiro, com deduplicação).',
@@ -1711,7 +1711,7 @@ export class MutationEngine {
 
     if (!settings || settings.openFinanceGuidanceStatus === 'not_asked') {
       missingSteps.push(
-        'Perguntar se o usuário usa Open Finance por conta própria (ex.: Belvo conectado na IA) ou se prefere enviar extratos bancários e faturas de cartão dos últimos meses.',
+        'Perguntar se o usuário usa Open Finance por conta própria (ex.: Cumbuca, Belvo ou UPX conectado na IA) ou se prefere enviar extratos bancários e faturas de cartão dos últimos meses.',
       );
     }
     if (!hasInitialInvestment) {

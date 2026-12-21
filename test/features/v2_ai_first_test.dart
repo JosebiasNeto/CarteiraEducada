@@ -163,7 +163,7 @@ void main() {
       );
       expect(find.byKey(const Key('category-breakdown-card')), findsOneWidget);
 
-      // 4. Conectar IA (MCP): valida botões Claude/ChatGPT com prompt guiado, URL e Belvo.
+      // 4. Conectar IA (MCP): valida botões Claude/ChatGPT com prompt guiado, URL e conectores.
       await tester.tap(find.byKey(const Key('home-connect-ai')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('open-claude-mcp')), findsOneWidget);
@@ -171,9 +171,9 @@ void main() {
       expect(find.textContaining('Gemini'), findsNothing);
       expect(find.byKey(const Key('mcp-endpoint-url')), findsOneWidget);
       expect(find.text('https://carteiraeducada.web.app/mcp'), findsOneWidget);
-      expect(find.byKey(const Key('open-belvo-panorama')), findsOneWidget);
-      expect(find.byKey(const Key('copy-belvo-mcp-url')), findsOneWidget);
-      expect(find.byKey(const Key('belvo-import-claude')), findsOneWidget);
+      expect(find.byKey(const Key('multi-connector-tip')), findsOneWidget);
+      expect(find.byKey(const Key('open-site-Cumbuca')), findsOneWidget);
+      expect(find.byKey(const Key('copy-url-Belvo')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('open-claude-mcp')));
       await tester.pumpAndSettle();

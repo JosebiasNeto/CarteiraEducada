@@ -13,14 +13,20 @@
 <li><b>ChatGPT:</b> <a href="https://chatgpt.com/#settings/Connectors">Configurações &gt; Conectores</a> (ative o Modo Desenvolvedor, se pedir) &gt; crie um conector MCP com a URL.</li>
 </ul>
 
-<h2>2A. Opção Belvo (Open Finance, automático)</h2>
+<h2>2A. Conectores gratuitos de Open Finance (automático)</h2>
+<p>Existem vários conectores gratuitos que ligam seus bancos à sua IA. Eles costumam liberar de graça o acesso a <b>uma conta</b> (ou a um número limitado de consultas). <b>Se você tem mais de uma conta ou banco, use mais de um conector</b> e peça à IA para juntar tudo no Carteira Educada. As condições mudam com o tempo: confirme os limites no site de cada provedor.</p>
+<ul>
+<li><b>Cumbuca:</b> gratuito e sem criar conta (CPF + autorização do banco). URL do conector: <code>https://mcp.cumbuca.com/mcp</code> · <a href="https://cumbuca.com">cumbuca.com</a></li>
+<li><b>Belvo:</b> autorize seus dados em <a href="https://panorama.belvo.com">panorama.belvo.com</a> e depois adicione o conector <code>https://panorama-mcp.belvo.com/mcp</code></li>
+<li><b>UPX (Banco MCP):</b> crie a conta grátis em <a href="https://banco.mcp.ai">banco.mcp.ai</a>, conecte o banco e copie a URL do conector mostrada no painel.</li>
+</ul>
 <ol>
-<li>Autorize seus dados em <a href="https://panorama.belvo.com">panorama.belvo.com</a> e conclua o consentimento do seu banco.</li>
-<li>Adicione um conector personalizado na sua IA com a URL <code>https://panorama-mcp.belvo.com/mcp</code> (mesmos menus do passo 1).</li>
-<li>Aprove o login. O acesso é só de leitura e você pode revogar quando quiser no painel da Belvo.</li>
-<li>Peça à IA: <i>"Importe meus últimos 3 meses pela Belvo no Carteira Educada."</i></li>
+<li>Escolha um conector (ou mais de um).</li>
+<li>Adicione um conector personalizado na sua IA com a URL dele (mesmos menus do passo 1).</li>
+<li>Autorize seu banco quando pedir. O acesso é só de leitura e você revoga quando quiser.</li>
+<li>Peça à IA: <i>"Importe meus últimos 3 meses no Carteira Educada."</i></li>
 </ol>
-<div class="box"><b>Prompt pronto</b><br><span id="p1">Use o conector da Belvo desta conversa para listar minhas contas e transações dos últimos 3 meses e importe no meu Carteira Educada via MCP. Separe caixa, pagamentos de fatura e compras de cartão, simule antes com import_transactions (dryRun) e só grave depois da minha confirmação.</span><br><button onclick="copiar('p1')">Copiar</button></div>
+<div class="box"><b>Prompt pronto</b><br><span id="p1">Use os conectores de Open Finance ativos nesta conversa (Cumbuca, Belvo, UPX ou outro) para listar minhas contas e transações dos últimos 3 meses e importe no meu Carteira Educada via MCP. Se eu tiver mais de um conector, junte todos. Separe caixa, pagamentos de fatura e compras de cartão, simule antes com import_transactions (dryRun) e só grave depois da minha confirmação.</span><br><button onclick="copiar('p1')">Copiar</button></div>
 
 <h2>2B. Opção extratos e faturas</h2>
 <ul>
@@ -33,7 +39,7 @@
 <div class="box"><b>Prompt pronto</b><br><span id="p2">Vou te enviar extratos dos últimos 3 meses e a fatura dos meus cartões. Separe caixa, pagamentos de fatura e compras de cartão, simule o caixa com import_transactions (dryRun), atualize as faturas e só grave depois da minha confirmação, sem duplicar.</span><br><button onclick="copiar('p2')">Copiar</button></div>
 
 <h2>Privacidade</h2>
-<p>Seus dados passam pela sua própria IA e pelo conector que você escolher. A Belvo é um serviço independente do Carteira Educada, que nunca pede senha de banco. A IA mostra um resumo e pede sua confirmação antes de gravar, e você pode desfazer pelo Histórico da IA no app.</p>
+<p>Seus dados passam pela sua própria IA e pelo conector que você escolher. Os conectores são serviços independentes do Carteira Educada, que nunca pede senha de banco. A IA mostra um resumo e pede sua confirmação antes de gravar, e você pode desfazer pelo Histórico da IA no app.</p>
 <p><a href="privacidade.html">Política de privacidade</a> · <a href="index.html">Início</a></p>
 <script>function copiar(id){navigator.clipboard.writeText(document.getElementById(id).textContent)}</script>
 </body></html>
