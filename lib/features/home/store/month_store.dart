@@ -64,36 +64,32 @@ class MonthStore {
 
   late final summary = computed(() => MonthSummary.of(entries.value));
 
-  /// Apenas lançamentos efetivamente realizados no mês selecionado.
-  /// Meses futuros ficam obrigatoriamente vazios na aba Mês atual.
-  late final realizedEntries = computed<List<MonthEntry>>(() {
-    final month = _selectedMonth.value;
-    if (isFuture.value || isProjection.value) return const [];
-    final stored = _stored.value;
-    if (stored == null || stored.$1 != month) return const [];
-    return stored.$2
-        .where((e) => e.isDone && !e.isSkipped && !e.isCardDetail)
+  /// Receitas ou despesas do mês, já realizadas ou ainda esperadas. As faturas
+  /// entram nas despesas, depois das contas. O que foi removido do mês e o
+  /// detalhe de fatura ficam fora.
+  List<MonthEntry> _flow({required bool incomes, required bool done}) {
+    final list = entries.value
+        .where(
+          (e) =>
+              (e.kind == EntryKind.income) == incomes &&
+              e.isDone == done &&
+              !e.isSkipped &&
+              !e.isCardDetail,
+        )
         .toList();
-  });
+    return [
+      ...list.where((e) => e.kind != EntryKind.card),
+      ...list.where((e) => e.kind == EntryKind.card),
+    ];
+  }
 
-  late final realizedIncomes = computed<List<MonthEntry>>(
-    () => realizedEntries.value
-        .where((e) => e.kind == EntryKind.income)
-        .toList(),
+  late final realizedIncomes = computed(() => _flow(incomes: true, done: true));
+  late final pendingIncomes = computed(() => _flow(incomes: true, done: false));
+  late final realizedExpenses = computed(
+    () => _flow(incomes: false, done: true),
   );
-
-  late final realizedExpenses = computed<List<MonthEntry>>(
-    () => realizedEntries.value
-        .where((e) => e.kind == EntryKind.expense)
-        .toList(),
-  );
-
-  late final realizedIncomesCents = computed<int>(
-    () => realizedIncomes.value.fold(0, (sum, e) => sum + e.valueCents),
-  );
-
-  late final realizedExpensesCents = computed<int>(
-    () => realizedExpenses.value.fold(0, (sum, e) => sum + e.valueCents),
+  late final pendingExpenses = computed(
+    () => _flow(incomes: false, done: false),
   );
 
   void startListening() {

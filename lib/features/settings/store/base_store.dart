@@ -49,9 +49,6 @@ class BaseStore {
   late final activeRecurring = computed(
     () => _recurring.value.where((i) => i.isActiveOrFuture(today)).toList(),
   );
-  late final activeAnnual = computed(
-    () => _annual.value.where((i) => i.isActiveOrFuture(today)).toList(),
-  );
   late final activeCards = computed(
     () => _cards.value.where((c) => c.isActiveOrFuture(today)).toList(),
   );

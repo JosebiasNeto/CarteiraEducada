@@ -2,17 +2,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../design_system/design_system.dart';
 import '../../../domain/models/models.dart';
-import '../../../domain/rules/month_summary.dart';
 import 'entry_tile.dart';
 
 /// O que identifica um lançamento na lista, além do nome e do valor.
-String? entryTags(MonthEntry e, {bool realizedOnly = false}) {
+String? entryTags(MonthEntry e) {
+  final category = e.category?.trim() ?? '';
   final tags = [
+    if (e.kind == EntryKind.card && e.isDone) 'fatura do cartão',
     if (e.source == EntrySource.annual) 'anual',
-    if (realizedOnly && e.source == EntrySource.oneOff) 'avulsa',
+    if (e.source == EntrySource.oneOff) 'avulsa',
     if (e.source == EntrySource.adjustment) 'ajuste',
-    if (realizedOnly && e.category != null && e.category!.trim().isNotEmpty)
-      e.category!.trim(),
+    if (category.isNotEmpty) category,
     if (e.isInvestmentMove)
       e.kind == EntryKind.income
           ? 'saque do investimento'
@@ -21,54 +21,83 @@ String? entryTags(MonthEntry e, {bool realizedOnly = false}) {
   return tags.isEmpty ? null : tags.join(' · ');
 }
 
-/// Seção somente leitura da aba Mês atual.
+/// Card da aba Mês atual (somente leitura): o realizado contra o esperado no
+/// cabeçalho e, dentro, o que já aconteceu seguido do que falta.
 class EntrySection extends StatelessWidget {
   const EntrySection({
     super.key,
     required this.title,
-    required this.entries,
-    this.emptyText,
-    this.realizedOnly = false,
+    required this.icon,
+    required this.tone,
+    required this.realizedCents,
+    required this.expectedCents,
+    required this.realized,
+    required this.pending,
+    required this.emptyText,
   });
 
   final String title;
-  final Iterable<MonthEntry> entries;
-  final String? emptyText;
-  final bool realizedOnly;
+  final IconData icon;
+  final AppBadgeTone tone;
+  final int realizedCents;
+  final int expectedCents;
+  final List<MonthEntry> realized;
+  final List<MonthEntry> pending;
+  final String emptyText;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final list = entries.toList();
-    final totalCents = realizedOnly
-        ? list.fold<int>(0, (sum, e) => sum + e.valueCents)
-        : totalOf(list);
-    return CollapsibleSection(
-      title: title,
-      totalCents: totalCents,
-      children: [
-        for (var i = 0; i < list.length; i++) ...[
-          if (i > 0) Divider(height: 1, indent: 52, color: colors.border),
-          EntryTile(
-            entry: list[i],
-            realizedOnly: realizedOnly,
-            subtitle: entryTags(list[i], realizedOnly: realizedOnly),
-          ),
-        ],
-        if (list.isEmpty && emptyText != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.md,
+    final textTheme = Theme.of(context).textTheme;
+    final list = [...realized, ...pending];
+    return AppCard(
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: ExpansionTile(
+        initiallyExpanded: true,
+        shape: const Border(),
+        collapsedShape: const Border(),
+        tilePadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
+        ),
+        iconColor: colors.textSecondary,
+        collapsedIconColor: colors.textSecondary,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                AppIconBadge(icon, tone: tone, size: 30, iconSize: 16),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(child: Text(title, style: textTheme.titleMedium)),
+              ],
             ),
-            child: Text(
-              emptyText!,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: colors.textSecondary,
+            const SizedBox(height: AppSpacing.xs),
+            ValueRow('Realizadas', realizedCents, bold: true, large: true),
+            ValueRow('Esperadas', expectedCents),
+          ],
+        ),
+        children: [
+          Divider(height: 1, color: colors.border),
+          for (var i = 0; i < list.length; i++) ...[
+            if (i > 0) Divider(height: 1, indent: 52, color: colors.border),
+            EntryTile(entry: list[i], subtitle: entryTags(list[i])),
+          ],
+          if (list.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
+              ),
+              child: Text(
+                emptyText,
+                style: textTheme.bodySmall?.copyWith(
+                  color: colors.textSecondary,
+                ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }

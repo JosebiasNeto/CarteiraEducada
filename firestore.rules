@@ -62,16 +62,19 @@ rules_version = '2';
 // 10. Collection: users/{uid}/reports/{reportId}/investmentMoves/{moveId} (somente leitura)
 //     - monthKey: int, amountCents: int, note: string|null, createdAt: timestamp
 //
-// 11. Collection: users/{uid}/reports/{reportId}/insights/{insightId} (somente leitura)
+// 11. Collection: users/{uid}/reports/{reportId}/investmentSnapshots/{monthKey} (somente leitura pelo dono)
+//     - monthKey: int, totalCents: int, banks: list, updatedAt: string
+//
+// 12. Collection: users/{uid}/reports/{reportId}/insights/{insightId} (somente leitura)
 //     - title: string, body: string, severity: string, monthKey: int|null,
 //       createdAt: timestamp, dismissed: bool
 //
-// 12. Collection: users/{uid}/reports/{reportId}/mutations/{mutationId} (somente leitura)
+// 13. Collection: users/{uid}/reports/{reportId}/mutations/{mutationId} (somente leitura)
 //     - seq: int, createdAt: timestamp, toolName: string, clientName: string,
 //       summary: string, entityKey: string, dependsOnEntities: list, ops: list,
 //       status: string, undoneAt: timestamp|null, undoneByRootId: string|null
 //
-// 13. Coleções internas OAuth 2.1 (bloqueadas para todos os clientes):
+// 14. Coleções internas OAuth 2.1 (bloqueadas para todos os clientes):
 //     - oauthClients/{clientId}
 //     - oauthCodes/{codeId}
 //     - oauthTokens/{tokenId}
@@ -252,6 +255,11 @@ service cloud.firestore {
         }
 
         match /investmentMoves/{moveId} {
+          allow read: if isOwner(uid);
+          allow write: if false;
+        }
+
+        match /investmentSnapshots/{monthKey} {
           allow read: if isOwner(uid);
           allow write: if false;
         }

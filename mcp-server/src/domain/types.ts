@@ -56,8 +56,8 @@ export const LAYOUT_PRESET_CATALOG: Record<
   },
   investorFirst: {
     label: 'Investidor',
-    description: 'Destaca patrimônio acumulado, sobra para investir e curva de projeção.',
-    bestFor: 'Quem prioriza acompanhar aportes, rendimentos e independência financeira.',
+    description: 'Destaca valor investido, sobra para investir e curva de projeção.',
+    bestFor: 'Quem prioriza acompanhar patrimônio por banco, histórico de investimentos e projeção.',
   },
   cashflowPulse: {
     label: 'Pulso do Caixa',
@@ -155,16 +155,6 @@ export function nextMonthKey(monthKey: number): number {
   const year = Math.floor(monthKey / 100);
   const month = monthKey % 100;
   return month === 12 ? (year + 1) * 100 + 1 : year * 100 + (month + 1);
-}
-
-export function monthRange(from: number, to: number): number[] {
-  const out: number[] = [];
-  let cur = from;
-  while (cur <= to && out.length < 240) {
-    out.push(cur);
-    cur = nextMonthKey(cur);
-  }
-  return out;
 }
 
 export function formatCents(cents: number): string {
@@ -303,13 +293,19 @@ export interface MonthEntryDoc {
   updatedAt: string;
 }
 
-export interface InvestmentMoveDoc {
-  id: string;
-  monthKey: number;
+export interface InvestmentBankPosition {
+  name: string;
   amountCents: number;
-  note: string | null;
-  createdAt: string;
 }
+
+export interface InvestmentSnapshotDoc {
+  monthKey: number;
+  totalCents: number;
+  banks: InvestmentBankPosition[];
+  updatedAt: string;
+}
+
+export type InvestmentForecastType = 'deposito' | 'saque' | 'neutro';
 
 export interface InsightDoc {
   id: string;

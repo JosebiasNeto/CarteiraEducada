@@ -3,12 +3,12 @@ import 'package:signals/signals_flutter.dart';
 
 import '../../../app/setup.dart';
 import '../../../core/money/money.dart';
-import '../../../core/month/month_key.dart';
 import '../../../design_system/design_system.dart';
 import '../../../domain/models/models.dart';
 import '../../settings/store/base_store.dart';
 
-/// Mês base (100% leitura): o modelo recorrente e anual configurado via IA/MCP.
+/// Mês base (100% leitura): o modelo de cada mês, configurado via IA/MCP. Os
+/// itens anuais não aparecem aqui: entram só no mês em que ocorrem.
 class BaseScreen extends StatelessWidget {
   const BaseScreen({super.key});
 
@@ -21,18 +21,11 @@ class BaseScreen extends StatelessWidget {
       body: SignalBuilder(
         builder: (context) {
           final recurring = store.activeRecurring.value;
-          final annual = store.activeAnnual.value;
           final incomes = recurring
               .where((i) => i.kind == FlowKind.income)
               .toList();
           final expenses = recurring
               .where((i) => i.kind == FlowKind.expense)
-              .toList();
-          final annualExpenses = annual
-              .where((a) => a.currentOrNext(store.today).kind == FlowKind.expense)
-              .toList();
-          final annualIncomes = annual
-              .where((a) => a.currentOrNext(store.today).kind == FlowKind.income)
               .toList();
           final cards = store.activeCards.value;
           final totals = store.totals.value;
@@ -142,48 +135,6 @@ class BaseScreen extends StatelessWidget {
                       ),
                   ],
                 ),
-                CollapsibleSection(
-                  key: const Key('base-annual-expenses'),
-                  title: 'Despesas anuais',
-                  hint: 'Contas pontuais do ano (IPVA, IPTU, seguros)',
-                  totalCents: annualExpenses.fold<int>(
-                    0,
-                    (sum, a) => sum + a.currentOrNext(store.today).amountCents,
-                  ),
-                  children: [
-                    for (var i = 0; i < annualExpenses.length; i++) ...[
-                      if (i > 0)
-                        Divider(height: 1, indent: 16, color: colors.border),
-                      _annualTile(context, store, annualExpenses[i]),
-                    ],
-                    if (annualExpenses.isEmpty)
-                      _emptyHint(
-                        context,
-                        'Nenhuma despesa anual registrada ainda.',
-                      ),
-                  ],
-                ),
-                CollapsibleSection(
-                  key: const Key('base-annual-incomes'),
-                  title: 'Receitas anuais',
-                  hint: 'Entradas pontuais do ano (13º, bônus, restituição)',
-                  totalCents: annualIncomes.fold<int>(
-                    0,
-                    (sum, a) => sum + a.currentOrNext(store.today).amountCents,
-                  ),
-                  children: [
-                    for (var i = 0; i < annualIncomes.length; i++) ...[
-                      if (i > 0)
-                        Divider(height: 1, indent: 16, color: colors.border),
-                      _annualTile(context, store, annualIncomes[i]),
-                    ],
-                    if (annualIncomes.isEmpty)
-                      _emptyHint(
-                        context,
-                        'Nenhuma receita anual registrada ainda.',
-                      ),
-                  ],
-                ),
               ],
             ),
           );
@@ -275,31 +226,6 @@ class BaseScreen extends StatelessWidget {
             ),
       trailing: Text(
         formatCents(shown.goalCents),
-        style: AppTypography.moneyMedium(colors.textPrimary),
-      ),
-    );
-  }
-
-  Widget _annualTile(BuildContext context, BaseStore store, AnnualItem item) {
-    final colors = context.appColors;
-    final shown = item.currentOrNext(store.today);
-    final activeNow = item.at(store.today) != null;
-    final parts = [
-      MonthKey.monthNames[shown.monthOfYear - 1],
-      if (!activeNow && shown.validFrom != null)
-        'a partir de ${shown.validFrom!.label}',
-    ];
-    return ListTile(
-      title: Text(shown.name),
-      subtitle: Text(
-        parts.join(' · '),
-        style: Theme.of(context)
-            .textTheme
-            .bodySmall
-            ?.copyWith(color: colors.textSecondary),
-      ),
-      trailing: Text(
-        formatCents(shown.amountCents),
         style: AppTypography.moneyMedium(colors.textPrimary),
       ),
     );

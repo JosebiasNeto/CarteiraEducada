@@ -63,7 +63,7 @@ class CardFocusHeroCard extends StatelessWidget {
   }
 }
 
-/// Destaque do modo `investorFirst`: patrimônio acumulado, sobra mensal e curva projetada.
+/// Destaque do modo `investorFirst`: valor investido (ou projetado, no futuro), sobra mensal e curva projetada.
 class InvestorFirstHomeCard extends StatelessWidget {
   const InvestorFirstHomeCard({
     super.key,
@@ -71,14 +71,14 @@ class InvestorFirstHomeCard extends StatelessWidget {
     required this.monthlySurplusCents,
     required this.annualRateLabel,
     required this.sparklinePoints,
-    this.isEstimated = false,
+    this.isProjected = false,
   });
 
   final int balanceCents;
   final int monthlySurplusCents;
   final String annualRateLabel;
   final List<AppSparklinePoint> sparklinePoints;
-  final bool isEstimated;
+  final bool isProjected;
 
   @override
   Widget build(BuildContext context) {
@@ -93,7 +93,7 @@ class InvestorFirstHomeCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            isEstimated ? 'PATRIMÔNIO ESTIMADO' : 'PATRIMÔNIO & APORTE',
+            isProjected ? 'VALOR PROJETADO' : 'VALOR INVESTIDO',
             style: AppTypography.eyebrow(colors.brandGold),
           ),
           const SizedBox(height: AppSpacing.xs),

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:carteira_educada/app/setup.dart';
 import 'package:carteira_educada/core/month/month_key.dart';
+import 'package:carteira_educada/domain/models/models.dart';
 import 'package:carteira_educada/features/ai/store/ai_history_store.dart';
 import 'package:carteira_educada/features/home/store/month_store.dart';
 import 'package:carteira_educada/features/investments/store/investment_store.dart';
@@ -46,27 +47,52 @@ void main() {
     expect(month.entries.value, isNotEmpty);
   });
 
-  test('realizedEntries traz apenas done no presente/passado e zera no futuro', () async {
-    // Mês atual (dec): demo tem Salário e Aluguel done; Condomínio pending.
-    expect(month.realizedIncomes.value.map((e) => e.name), ['Salário']);
-    expect(month.realizedExpenses.value.map((e) => e.name), ['Aluguel']);
-    expect(month.realizedIncomesCents.value, 950000);
-    expect(month.realizedExpensesCents.value, 240000);
+  test('separa o realizado do que falta em qualquer mês', () async {
+    List<String> names(List<MonthEntry> list) => [for (final e in list) e.name];
 
-    // Mês passado sem dados gravados (out/2026): vazio.
-    month.selectMonth(const MonthKey(2026, 10));
+    // Mês atual (dez): Salário e Aluguel feitos; o resto ainda é esperado.
+    expect(names(month.realizedIncomes.value), ['Salário']);
+    expect(month.pendingIncomes.value, isEmpty);
+    expect(names(month.realizedExpenses.value), ['Aluguel']);
+    expect(names(month.pendingExpenses.value), [
+      'Condomínio e Energia',
+      'Nubank •1234',
+      'Itaú Black •8899',
+    ]);
+
+    // Mês passado: as faturas pagas entram nas despesas realizadas.
+    month.goPrevious();
     await settle();
-    expect(month.realizedEntries.value, isEmpty);
-    expect(month.realizedIncomesCents.value, 0);
-    expect(month.realizedExpensesCents.value, 0);
+    expect(names(month.realizedExpenses.value), [
+      'Aluguel',
+      'Condomínio e Energia',
+      'Nubank •1234',
+      'Itaú Black •8899',
+    ]);
+    expect(month.pendingExpenses.value, isEmpty);
 
-    // Mês futuro (jan/2027): obrigatoriamente zerado.
+    // Mês futuro: nada realizado, tudo esperado (com o anual do mês).
     month.selectMonth(dec.next);
     await settle();
-    expect(month.isFuture.value, isTrue);
-    expect(month.realizedEntries.value, isEmpty);
-    expect(month.realizedIncomesCents.value, 0);
-    expect(month.realizedExpensesCents.value, 0);
+    expect(month.realizedIncomes.value, isEmpty);
+    expect(month.realizedExpenses.value, isEmpty);
+    expect(names(month.pendingIncomes.value), ['Salário']);
+    expect(names(month.pendingExpenses.value), contains('IPVA'));
+  });
+
+  test('valor investido é o informado; o futuro é só projeção', () async {
+    expect(investment.investedIn(dec.previous)?.totalCents, 1810000);
+    expect(investment.investedIn(dec)?.totalCents, 2050000);
+    expect(investment.projectedIn(dec), isNull);
+
+    expect(investment.investedIn(dec.next)?.totalCents, 2050000);
+    expect(investment.projectedIn(dec.next)?.projectedCents, 2050000 + 235000);
+    expect(investment.startingCentsFor(dec.next), 2050000 + 235000);
+
+    // Desfazer o valor do mês volta ao último informado antes dele.
+    await aiHistory.undoMutation('mut_1');
+    await settle();
+    expect(investment.investedIn(dec)?.totalCents, 1810000);
   });
 
   test('expõe o relatório padrão em modo leitura', () async {

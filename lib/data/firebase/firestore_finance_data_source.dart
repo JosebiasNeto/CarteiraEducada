@@ -222,32 +222,13 @@ class FirestoreFinanceDataSource implements FinanceDataSource {
       );
 
   @override
-  Stream<List<MonthEntry>> watchDoneEntries() => _switchByActiveReport((
-    reportId,
-  ) {
-    final monthsCol = _reportDoc(reportId).collection('months');
-    return monthsCol.snapshots().asyncMap((monthsSnap) async {
-      final result = <MonthEntry>[];
-      for (final mDoc in monthsSnap.docs) {
-        final entriesSnap = await mDoc.reference
-            .collection('entries')
-            .where('status', isEqualTo: 'done')
-            .get();
-        for (final eDoc in entriesSnap.docs) {
-          result.add(_mapEntry(eDoc.id, eDoc.data()));
-        }
-      }
-      return result;
-    });
-  });
-
-  @override
-  Stream<List<InvestmentMove>> watchMoves() => _switchByActiveReport(
-    (reportId) => _reportDoc(reportId)
-        .collection('investmentMoves')
-        .snapshots()
-        .map((s) => s.docs.map((d) => _mapMove(d.id, d.data())).toList()),
-  );
+  Stream<List<InvestmentSnapshot>> watchInvestmentSnapshots() =>
+      _switchByActiveReport(
+        (reportId) => _reportDoc(reportId)
+            .collection('investmentSnapshots')
+            .snapshots()
+            .map((s) => [for (final d in s.docs) ?_mapSnapshot(d.id, d.data())]),
+      );
 
   @override
   Stream<List<AiInsight>> watchInsights() => _switchByActiveReport(
@@ -472,13 +453,27 @@ class FirestoreFinanceDataSource implements FinanceDataSource {
     return Map.unmodifiable(out);
   }
 
-  InvestmentMove _mapMove(String remoteId, Map<String, dynamic> d) =>
-      InvestmentMove(
-        id: _intIdFor('move:$remoteId'),
-        monthKey: _parseMonth(d['monthKey']) ?? today,
-        amountCents: (d['amountCents'] as num?)?.toInt() ?? 0,
-        note: d['note'] as String?,
-      );
+  /// `null` quando o documento não diz de que mês é ou não tem total.
+  InvestmentSnapshot? _mapSnapshot(String remoteId, Map<String, dynamic> d) {
+    final month = int.tryParse(remoteId);
+    final total = d['totalCents'];
+    if (month == null || month < 200001 || month > 210012) return null;
+    if (month % 100 < 1 || month % 100 > 12 || total is! num) return null;
+    final rawBanks = d['banks'];
+    return InvestmentSnapshot(
+      monthKey: MonthKey.fromInt(month),
+      totalCents: total.toInt(),
+      banks: [
+        if (rawBanks is List)
+          for (final raw in rawBanks)
+            if (raw is Map && raw['amountCents'] is num)
+              BankBalance(
+                name: '${raw['name'] ?? ''}',
+                amountCents: (raw['amountCents'] as num).toInt(),
+              ),
+      ],
+    );
+  }
 
   AiInsight _mapInsight(String id, Map<String, dynamic> d) => AiInsight(
     id: id,

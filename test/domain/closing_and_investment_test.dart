@@ -8,155 +8,84 @@ const nov = MonthKey(2026, 11);
 const dec = MonthKey(2026, 12);
 const jan = MonthKey(2027, 1);
 
-MonthEntry entry(
-  int cents, {
-  MonthKey month = dec,
-  EntryKind kind = EntryKind.expense,
-  EntryStatus status = EntryStatus.done,
-  int? paidWithCardId,
-  bool isInvestmentMove = false,
-}) => MonthEntry(
-  monthKey: month,
-  kind: kind,
-  source: EntrySource.oneOff,
-  name: 'Item',
-  baseCents: cents,
-  plannedCents: cents,
-  status: status,
-  paidWithCardId: paidWithCardId,
-  isInvestmentMove: isInvestmentMove,
-);
+const jun = MonthKey(2027, 6);
 
-InvestmentLedger ledger(
-  List<MonthEntry> entries, {
-  MonthKey first = nov,
-  List<InvestmentMove> moves = const [],
-}) => InvestmentLedger(
-  settings: AppSettings(firstMonth: first, initialInvestmentCents: 1000000),
-  entries: entries,
-  moves: moves,
-);
+InvestmentSnapshot informed(MonthKey month, int cents) =>
+    InvestmentSnapshot(monthKey: month, totalCents: cents);
 
 void main() {
   group('valor investido', () {
-    test('sobra entra, falta sai, mês a mês', () {
-      final l = ledger([
-        entry(500000, month: nov, kind: EntryKind.income),
-        entry(200000, month: nov),
-        entry(100000, month: nov, kind: EntryKind.card),
-        entry(50000),
-      ]);
-      expect(l.balanceAtStartOf(nov), 1000000);
-      expect(l.balanceAtEndOf(nov), 1200000);
-      expect(l.balanceAtEndOf(dec), 1150000);
-      expect(l.balanceAtEndOf(jan), 1150000);
-      expect((l.incomesIn(nov), l.expensesIn(nov)), (500000, 200000));
-      expect(l.invoicesIn(nov), 100000);
+    test('vale sempre o último valor informado até o mês', () {
+      final snapshots = [informed(jan, 300), informed(nov, 100)];
+      expect(investedAt(snapshots, nov.previous), isNull);
+      expect(investedAt(snapshots, nov)?.totalCents, 100);
+      expect(investedAt(snapshots, dec)?.totalCents, 100);
+      expect(investedAt(snapshots, jan.next)?.totalCents, 300);
     });
 
-    test('só o executado conta', () {
-      final l = ledger([
-        entry(1, status: EntryStatus.pending),
-        entry(1, status: EntryStatus.skipped),
-      ]);
-      expect(l.balanceAtEndOf(dec), 1000000);
+    test('conta antiga: o valor inicial vale como o informado no 1º mês', () {
+      const settings = AppSettings(
+        firstMonth: nov,
+        initialInvestmentCents: 1000,
+      );
+      expect(
+        effectiveInvestmentSnapshots(settings, [
+          informed(jan, 300),
+          informed(dec, 200),
+        ]).map((s) => (s.monthKey, s.totalCents)),
+        [(nov, 1000), (dec, 200), (jan, 300)],
+      );
+      // O informado no próprio mês vale mais que o inicial antigo.
+      expect(
+        effectiveInvestmentSnapshots(settings, [informed(nov, 700)])
+            .single
+            .totalCents,
+        700,
+      );
+      expect(
+        effectiveInvestmentSnapshots(const AppSettings(firstMonth: nov), []),
+        isEmpty,
+      );
     });
 
-    test('despesa no cartão, depósito e saque não mudam o valor', () {
-      final l = ledger([
-        entry(100, paidWithCardId: 1),
-        entry(200, isInvestmentMove: true),
-        entry(300, kind: EntryKind.income, isInvestmentMove: true),
-      ]);
-      expect(l.balanceAtEndOf(dec), 1000000);
-    });
-
-    test('rendimento soma e prejuízo diminui', () {
-      final l = ledger(
-        const [],
-        moves: const [
-          InvestmentMove(id: 1, monthKey: nov, amountCents: 5000),
-          InvestmentMove(id: 2, monthKey: dec, amountCents: -20000),
+    test('o que falta separar por banco nunca é negativo', () {
+      InvestmentSnapshot at(int total) => InvestmentSnapshot(
+        monthKey: dec,
+        totalCents: total,
+        banks: const [
+          BankBalance(name: 'A', amountCents: 300),
+          BankBalance(name: 'B', amountCents: 200),
         ],
       );
-      expect(l.balanceAtEndOf(nov), 1005000);
-      expect(l.balanceAtEndOf(dec), 985000);
-      expect(l.movesIn(dec), -20000);
-      expect((l.gainsIn(nov), l.lossesIn(nov)), (5000, 0));
-      expect((l.gainsIn(dec), l.lossesIn(dec)), (0, 20000));
+      expect(at(800).unallocatedCents, 300);
+      expect(at(500).unallocatedCents, 0);
+      expect(at(400).unallocatedCents, 0);
     });
 
-    test('meses antes do valor inicial não contam', () {
-      final l = ledger(
-        [entry(100, month: nov)],
-        first: dec,
-        moves: const [
-          InvestmentMove(id: 1, monthKey: nov, amountCents: 999),
-        ],
-      );
-      expect(l.counts(nov), isFalse);
-      expect(l.balanceAtEndOf(dec), 1000000);
-    });
-
-    test('investmentSnapshotAt retorna realizado até hoje e estimado no futuro', () {
-      final l = ledger([
-        entry(200000, month: dec, kind: EntryKind.income),
-        entry(50000, month: dec),
-      ], first: nov);
-
-      final pastSnap = investmentSnapshotAt(
-        ledger: l,
-        month: nov,
+    test('a projeção soma a sobra de cada mês ao valor atual', () {
+      InvestedValueProjection project(
+        MonthKey month,
+        int Function(MonthKey) surplus,
+      ) => projectInvestedValue(
+        currentCents: 1150000,
+        month: month,
         today: dec,
-        monthlySurplusFor: (_) => 300000,
+        monthlySurplusFor: surplus,
       );
-      expect(pastSnap.isEstimated, isFalse);
-      expect(pastSnap.balanceCents, 1000000);
-      expect(pastSnap.monthsAhead, 0);
 
-      final todaySnap = investmentSnapshotAt(
-        ledger: l,
-        month: dec,
-        today: dec,
-        monthlySurplusFor: (_) => 300000,
-      );
-      expect(todaySnap.isEstimated, isFalse);
-      expect(todaySnap.balanceCents, 1150000);
-      expect(todaySnap.monthsAhead, 0);
+      final plus1 = project(jan, (_) => 300000);
+      expect((plus1.currentCents, plus1.addedCents), (1150000, 300000));
+      expect((plus1.projectedCents, plus1.monthsAhead), (1450000, 1));
 
-      final plus1 = investmentSnapshotAt(
-        ledger: l,
-        month: jan,
-        today: dec,
-        monthlySurplusFor: (_) => 300000,
+      // Respeita a variação da sobra mês a mês (ex.: cartão que encerra).
+      final plus6 = project(
+        jun,
+        (m) => m.isBefore(const MonthKey(2027, 4)) ? 100000 : 200000,
       );
-      expect(plus1.isEstimated, isTrue);
-      expect(plus1.realizedBaseCents, 1150000);
-      expect(plus1.estimatedAddedCents, 300000);
-      expect(plus1.balanceCents, 1450000);
-      expect(plus1.monthsAhead, 1);
+      expect((plus6.addedCents, plus6.monthsAhead), (900000, 6));
 
-      // Respeita variação da sobra mês a mês (ex.: cartão que encerra).
-      final plus6 = investmentSnapshotAt(
-        ledger: l,
-        month: const MonthKey(2027, 6),
-        today: dec,
-        monthlySurplusFor: (m) => m.isBefore(const MonthKey(2027, 4)) ? 100000 : 200000,
-      );
-      expect(plus6.isEstimated, isTrue);
-      expect(plus6.monthsAhead, 6);
-      expect(plus6.estimatedAddedCents, 3 * 100000 + 3 * 200000);
-      expect(plus6.balanceCents, 1150000 + 900000);
-
-      // Sobra zero ou negativa não diminui o saldo estimado.
-      final negativeSurplus = investmentSnapshotAt(
-        ledger: l,
-        month: jan,
-        today: dec,
-        monthlySurplusFor: (_) => -50000,
-      );
-      expect(negativeSurplus.estimatedAddedCents, 0);
-      expect(negativeSurplus.balanceCents, 1150000);
+      // Sobra negativa não diminui o valor projetado.
+      expect(project(jan, (_) => -50000).projectedCents, 1150000);
     });
   });
 

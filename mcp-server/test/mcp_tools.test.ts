@@ -1,4 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import {
+  computeMonthSummary,
+  effectiveInvestmentSnapshots,
+  investedAt,
+} from '../src/domain/calculations.js';
+import { InvestmentSnapshotDoc, MonthEntryDoc } from '../src/domain/types.js';
 import { MutationEngine } from '../src/engine/mutation_engine.js';
 import { InMemoryDataStore } from '../src/engine/store.js';
 import { buildDataImportGuide } from '../src/guides/data_import.js';
@@ -18,10 +24,14 @@ describe('MutationEngine — ciclo completo MCP + Undo em cascata', () => {
     expect(statusBefore.assistantGuidance.confirmationRule).toContain('NUNCA grave');
     expect(statusBefore.assistantGuidance.dataCollectionFunnel.step2_recommendBelvo).toContain('Belvo');
 
-    await engine.setInitialInvestment(ctx, {
-      initialInvestmentCents: 1000000,
-      firstMonth: '2026-12',
+    await engine.setOnboardingProgress(ctx, {
+      onboardingState: 'in_progress',
       openFinanceGuidanceStatus: 'manual_statements',
+    });
+
+    await engine.updateInvestmentBalance(ctx, {
+      month: '2026-12',
+      totalCents: 1000000,
     });
 
     const salaryMut = await engine.upsertRecurringItem(ctx, {
@@ -57,7 +67,9 @@ describe('MutationEngine — ciclo completo MCP + Undo em cascata', () => {
 
     const overview = await engine.getFinancialOverview('user_1', '2026-12');
     expect(overview.baseTotals.monthlySurplusToInvestCents).toBe(330000); // 8000 - 2200 - 2500
-    expect(overview.investmentBalanceCents).toBe(790000); // 10000 - 2100 (fatura paga)
+    expect(overview.investments.currentTotalCents).toBe(1000000); // fatura paga NÃO altera valor investido
+    expect(overview.investments.informedMonth).toBe('2026-12');
+    expect(overview.investments.projection).toBeNull();
     expect(overview.cards[0].categoryTotals).toEqual({
       Assinaturas: 15000,
       Alimentação: 195000,
@@ -192,10 +204,12 @@ describe('MutationEngine — ciclo completo MCP + Undo em cascata', () => {
     const engine = new MutationEngine(store, fixedNow);
     const ctx = { uid: 'user_check', clientName: 'Claude' };
 
-    await engine.setInitialInvestment(ctx, {
-      initialInvestmentCents: 500000,
-      firstMonth: '2026-12',
+    await engine.setOnboardingProgress(ctx, {
       openFinanceGuidanceStatus: 'uses_belvo',
+    });
+    await engine.updateInvestmentBalance(ctx, {
+      month: '2026-12',
+      totalCents: 500000,
     });
     await engine.upsertCard(ctx, { nickname: 'C6', goalCents: 100000 });
 
@@ -211,6 +225,9 @@ describe('MutationEngine — ciclo completo MCP + Undo em cascata', () => {
     };
     const tools = Object.keys(server._registeredTools ?? {});
     expect(tools).not.toContain('switch_or_create_report');
+    expect(tools).not.toContain('set_initial_investment');
+    expect(tools).not.toContain('add_investment_move');
+    expect(tools).toContain('update_investment_balance');
     expect(tools).toContain('batch_update_card_invoices');
     expect(tools).toContain('schedule_card_series');
   });
@@ -252,5 +269,279 @@ describe('MutationEngine — ciclo completo MCP + Undo em cascata', () => {
     expect(guide).toContain('https://panorama-mcp.belvo.com/mcp');
     expect(guide).toContain('UPX');
     expect(guide).toContain('mais de um conector');
+  });
+});
+
+describe('computeMonthSummary — esperado × realizado, cartões, avulsas e previsão', () => {
+  const makeEntry = (overrides: Partial<MonthEntryDoc> & Pick<MonthEntryDoc, 'id' | 'kind' | 'source' | 'plannedCents'>): MonthEntryDoc => ({
+    monthKey: 202612,
+    referenceMonthKey: null,
+    sourceId: null,
+    name: overrides.id,
+    baseCents: overrides.plannedCents,
+    actualCents: null,
+    goalCents: overrides.kind === 'card' ? overrides.plannedCents : null,
+    isInvestmentMove: false,
+    status: 'pending',
+    note: null,
+    updatedAt: '2026-12-17T15:00:00.000Z',
+    ...overrides,
+  });
+
+  it('pendente fixa entra no esperado (não no realizado), paga continua no esperado pelo plannedCents', () => {
+    const entries: MonthEntryDoc[] = [
+      makeEntry({ id: 'sal', kind: 'income', source: 'recurring', plannedCents: 800000, status: 'pending' }),
+      makeEntry({ id: 'aluguel', kind: 'expense', source: 'recurring', plannedCents: 200000, actualCents: 210000, status: 'done' }),
+      makeEntry({ id: 'luz', kind: 'expense', source: 'recurring', plannedCents: 30000, status: 'pending' }),
+      makeEntry({ id: 'skipped_exp', kind: 'expense', source: 'recurring', plannedCents: 99999, status: 'skipped' }),
+    ];
+
+    const summary = computeMonthSummary(entries);
+    expect(summary.expectedIncomesCents).toBe(800000);
+    expect(summary.realizedIncomesCents).toBe(0);
+    expect(summary.expectedExpensesCents).toBe(230000); // 200000 (planned) + 30000 (pending)
+    expect(summary.realizedExpensesCents).toBe(210000); // actualCents da paga
+    expect(summary.currentBalanceCents).toBe(-210000);
+    expect(summary.unplannedIncomesCents).toBe(0);
+    expect(summary.unplannedExpensesCents).toBe(0);
+    expect(summary.investmentForecastCents).toBe(560000); // 800000 - (210000 + 30000)
+    expect(summary.investmentForecastType).toBe('deposito');
+  });
+
+  it('cartão abaixo e acima da meta, fatura paga abaixo da meta e avulsas/isInvestmentMove', () => {
+    const entries: MonthEntryDoc[] = [
+      makeEntry({ id: 'sal', kind: 'income', source: 'recurring', plannedCents: 500000, actualCents: 500000, status: 'done' }),
+      makeEntry({ id: 'card_abaixo', kind: 'card', source: 'card', plannedCents: 200000, goalCents: 200000, actualCents: 120000, status: 'pending' }),
+      makeEntry({ id: 'card_acima', kind: 'card', source: 'card', plannedCents: 100000, goalCents: 100000, actualCents: 150000, status: 'pending' }),
+      makeEntry({ id: 'card_pago', kind: 'card', source: 'card', plannedCents: 100000, goalCents: 100000, actualCents: 80000, status: 'done' }),
+      makeEntry({ id: 'avulsa_inc', kind: 'income', source: 'oneOff', plannedCents: 40000, actualCents: 40000, status: 'done' }),
+      makeEntry({ id: 'avulsa_exp', kind: 'expense', source: 'adjustment', plannedCents: 25000, actualCents: 25000, status: 'done' }),
+      makeEntry({ id: 'aporte', kind: 'expense', source: 'oneOff', plannedCents: 100000, actualCents: 100000, status: 'done', isInvestmentMove: true }),
+    ];
+
+    const summary = computeMonthSummary(entries);
+    expect(summary.expectedIncomesCents).toBe(500000);
+    expect(summary.realizedIncomesCents).toBe(540000);
+    // expectedExpenses: card_abaixo max(200k,120k)=200k + card_acima max(100k,150k)=150k + card_pago max(100k,80k)=100k
+    expect(summary.expectedExpensesCents).toBe(450000);
+    // realizedExpenses: card_pago (80k) + avulsa_exp (25k) + aporte (100k)
+    expect(summary.realizedExpensesCents).toBe(205000);
+    expect(summary.currentBalanceCents).toBe(335000);
+    // unplanned ignora isInvestmentMove
+    expect(summary.unplannedIncomesCents).toBe(40000);
+    expect(summary.unplannedExpensesCents).toBe(25000);
+    // forecast: 500k + 40k - (200k + 150k + 80k + 25k) = 540k - 455k = 85k (ignora aporte!)
+    expect(summary.investmentForecastCents).toBe(85000);
+    expect(summary.investmentForecastType).toBe('deposito');
+  });
+
+  it('classifica saque e neutro em investmentForecastType', () => {
+    const saque = computeMonthSummary([
+      makeEntry({ id: 'r', kind: 'income', source: 'recurring', plannedCents: 100000 }),
+      makeEntry({ id: 'd', kind: 'expense', source: 'recurring', plannedCents: 150000 }),
+    ]);
+    expect(saque.investmentForecastCents).toBe(-50000);
+    expect(saque.investmentForecastType).toBe('saque');
+
+    const neutro = computeMonthSummary([
+      makeEntry({ id: 'r', kind: 'income', source: 'recurring', plannedCents: 100000 }),
+      makeEntry({ id: 'd', kind: 'expense', source: 'recurring', plannedCents: 100000 }),
+    ]);
+    expect(neutro.investmentForecastCents).toBe(0);
+    expect(neutro.investmentForecastType).toBe('neutro');
+  });
+});
+
+describe('Investimentos — snapshots informados, compatibilidade, travas, undo e projeção', () => {
+  const fixedNow = () => new Date('2026-12-17T15:00:00.000Z');
+
+  it('mantém compatibilidade com initialInvestmentCents gravado direto no store sem apagar dados antigos', async () => {
+    const store = new InMemoryDataStore();
+    await store.set('users/user_legacy/reports/default/settings/main', {
+      firstMonth: 202610,
+      initialInvestmentCents: 750000,
+      annualRateBps: 1375,
+      selicUpdatedAt: null,
+      onboardingState: 'in_progress',
+      openFinanceGuidanceStatus: 'manual_statements',
+    });
+
+    const engine = new MutationEngine(store, fixedNow);
+    const status = await engine.getOnboardingStatus('user_legacy');
+    expect(status.missingSteps.some((s) => s.includes('update_investment_balance'))).toBe(false);
+
+    const overview = await engine.getFinancialOverview('user_legacy', '2026-12');
+    expect(overview.investments.currentTotalCents).toBe(750000);
+    expect(overview.investments.informedMonth).toBe('2026-10');
+    expect(overview.investments.banks).toEqual([]);
+    expect(overview.investments.unallocatedCents).toBe(750000);
+
+    // Funções puras: snapshot no firstMonth substitui compatibilidade
+    const settings = { firstMonth: 202610, initialInvestmentCents: 750000 };
+    const snap: InvestmentSnapshotDoc = {
+      monthKey: 202610,
+      totalCents: 900000,
+      banks: [{ name: 'XP', amountCents: 900000 }],
+      updatedAt: '2026-10-30T00:00:00.000Z',
+    };
+    const effWithOverride = effectiveInvestmentSnapshots(settings, [snap]);
+    expect(effWithOverride).toHaveLength(1);
+    expect(investedAt(effWithOverride, 202612)?.totalCents).toBe(900000);
+    expect(investedAt(effWithOverride, 202609)).toBeNull();
+  });
+
+  it('receitas/despesas done não mudam valor investido; sobrescreve no mesmo mês e guarda histórico', async () => {
+    const store = new InMemoryDataStore();
+    const engine = new MutationEngine(store, fixedNow);
+    const ctx = { uid: 'user_inv', clientName: 'Claude' };
+
+    const missingStatus = await engine.getOnboardingStatus('user_inv');
+    expect(
+      missingStatus.missingSteps.some((s) =>
+        s.includes('Perguntar o valor atual investido, total e por banco, e gravar com update_investment_balance.'),
+      ),
+    ).toBe(true);
+
+    // Histórico: novembro
+    await engine.updateInvestmentBalance(ctx, {
+      month: '2026-11',
+      banks: [
+        { name: 'Nubank', amountCents: 300000 },
+        { name: 'XP', amountCents: 700000 },
+      ],
+    });
+    // Sobrescreve novembro
+    const overwrite = await engine.updateInvestmentBalance(ctx, {
+      month: '2026-11',
+      banks: [
+        { name: 'Nubank', amountCents: 350000 },
+        { name: 'XP', amountCents: 750000 },
+      ],
+    });
+    expect(overwrite.result.previousTotalCents).toBe(1000000);
+    expect(overwrite.result.snapshot.totalCents).toBe(1100000);
+
+    // Dezembro com soma < total (permitido, gera unallocatedCents)
+    const dec = await engine.updateInvestmentBalance(ctx, {
+      month: '2026-12',
+      totalCents: 1500000,
+      banks: [
+        { name: 'Nubank', amountCents: 400000 },
+        { name: 'XP', amountCents: 0 }, // zerado não é gravado
+      ],
+    });
+    expect(dec.result.snapshot.banks).toEqual([{ name: 'Nubank', amountCents: 400000 }]);
+
+    // Receita done NÃO altera o valor investido
+    await engine.upsertMonthEntry(ctx, {
+      month: '2026-12',
+      kind: 'income',
+      name: 'Bônus',
+      plannedCents: 500000,
+      actualCents: 500000,
+      status: 'done',
+    });
+
+    const overview = await engine.getFinancialOverview('user_inv', '2026-12');
+    expect(overview.investments.currentTotalCents).toBe(1500000);
+    expect(overview.investments.informedMonth).toBe('2026-12');
+    expect(overview.investments.unallocatedCents).toBe(1100000);
+    expect(overview.investments.history).toHaveLength(2);
+    expect(overview.investments.history.map((h) => [h.month, h.totalCents])).toEqual([
+      ['2026-11', 1100000],
+      ['2026-12', 1500000],
+    ]);
+
+    // Undo restaura estado anterior (novembro como último valor conhecido)
+    const undone = await engine.undoMutation('user_inv', undefined, dec.mutation.id);
+    expect(undone).toHaveLength(1);
+    const afterUndo = await engine.getFinancialOverview('user_inv', '2026-12');
+    expect(afterUndo.investments.currentTotalCents).toBe(1100000);
+    expect(afterUndo.investments.informedMonth).toBe('2026-11');
+  });
+
+  it('aplica travas de banco faltando, nome duplicado, soma > total e mês futuro', async () => {
+    const store = new InMemoryDataStore();
+    const engine = new MutationEngine(store, fixedNow);
+    const ctx = { uid: 'user_rules', clientName: 'Claude' };
+
+    // Mês futuro bloqueado
+    await expect(
+      engine.updateInvestmentBalance(ctx, { month: '2027-01', totalCents: 100000 }),
+    ).rejects.toThrow(/projeção/i);
+
+    // Duplicidade por slugId
+    await expect(
+      engine.updateInvestmentBalance(ctx, {
+        month: '2026-12',
+        banks: [
+          { name: 'Itaú', amountCents: 100000 },
+          { name: 'itau ', amountCents: 200000 },
+        ],
+      }),
+    ).rejects.toThrow(/duplicado/i);
+
+    // Soma > total
+    await expect(
+      engine.updateInvestmentBalance(ctx, {
+        month: '2026-12',
+        totalCents: 100000,
+        banks: [{ name: 'Nubank', amountCents: 150000 }],
+      }),
+    ).rejects.toThrow(/maior que o total/i);
+
+    // Grava A e B
+    await engine.updateInvestmentBalance(ctx, {
+      month: '2026-11',
+      banks: [
+        { name: 'Nubank', amountCents: 200000 },
+        { name: 'Inter', amountCents: 300000 },
+      ],
+    });
+
+    // Enviar banks sem Inter falha listando Inter
+    await expect(
+      engine.updateInvestmentBalance(ctx, {
+        month: '2026-12',
+        banks: [{ name: 'Nubank', amountCents: 250000 }],
+      }),
+    ).rejects.toThrow(/Inter/);
+
+    // Enviar apenas totalCents (sem banks) NÃO aciona trava
+    const onlyTotal = await engine.updateInvestmentBalance(ctx, {
+      month: '2026-12',
+      totalCents: 600000,
+    });
+    expect(onlyTotal.result.snapshot.totalCents).toBe(600000);
+    expect(onlyTotal.result.snapshot.banks).toEqual([]);
+  });
+
+  it('separa projeção de mês futuro do valor atual informado', async () => {
+    const store = new InMemoryDataStore();
+    const engine = new MutationEngine(store, fixedNow);
+    const ctx = { uid: 'user_proj', clientName: 'Claude' };
+
+    await engine.updateInvestmentBalance(ctx, {
+      month: '2026-12',
+      totalCents: 1000000,
+      banks: [{ name: 'Nubank', amountCents: 1000000 }],
+    });
+    await engine.upsertRecurringItem(ctx, { kind: 'income', name: 'Salário', amountCents: 800000 });
+    await engine.upsertRecurringItem(ctx, { kind: 'expense', name: 'Aluguel', amountCents: 300000 });
+    await engine.upsertCard(ctx, { nickname: 'C6', goalCents: 200000 });
+    // Sobra mensal do Mês Base = 8000 - 3000 - 2000 = 3000 (300000 centavos)
+
+    const current = await engine.getFinancialOverview('user_proj', '2026-12');
+    expect(current.investments.projection).toBeNull();
+
+    const future = await engine.getFinancialOverview('user_proj', '2027-03');
+    // 3 meses futuros após dez/2026: jan, fev, mar -> +900000
+    expect(future.investments.currentTotalCents).toBe(1000000);
+    expect(future.investments.informedMonth).toBe('2026-12');
+    expect(future.investments.projection).not.toBeNull();
+    expect(future.investments.projection?.month).toBe('2027-03');
+    expect(future.investments.projection?.addedCents).toBe(900000);
+    expect(future.investments.projection?.projectedTotalCents).toBe(1900000);
+    expect(future.investments.projection?.note.length).toBeGreaterThan(0);
   });
 });

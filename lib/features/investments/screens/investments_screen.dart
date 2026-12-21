@@ -6,13 +6,14 @@ import '../../../core/money/money.dart';
 import '../../../core/month/month_key.dart';
 import '../../../design_system/design_system.dart';
 import '../../../domain/models/models.dart';
+import '../../../domain/rules/investment_balance.dart';
 import '../../home/store/month_store.dart';
 import '../../settings/store/base_store.dart';
 import '../store/investment_store.dart';
 import '../widgets/projection_card.dart';
 
-/// Investimentos (100% leitura nos dados persistidos): valor investido,
-/// rendimentos/prejuízos registrados via MCP e projeção interativa.
+/// Investimentos (100% leitura): o valor realmente investido, total e por
+/// banco, separado da projeção, e o histórico de valores informados.
 class InvestmentsScreen extends StatelessWidget {
   const InvestmentsScreen({super.key});
 
@@ -21,7 +22,6 @@ class InvestmentsScreen extends StatelessWidget {
     final store = getIt<InvestmentStore>();
     final monthStore = getIt<MonthStore>();
     final base = getIt<BaseStore>();
-    final colors = context.appColors;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Investimentos'),
@@ -34,87 +34,29 @@ class InvestmentsScreen extends StatelessWidget {
             child: SignalBuilder(
               builder: (context) {
                 final month = monthStore.selectedMonth.value;
-                final settings = base.settings.value;
-                final moves = store.moves.value
-                    .where((m) => m.monthKey == month)
-                    .toList();
-                if (!store.ledger.value.counts(month)) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.xxl),
-                      child: AppCard(
-                        padding: AppSpacing.heroPadding,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const AppIconBadge(
-                              Icons.savings_outlined,
-                              tone: AppBadgeTone.gold,
-                              size: 48,
-                              iconSize: 24,
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-                            Text(
-                              'Seu investimento começa em ${settings.firstMonth.label}. '
-                              'Para ajustar o saldo inicial, peça à sua IA via MCP.',
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
-                                  ?.copyWith(color: colors.textSecondary),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                }
+                final history = store.history.value;
+                final projection = store.projectedIn(month);
                 return ListView(
                   padding: AppSpacing.screenPadding,
                   children: [
-                    _BalanceCard(store: store, month: month),
-                    const SectionHeader('Rendimentos e prejuízos'),
-                    AppCard(
-                      child: month.isAfter(store.dataSource.today)
-                          ? Padding(
-                              padding: AppSpacing.cardPadding,
-                              child: Text(
-                                'Meses futuros exibem apenas o valor estimado com base na sobra do Mês base.',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(color: colors.textSecondary),
-                              ),
-                            )
-                          : moves.isEmpty
-                          ? Padding(
-                              padding: AppSpacing.cardPadding,
-                              child: Text(
-                                'Nenhum rendimento ou prejuízo registrado neste mês.',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(color: colors.textSecondary),
-                              ),
-                            )
-                          : Column(
-                              children: [
-                                for (var i = 0; i < moves.length; i++) ...[
-                                  if (i > 0)
-                                    Divider(
-                                      height: 1,
-                                      indent: 68,
-                                      color: colors.border,
-                                    ),
-                                  _moveTile(context, moves[i]),
-                                ],
-                              ],
-                            ),
+                    _InvestedCard(
+                      snapshot: store.investedIn(month),
+                      month: projection == null
+                          ? month
+                          : store.dataSource.today,
                     ),
+                    if (projection != null) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      _ProjectedCard(projection: projection),
+                    ],
+                    if (history.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      _HistoryCard(history: history),
+                    ],
                     const SizedBox(height: AppSpacing.lg),
                     ProjectionCard(
                       store: store,
-                      settings: settings,
+                      settings: base.settings.value,
                       month: month,
                     ),
                   ],
@@ -126,136 +68,154 @@ class InvestmentsScreen extends StatelessWidget {
       ),
     );
   }
-
-  Widget _moveTile(BuildContext context, InvestmentMove move) {
-    final colors = context.appColors;
-    final isLoss = move.amountCents < 0;
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      leading: AppIconBadge(
-        isLoss ? Icons.trending_down_rounded : Icons.trending_up_rounded,
-        tone: isLoss ? AppBadgeTone.negative : AppBadgeTone.positive,
-      ),
-      title: Text(isLoss ? 'Prejuízo' : 'Rendimento'),
-      subtitle: move.note == null
-          ? null
-          : Text(
-              move.note!,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: colors.textSecondary,
-              ),
-            ),
-      trailing: Text(
-        formatCents(move.amountCents),
-        style: AppTypography.moneyMedium(
-          isLoss ? colors.negative : colors.positive,
-        ),
-      ),
-    );
-  }
 }
 
-/// O valor investido no mês e de onde ele vem.
-class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.store, required this.month});
+/// O valor realmente investido e em que banco está. Nunca mostra projeção.
+class _InvestedCard extends StatelessWidget {
+  const _InvestedCard({required this.snapshot, required this.month});
 
-  final InvestmentStore store;
+  final InvestmentSnapshot? snapshot;
+
+  /// O mês mostrado ou, num mês futuro, o de hoje.
   final MonthKey month;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final ledger = store.ledger.value;
-    final snapshot = store.snapshotAt(month);
-    final isEstimated = snapshot.isEstimated;
-    final monthlySurplus = store.monthlySurplusFor(month);
-    final monthsLabel = snapshot.monthsAhead == 1 ? 'mês' : 'meses';
-
+    final noteStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+      color: colors.heroMuted,
+    );
+    final invested = snapshot;
     return AppCard(
       tone: AppCardTone.hero,
       padding: AppSpacing.heroPadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (isEstimated)
-            Row(
-              children: [
-                Text(
-                  'VALOR ESTIMADO',
-                  style: AppTypography.eyebrow(colors.brandGold),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                const AppBadge(
-                  'Meta futura',
-                  key: Key('investment-estimated-badge'),
-                  tone: AppBadgeTone.gold,
-                ),
-              ],
+          Text(
+            'VALOR INVESTIDO',
+            style: AppTypography.eyebrow(colors.brandGold),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          if (invested == null)
+            Text(
+              'Nenhum valor informado até ${month.label}. Conte à sua IA quanto '
+              'você tem investido hoje, no total e por banco.',
+              style: noteStyle,
             )
-          else
+          else ...[
             Text(
-              'PATRIMÔNIO ACUMULADO',
-              style: AppTypography.eyebrow(colors.brandGold),
+              formatCents(invested.totalCents),
+              key: const Key('investment-balance'),
+              style: AppTypography.moneyHero(colors.heroOnSurface),
             ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            isEstimated
-                ? 'Valor estimado em ${month.label} (baseado na sobra do Mês base)'
-                : 'Valor investido em ${month.label}',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: colors.heroMuted,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            formatCents(snapshot.balanceCents),
-            key: const Key('investment-balance'),
-            style: AppTypography.moneyHero(colors.heroOnSurface),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-            child: Divider(height: 1, color: colors.heroBorder),
-          ),
-          if (isEstimated) ...[
-            ValueRow(
-              'Saldo real (${store.dataSource.today.label})',
-              snapshot.realizedBaseCents,
-              onDark: true,
-            ),
-            ValueRow(
-              'Aporte estimado (${snapshot.monthsAhead} $monthsLabel)',
-              snapshot.estimatedAddedCents,
-              onDark: true,
-              color: AppPalette.positiveDark,
-            ),
-            ValueRow(
-              'Sobra mensal do Mês base',
-              monthlySurplus,
-              onDark: true,
-              color: AppPalette.positiveDark,
-            ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.xs),
             Text(
-              'Estimativa baseada apenas na sobra para investir do seu Mês base. '
-              'Não inclui rendimentos futuros.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: colors.heroMuted,
-              ),
+              invested.monthKey == month
+                  ? 'Informado em ${invested.monthKey.label}'
+                  : 'Último valor informado, em ${invested.monthKey.label}',
+              style: noteStyle,
             ),
-          ] else ...[
-            ValueRow(
-              'Rendimentos',
-              ledger.gainsIn(month),
-              onDark: true,
-              color: AppPalette.positiveDark,
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+              child: Divider(height: 1, color: colors.heroBorder),
             ),
-            ValueRow(
-              'Prejuízos',
-              -ledger.lossesIn(month),
-              onDark: true,
-              color: AppPalette.negativeDark,
-            ),
+            if (invested.banks.isEmpty)
+              Text('Peça à sua IA para separar por banco.', style: noteStyle)
+            else ...[
+              for (final bank in invested.banks)
+                ValueRow(bank.name, bank.amountCents, onDark: true),
+              if (invested.unallocatedCents > 0)
+                ValueRow(
+                  'Sem banco informado',
+                  invested.unallocatedCents,
+                  onDark: true,
+                ),
+            ],
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Quanto se projeta ter no mês futuro, com visual diferente do investido.
+class _ProjectedCard extends StatelessWidget {
+  const _ProjectedCard({required this.projection});
+
+  final InvestedValueProjection projection;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final textTheme = Theme.of(context).textTheme;
+    final months = projection.monthsAhead;
+    return AppCard(
+      key: const Key('investment-projected-card'),
+      padding: AppSpacing.cardPadding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: AppBadge(
+              'Projeção',
+              tone: AppBadgeTone.gold,
+              icon: Icons.auto_graph_rounded,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Valor projetado em ${projection.month.label}',
+            style: textTheme.bodySmall?.copyWith(color: colors.textSecondary),
+          ),
+          Text(
+            formatCents(projection.projectedCents),
+            key: const Key('investment-projected'),
+            style: AppTypography.moneyLarge(colors.textPrimary),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          ValueRow('Investido hoje', projection.currentCents),
+          ValueRow(
+            'Aportes previstos ($months ${months == 1 ? 'mês' : 'meses'})',
+            projection.addedCents,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Projeção pela sobra do Mês base. Não é dinheiro investido.',
+            style: textTheme.bodySmall?.copyWith(color: colors.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// O último valor informado em cada mês, do mais novo ao mais antigo.
+class _HistoryCard extends StatelessWidget {
+  const _HistoryCard({required this.history});
+
+  final List<InvestmentSnapshot> history;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return AppCard(
+      key: const Key('investment-history'),
+      padding: AppSpacing.cardPadding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Histórico', style: textTheme.titleMedium),
+          Text(
+            'Último valor informado em cada mês',
+            style: textTheme.bodySmall?.copyWith(
+              color: context.appColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          for (final s in history.reversed)
+            ValueRow(s.monthKey.label, s.totalCents),
         ],
       ),
     );

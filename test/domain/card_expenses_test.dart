@@ -2,7 +2,6 @@ import 'package:carteira_educada/core/month/month_key.dart';
 import 'package:carteira_educada/domain/models/models.dart';
 import 'package:carteira_educada/domain/rules/base_totals.dart';
 import 'package:carteira_educada/domain/rules/card_expenses.dart';
-import 'package:carteira_educada/domain/rules/investment_balance.dart';
 import 'package:carteira_educada/domain/rules/month_generator.dart';
 import 'package:carteira_educada/domain/rules/month_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -164,25 +163,6 @@ void main() {
         80000,
       );
       expect(totalOf(const []), 0);
-    });
-
-    test('investimento: faturas pagas não entram em despesas executadas', () {
-      final ledger = InvestmentLedger(
-        settings: const AppSettings(firstMonth: dec),
-        entries: [
-          for (final e in generateMonth(
-            month: dec,
-            recurring: const [salary, rent, streaming],
-            annual: const [],
-            cards: const [purple],
-          ))
-            e.copyWith(status: EntryStatus.done),
-        ],
-        moves: const [],
-      );
-      expect(ledger.expensesIn(dec), 200000);
-      expect(ledger.invoicesIn(dec), 100000);
-      expect(ledger.balanceAtEndOf(dec), 200000);
     });
   });
 }

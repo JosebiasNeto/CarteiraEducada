@@ -16,7 +16,7 @@ Este documento registra o estudo de caso do redesign completo do **Carteira Educ
 ### A nova direção visual (identidade da logo oficial)
 A marca **Carteira Educada** combina um ícone minimalista de **livro + carteira** em traços arredondados com uma composição de **alto contraste editorial**:
 - **Dourado Carteira (`#F7BB32` / `#FFBA1C`):** energia, patrimônio, metas e destaque em ações principais e gráficos de projeção.
-- **Obsidiana (`#0D1319`):** preto azulado profundo usado nos traços da marca e nos **Hero Cards** (Metas dos cartões no Início, Modelo Mensal no Mês base e Patrimônio acumulado em Investimentos).
+- **Obsidiana (`#0D1319`):** preto azulado profundo usado nos traços da marca e nos **Hero Cards** (Metas dos cartões no Início, Modelo Mensal no Mês base e Valor investido em Investimentos).
 - **Canvas Off-White (`#F6F5F0`) e Superfícies Brancas (`#FFFFFF`):** leitura limpa, quente e organizada para as listas do dia a dia no tema claro, com equivalentes escuros em `#0B1015` e `#131B23`.
 - **Tipografia offline:** `Plus Jakarta Sans` (pesos 400, 500, 600 e 700 em `assets/fonts/`, licença SIL OFL), sempre com `FontFeature.tabularFigures()` em valores monetários e percentuais.
 

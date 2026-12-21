@@ -2,10 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals/signals_flutter.dart';
 
 import '../../../app/setup.dart';
+import '../../../design_system/design_system.dart';
 import '../../home/store/month_store.dart';
 import '../../shared/widgets/entry_section.dart';
 
-/// Receitas efetivamente recebidas na aba Mês atual (100% leitura via MCP).
+/// Receitas do mês na aba Mês atual: as recebidas e as que faltam receber.
 class IncomesSections extends StatelessWidget {
   const IncomesSections({super.key});
 
@@ -13,18 +14,16 @@ class IncomesSections extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = getIt<MonthStore>();
     return SignalBuilder(
-      builder: (context) {
-        final incomes = store.realizedIncomes.value;
-        final isFuture = store.isFuture.value;
-        return EntrySection(
-          title: 'Receitas recebidas',
-          realizedOnly: true,
-          emptyText: isFuture
-              ? 'Meses futuros ficam zerados aqui. Esta aba mostra apenas receitas que já aconteceram.'
-              : 'Nenhuma receita recebida registrada neste mês.',
-          entries: incomes,
-        );
-      },
+      builder: (context) => EntrySection(
+        title: 'Receitas',
+        icon: Icons.arrow_upward_rounded,
+        tone: AppBadgeTone.positive,
+        realizedCents: store.summary.value.receivedIncomesCents,
+        expectedCents: store.summary.value.expectedIncomesCents,
+        realized: store.realizedIncomes.value,
+        pending: store.pendingIncomes.value,
+        emptyText: 'Nenhuma receita prevista ou recebida neste mês.',
+      ),
     );
   }
 }

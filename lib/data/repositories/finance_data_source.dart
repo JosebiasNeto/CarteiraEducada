@@ -17,8 +17,9 @@ abstract class FinanceDataSource {
   Stream<List<AnnualItem>> watchAnnual();
   Stream<List<MonthKey>> watchMonths();
   Stream<List<MonthEntry>> watchEntries(MonthKey month);
-  Stream<List<MonthEntry>> watchDoneEntries();
-  Stream<List<InvestmentMove>> watchMoves();
+
+  /// Último valor investido informado em cada mês, total e por banco.
+  Stream<List<InvestmentSnapshot>> watchInvestmentSnapshots();
   Stream<List<AiInsight>> watchInsights();
   Stream<List<AiMutation>> watchMutations();
   Stream<UiPreferences> watchUiPreferences();

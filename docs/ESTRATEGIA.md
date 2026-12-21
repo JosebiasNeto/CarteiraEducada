@@ -57,9 +57,9 @@ A planilha (Google Sheets) tem 14 abas: Meta, Patrimônio e Janeiro a Dezembro.
 | **Mês** | Um mês-calendário (ex.: dezembro de 2026), identificado por `ano*100 + mês` (ex.: `202612`). Sempre editável. |
 | **Lançamento do mês** | Uma linha do mês (receita, despesa ou fatura de cartão), gerada a partir do mês base, de um item anual ou criada à mão (avulsa ou de ajuste). |
 | **Pago no cartão** | Despesa que é cobrada na fatura de um cartão. É detalhe da fatura e não soma de novo no caixa. |
-| **Executado** | O que foi recebido ou pago. Só isso muda o valor investido. |
+| **Executado** | O que foi recebido ou pago. Forma o saldo atual do mês. |
 | **Depósito / saque** | Itens antigos marcados como movimento do investimento. São neutros: o dinheiro só muda de lugar. |
-| **Investimento** | O saldo único do app, sempre calculado: valor inicial + receitas executadas − despesas executadas + rendimentos − prejuízos. |
+| **Investimento** | O valor atual investido, total e por banco, sempre o último que a pessoa informou à IA (D36). A projeção é mostrada à parte. |
 | **Mês gerado** | Mês que já tem lançamentos gravados no banco. |
 | **Projeção** | Mês ainda não gerado. É calculado na hora a partir do mês base e é **editável**: a primeira edição grava o mês. |
 
@@ -126,9 +126,9 @@ A mesma regra vale para cartões (meta e dia) e itens anuais.
 - O resumo mostra **receita prevista − gasto até agora** e **receita prevista − gasto previsto**.
 - O que foi removido do mês fica fora de tudo.
 
-### 3.5 Valor investido (✅ D23)
+### 3.5 Valor investido (✅ D36)
 
-Valor no fim do mês = valor inicial + receitas executadas − despesas executadas − faturas pagas + rendimentos − prejuízos, do mês inicial até ele. **Não existe fechamento do mês:** como o valor é sempre calculado, não há o que conferir ou reabrir.
+É sempre o último valor informado pela pessoa, total e por banco (✅ D36, substitui a D23). Receitas, despesas, faturas e rendimentos não mudam esse valor. Cada mês guarda o último valor informado nele, e isso forma o histórico.
 
 ## 4. Fluxo de cada aba
 
@@ -140,12 +140,12 @@ Início, Mês atual e Investimentos dividem o **mês selecionado**: `‹ dezembr
 
 - **Metas dos cartões:** barra geral e uma por cartão (verde, amarelo a partir de 80%, vermelho acima da meta). Tocar num cartão abre a fatura: valor atual, marcar como paga e remover do mês.
 - **Despesas gerais** (sem as faturas) e **Receitas totais:** só o total.
-- **Resumo do mês** (seção 3.4).
+- **Resumo do mês**, por último: a previsão, que indica depósito ou saque dos investimentos (✅ D36).
 - Lembrete de backup, depois de 30 dias sem exportar.
 
 ### 4.2 Mês atual
 
-Receitas previstas, receitas avulsas, despesas previstas e despesas avulsas, sem nenhuma referência a cartões (✅ D27). É onde se ajusta, executa, remove e adiciona. Cada seção mostra o total e pode ser recolhida.
+Dois cards, Receitas e Despesas, com realizado e esperado (✅ D36). O esperado vem do Mês base e aparece mesmo sem ter acontecido; as metas dos cartões entram nas despesas esperadas. No fim, o Saldo atual.
 
 ### 4.3 Mês base
 
@@ -153,8 +153,7 @@ Cartões (apelido, final e meta), despesas fixas e receitas fixas, com o total d
 
 ### 4.4 Investimentos
 
-- **Valor no mês** e de onde ele vem. Não é editável.
-- **Rendimentos e prejuízos** do mês.
+- **Valor investido** atual, total e por banco, e o histórico por mês (✅ D36).
 - **Projeção** de patrimônio e renda passiva em 1, 5, 10, 20 e 30 anos, com juros compostos mensais, a sobra do Mês base como aporte mensal e a taxa anual editável.
 - **"Atualizar Selic":** busca a taxa no Banco Central só quando tocado. Sem internet, mantém a última.
 

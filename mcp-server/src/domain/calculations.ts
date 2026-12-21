@@ -4,9 +4,9 @@ import {
   CardDoc,
   CardVersionDoc,
   inRange,
-  InvestmentMoveDoc,
+  InvestmentForecastType,
+  InvestmentSnapshotDoc,
   MonthEntryDoc,
-  monthRange,
   RecurringDoc,
   RecurringVersionDoc,
   SettingsDoc,
@@ -161,6 +161,15 @@ export interface MonthSummary {
   forecastSpentCents: number;
   availableNowCents: number;
   forecastBalanceCents: number;
+  expectedIncomesCents: number;
+  realizedIncomesCents: number;
+  expectedExpensesCents: number;
+  realizedExpensesCents: number;
+  currentBalanceCents: number;
+  unplannedIncomesCents: number;
+  unplannedExpensesCents: number;
+  investmentForecastCents: number;
+  investmentForecastType: InvestmentForecastType;
 }
 
 export function computeMonthSummary(entries: MonthEntryDoc[]): MonthSummary {
@@ -168,23 +177,76 @@ export function computeMonthSummary(entries: MonthEntryDoc[]): MonthSummary {
   let expensesCents = 0;
   let invoicesCents = 0;
   let spentCents = 0;
+  let expectedIncomesCents = 0;
+  let realizedIncomesCents = 0;
+  let expectedExpensesCents = 0;
+  let realizedExpensesCents = 0;
+  let unplannedIncomesCents = 0;
+  let unplannedExpensesCents = 0;
+  let investmentForecastCents = 0;
 
   for (const e of entries) {
     if (e.status === 'skipped') continue;
+    const isPlanned =
+      e.source === 'recurring' ||
+      e.source === 'annual' ||
+      e.source === 'card' ||
+      e.status === 'pending';
+    const isUnplanned = e.source === 'oneOff' || e.source === 'adjustment';
+    const forecast = entryForecastCents(e);
+    const value = entryValueCents(e);
+
     if (e.kind === 'income') {
-      incomesCents += entryForecastCents(e);
-    } else if (e.kind === 'expense') {
-      expensesCents += entryForecastCents(e);
+      incomesCents += forecast;
+      if (isPlanned) {
+        expectedIncomesCents += e.plannedCents;
+      }
       if (e.status === 'done') {
-        spentCents += entryValueCents(e);
+        realizedIncomesCents += value;
+      }
+      if (isUnplanned && !e.isInvestmentMove) {
+        unplannedIncomesCents += forecast;
+      }
+      if (!e.isInvestmentMove) {
+        investmentForecastCents += forecast;
+      }
+    } else if (e.kind === 'expense') {
+      expensesCents += forecast;
+      if (e.status === 'done') {
+        spentCents += value;
+        realizedExpensesCents += value;
+      }
+      if (isPlanned) {
+        expectedExpensesCents += e.plannedCents;
+      }
+      if (isUnplanned && !e.isInvestmentMove) {
+        unplannedExpensesCents += forecast;
+      }
+      if (!e.isInvestmentMove) {
+        investmentForecastCents -= forecast;
       }
     } else if (e.kind === 'card') {
-      invoicesCents += entryForecastCents(e);
-      spentCents += e.status === 'done' ? entryValueCents(e) : (e.actualCents ?? 0);
+      invoicesCents += forecast;
+      spentCents += e.status === 'done' ? value : (e.actualCents ?? 0);
+      const meta = e.goalCents ?? e.baseCents;
+      expectedExpensesCents += Math.max(meta, e.actualCents ?? 0);
+      if (e.status === 'done') {
+        realizedExpensesCents += value;
+      }
+      if (!e.isInvestmentMove) {
+        investmentForecastCents -= forecast;
+      }
     }
   }
 
   const forecastSpentCents = expensesCents + invoicesCents;
+  const investmentForecastType: InvestmentForecastType =
+    investmentForecastCents > 0
+      ? 'deposito'
+      : investmentForecastCents < 0
+        ? 'saque'
+        : 'neutro';
+
   return {
     incomesCents,
     expensesCents,
@@ -193,6 +255,15 @@ export function computeMonthSummary(entries: MonthEntryDoc[]): MonthSummary {
     forecastSpentCents,
     availableNowCents: incomesCents - spentCents,
     forecastBalanceCents: incomesCents - forecastSpentCents,
+    expectedIncomesCents,
+    realizedIncomesCents,
+    expectedExpensesCents,
+    realizedExpensesCents,
+    currentBalanceCents: realizedIncomesCents - realizedExpensesCents,
+    unplannedIncomesCents,
+    unplannedExpensesCents,
+    investmentForecastCents,
+    investmentForecastType,
   };
 }
 
@@ -211,27 +282,35 @@ export function computeBaseTotals(params: {
   return computeMonthSummary(entries);
 }
 
-export function computeInvestmentBalance(params: {
-  settings: SettingsDoc;
-  entries: MonthEntryDoc[];
-  moves: InvestmentMoveDoc[];
-  untilMonthKey: number;
-}): number {
-  const { settings, entries, moves, untilMonthKey } = params;
-  if (untilMonthKey < settings.firstMonth) return 0;
+export function effectiveInvestmentSnapshots(
+  settings: Pick<SettingsDoc, 'firstMonth' | 'initialInvestmentCents'> | null | undefined,
+  snapshots: InvestmentSnapshotDoc[],
+): InvestmentSnapshotDoc[] {
+  const list = [...snapshots];
+  if (
+    settings &&
+    settings.initialInvestmentCents > 0 &&
+    !list.some((s) => s.monthKey === settings.firstMonth)
+  ) {
+    list.push({
+      monthKey: settings.firstMonth,
+      totalCents: settings.initialInvestmentCents,
+      banks: [],
+      updatedAt: '',
+    });
+  }
+  return list.sort((a, b) => a.monthKey - b.monthKey);
+}
 
-  let balance = settings.initialInvestmentCents;
-  for (const m of monthRange(settings.firstMonth, untilMonthKey)) {
-    for (const e of entries) {
-      if (e.monthKey !== m || e.status !== 'done') continue;
-      if (e.isInvestmentMove) continue;
-      const val = entryValueCents(e);
-      if (e.kind === 'income') balance += val;
-      else balance -= val;
-    }
-    for (const mv of moves) {
-      if (mv.monthKey === m) balance += mv.amountCents;
+export function investedAt(
+  snapshots: InvestmentSnapshotDoc[],
+  monthKey: number,
+): InvestmentSnapshotDoc | null {
+  let latest: InvestmentSnapshotDoc | null = null;
+  for (const s of snapshots) {
+    if (s.monthKey <= monthKey && (!latest || s.monthKey > latest.monthKey)) {
+      latest = s;
     }
   }
-  return balance;
+  return latest;
 }

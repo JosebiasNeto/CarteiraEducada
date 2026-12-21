@@ -79,7 +79,7 @@ O **Carteira Educada v2** separa radicalmente **entrada/edição de dados** e **
 
 4. **`users/{uid}/reports/{reportId}/settings/main`** *(somente leitura pelo cliente)*
    - `firstMonth: int` (`yyyymm`, ex.: `202612`)
-   - `initialInvestmentCents: int`
+   - `initialInvestmentCents: int` (legado: só é lido como o valor informado em `firstMonth` quando não há `investmentSnapshots` nesse mês)
    - `annualRateBps: int` (ex.: `1375` = 13,75% a.a.)
    - `selicUpdatedAt: timestamp | null`
    - `onboardingState: "not_started" | "in_progress" | "completed"`
@@ -134,11 +134,12 @@ O **Carteira Educada v2** separa radicalmente **entrada/edição de dados** e **
    - `note: string | null`
    - `updatedAt: timestamp`
 
-10. **`users/{uid}/reports/{reportId}/investmentMoves/{moveId}`** *(somente leitura pelo cliente)*
+10. **`users/{uid}/reports/{reportId}/investmentSnapshots/{yyyymm}`** *(último valor investido informado no mês; somente leitura pelo cliente)*
     - `monthKey: int`
-    - `amountCents: int` (positivo = rendimento, negativo = prejuízo)
-    - `note: string | null`
-    - `createdAt: timestamp`
+    - `totalCents: int`
+    - `banks: Array<{ name, amountCents }>` (a soma pode ser menor que o total)
+    - `updatedAt: timestamp`
+    - A coleção antiga `investmentMoves` (rendimentos e prejuízos) ficou sem uso; os dados não foram apagados.
 
 11. **`users/{uid}/reports/{reportId}/insights/{insightId}`** *(somente leitura pelo cliente)*
     - `title: string`
@@ -192,8 +193,8 @@ Quando o usuário toca em **Desfazer** numa mutação `M` dentro do app:
 ### Tools de leitura e diagnóstico
 | Tool | Finalidade |
 |---|---|
-| `get_onboarding_status` | Verifica se já existe valor inicial, mês base, cartões, faturas recentes e orientação Open Finance. |
-| `get_financial_overview` | Retorna resumo consolidado de um mês (receitas, despesas, faturas vs. metas, saldo investido e projeção). |
+| `get_onboarding_status` | Verifica se já existe valor investido informado, mês base, cartões, faturas recentes e orientação Open Finance. |
+| `get_financial_overview` | Retorna resumo consolidado de um mês (receitas, despesas, faturas vs. metas, valor investido informado e, à parte, a projeção). |
 | `list_base_month` | Lista cartões, receitas fixas, despesas fixas e itens anuais vigentes. |
 | `get_month_details` | Lista lançamentos, faturas e observações de um mês (`AAAA-MM`). |
 | `list_recent_mutations` | Lista as últimas mutações aplicadas/desfeitas no relatório. |
@@ -201,7 +202,7 @@ Quando o usuário toca em **Desfazer** numa mutação `M` dentro do app:
 ### Tools de escrita transacional (todas gravam em `mutations/`)
 | Tool | `entityKey` / Dependências | Finalidade |
 |---|---|---|
-| `set_initial_investment` | `settings:main` | Define valor investido inicial e mês de início (`AAAA-MM`). |
+| `update_investment_balance` | `investment:{yyyymm}` | Grava o valor atual investido, total e por banco (posição completa). Um por mês: o último informado vira o histórico. |
 | `upsert_card` | `card:{cardId}` | Cria ou atualiza cartão (`apelido`, `ultimosDigitos`, `metaCentavos`, vigência) e reconcilia meses abertos. |
 | `archive_card` | `card:{cardId}` | Encerra cartão a partir de `validTo` sem perder histórico. |
 | `update_card_invoice` | `entry:{yyyymm}:card:{cardId}` → `["card:{cardId}"]` | Atualiza `valorAtualCentavos`, `situacao` (`previsto`/`executado`) e `observacao` da fatura. |
@@ -211,14 +212,13 @@ Quando o usuário toca em **Desfazer** numa mutação `M` dentro do app:
 | `archive_annual_item` | `annual:{itemId}` | Encerra item anual. |
 | `upsert_month_entry` | `entry:{yyyymm}:{entryId}` → `["recurring:{id}" \| "annual:{id}"]` (se derivado) | Cria lançamento avulso ou ajusta previsto/real de um mês. |
 | `mark_entry_status` | `entry:{yyyymm}:{entryId}` → `["entry:{yyyymm}:{entryId}"]` | Marca lançamento/fatura como `executado`, `previsto` ou `removido`. |
-| `add_investment_move` | `move:{moveId}` | Registra rendimento ou prejuízo do investimento. |
 | `publish_insight` | `insight:{insightId}` | Publica card de diagnóstico/alerta para o usuário ver no app. |
 | `switch_or_create_report` | `report:{reportId}` | Cria novo relatório isolado ou troca o relatório ativo. |
 
 ### Prompts MCP embutidos
 - **`setup_carteira_educada`:** entrevista guiada passo a passo para montar o mês base:
   1. Pergunta se o usuário já usa **Open Finance** por conta própria (ex.: **Belvo** conectado à IA); se sim, orienta a puxar os dados de lá; se não, pede **extratos bancários e faturas de cartão dos últimos meses** (ou segue por perguntas curtas).
-  2. Coleta investimento inicial, receitas fixas, despesas fixas do caixa (Pix/boleto/débito), cartões com meta e itens anuais.
+  2. Coleta o valor atual investido (total e por banco), receitas fixas, despesas fixas do caixa (Pix/boleto/débito), cartões com meta e itens anuais.
   3. Mostra resumo em R\$ com a **Sobra para investir** calculada antes de gravar ou finalizar.
 - **`importar_fatura_cartao`:** aplica a regra rígida — compras, parcelamentos e **assinaturas recorrentes da fatura** ficam **100% no cartão e na fatura** (nunca em `recurring` de despesa).
 - **`importar_extrato_bancario`:** separa entradas, contas fixas/avulsas do caixa e reconhece pagamento de fatura sem duplicar despesa.

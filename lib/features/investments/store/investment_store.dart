@@ -11,8 +11,8 @@ import '../../../domain/rules/investment_balance.dart';
 import '../../../domain/rules/investment_projection.dart';
 import '../../settings/store/base_store.dart';
 
-/// Valor investido (calculado), rendimentos/prejuízos registrados pela IA e
-/// simulação local da projeção (100% leitura nos dados persistidos).
+/// Valor investido informado à IA, seu histórico e a projeção, com simulação
+/// local da taxa (100% leitura nos dados persistidos).
 class InvestmentStore {
   InvestmentStore({
     required this.dataSource,
@@ -24,14 +24,10 @@ class InvestmentStore {
   final BaseStore base;
   final SelicFetcher fetchSelic;
 
-  final _doneEntries = signal<List<MonthEntry>>(const []);
-  final _moves = signal<List<InvestmentMove>>(const []);
+  final _snapshots = signal<List<InvestmentSnapshot>>(const []);
   final _updatingSelic = signal<bool>(false);
   final _simulatedRateBps = signal<int?>(null);
 
-  late final ReadonlySignal<List<MonthEntry>> doneEntries =
-      _doneEntries.readonly();
-  late final ReadonlySignal<List<InvestmentMove>> moves = _moves.readonly();
   late final ReadonlySignal<bool> updatingSelic = _updatingSelic.readonly();
   late final ReadonlySignal<int?> simulatedRateBps =
       _simulatedRateBps.readonly();
@@ -43,12 +39,11 @@ class InvestmentStore {
     () => _simulatedRateBps.value ?? base.settings.value.annualRateBps,
   );
 
-  late final ledger = computed(
-    () => InvestmentLedger(
-      settings: base.settings.value,
-      entries: _doneEntries.value,
-      moves: _moves.value,
-    ),
+  /// Último valor informado em cada mês, do mais antigo ao atual.
+  late final history = computed(
+    () => effectiveInvestmentSnapshots(base.settings.value, _snapshots.value)
+        .where((s) => !s.monthKey.isAfter(dataSource.today))
+        .toList(),
   );
 
   /// Quanto se projeta investir por mês: "Sobra para investir" do Mês base.
@@ -67,34 +62,41 @@ class InvestmentStore {
     return left > 0 ? left : 0;
   }
 
-  /// Saldo realizado (passado/atual) ou estimado (futuro com base na sobra do Mês base).
-  InvestmentMonthSnapshot snapshotAt(MonthKey month) => investmentSnapshotAt(
-    ledger: ledger.value,
-    month: month,
-    today: dataSource.today,
-    monthlySurplusFor: monthlySurplusFor,
-  );
+  /// O valor realmente investido em `month`: o último informado até lá. No
+  /// futuro continua sendo o de hoje. `null` se nada foi informado.
+  InvestmentSnapshot? investedIn(MonthKey month) =>
+      investedAt(history.value, month);
 
-  /// Projeção a partir do valor investido (real ou estimado) no mês.
+  /// A projeção do valor investido num mês futuro; `null` até o mês de hoje.
+  InvestedValueProjection? projectedIn(MonthKey month) =>
+      month.isAfter(dataSource.today)
+      ? projectInvestedValue(
+          currentCents: investedIn(month)?.totalCents ?? 0,
+          month: month,
+          today: dataSource.today,
+          monthlySurplusFor: monthlySurplusFor,
+        )
+      : null;
+
+  /// De onde a projeção de anos parte: o valor investido ou, num mês futuro,
+  /// o projetado para ele.
+  int startingCentsFor(MonthKey month) =>
+      projectedIn(month)?.projectedCents ?? investedIn(month)?.totalCents ?? 0;
+
+  /// Projeção de patrimônio a partir de `month`.
   List<ProjectionPoint> projectionFrom(MonthKey month) => projectInvestment(
-    balanceCents: snapshotAt(month).balanceCents,
+    balanceCents: startingCentsFor(month),
     monthlyCents: monthlySurplusFor(month),
     annualRateBps: effectiveAnnualRateBps.value,
   );
 
   void startListening() {
     if (_isDisposed || _subs.isNotEmpty) return;
-    _subs
-      ..add(
-        dataSource.watchDoneEntries().listen((v) {
-          if (!_isDisposed) _doneEntries.value = v;
-        }),
-      )
-      ..add(
-        dataSource.watchMoves().listen((v) {
-          if (!_isDisposed) _moves.value = v;
-        }),
-      );
+    _subs.add(
+      dataSource.watchInvestmentSnapshots().listen((v) {
+        if (!_isDisposed) _snapshots.value = v;
+      }),
+    );
   }
 
   void rebind(FinanceDataSource nextSource) {
@@ -104,8 +106,7 @@ class InvestmentStore {
       unawaited(s.cancel());
     }
     _subs.clear();
-    _doneEntries.value = const [];
-    _moves.value = const [];
+    _snapshots.value = const [];
     startListening();
   }
 

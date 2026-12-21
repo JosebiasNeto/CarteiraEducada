@@ -34,7 +34,7 @@ enum AppLayoutPreset {
   investorFirst(
     'Investidor',
     'Investidor',
-    'Patrimônio acumulado, sobra para investir e projeção em destaque',
+    'Valor investido, sobra para investir e projeção em destaque',
   ),
   cashflowPulse(
     'Pulso do Caixa',

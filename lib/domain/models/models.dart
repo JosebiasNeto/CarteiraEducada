@@ -582,7 +582,7 @@ class MonthEntry {
       ? plannedCents
       : valueCents;
 
-  /// Recebido ou pago. Só o executado muda o valor investido.
+  /// Recebido ou pago.
   bool get isDone => status == EntryStatus.done;
 
   bool get isSkipped => status == EntryStatus.skipped;
@@ -647,19 +647,31 @@ class MonthEntry {
   String? get originKey => isFromBase ? '${source.name}:$sourceId' : null;
 }
 
-/// Rendimento (positivo) ou prejuízo (negativo) do investimento.
-class InvestmentMove {
-  const InvestmentMove({
-    required this.id,
+/// Quanto há investido num banco.
+class BankBalance {
+  const BankBalance({required this.name, required this.amountCents});
+
+  final String name;
+  final int amountCents;
+}
+
+/// O último valor investido que a pessoa informou num mês, total e por banco.
+class InvestmentSnapshot {
+  const InvestmentSnapshot({
     required this.monthKey,
-    required this.amountCents,
-    this.note,
+    required this.totalCents,
+    this.banks = const [],
   });
 
-  final int id;
   final MonthKey monthKey;
-  final int amountCents;
-  final String? note;
+  final int totalCents;
+  final List<BankBalance> banks;
+
+  /// Parte do total que ainda não tem banco informado.
+  int get unallocatedCents {
+    final rest = banks.fold(totalCents, (left, b) => left - b.amountCents);
+    return rest > 0 ? rest : 0;
+  }
 }
 
 /// O relatório que já vem no app. Pode ser renomeado e excluído, então não
@@ -702,9 +714,11 @@ class AppSettings {
     this.installedAt,
   });
 
-  /// Mês do valor investido inicial, que é o saldo no começo dele. Meses
-  /// anteriores não contam no investimento.
+  /// Primeiro mês da conta.
   final MonthKey firstMonth;
+
+  /// Só em contas antigas: vale como o valor investido informado em
+  /// [firstMonth] (veja `effectiveInvestmentSnapshots`).
   final int initialInvestmentCents;
 
   /// Quanto a pessoa quer investir por mês (usado na projeção).

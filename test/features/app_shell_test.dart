@@ -2,7 +2,9 @@ import 'package:carteira_educada/app/app.dart';
 import 'package:carteira_educada/app/setup.dart';
 import 'package:carteira_educada/core/month/month_key.dart';
 import 'package:carteira_educada/design_system/design_system.dart';
+import 'package:carteira_educada/domain/models/ai_models.dart';
 import 'package:carteira_educada/domain/models/models.dart';
+import 'package:carteira_educada/features/settings/store/ui_preferences_store.dart';
 import 'package:carteira_educada/features/shared/widgets/entry_tile.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -68,67 +70,157 @@ void main() {
     expect(find.byKey(const Key('month-go-today')), findsNothing);
   });
 
-  testWidgets('aba Mês atual mostra apenas realizado e zera meses futuros', (
+  Finder inside(String key, Finder matching) =>
+      find.descendant(of: find.byKey(Key(key)), matching: matching);
+
+  testWidgets('Mês atual mostra o realizado, o que falta e o Saldo atual', (
     tester,
   ) async {
     await pumpApp(tester);
     await tester.tap(find.text('Mês atual'));
     await tester.pumpAndSettle();
-    expect(find.text('Salário'), findsOneWidget);
-    expect(find.text('Aluguel'), findsOneWidget);
-    expect(find.text('Condomínio e Energia'), findsNothing);
-    expect(find.textContaining('Executado'), findsWidgets);
+
+    Finder tile(String name) =>
+        find.ancestor(of: find.text(name), matching: find.byType(EntryTile));
+    Finder inTile(String name, Finder matching) =>
+        find.descendant(of: tile(name), matching: matching);
+
+    expect(inTile('Aluguel', find.textContaining('Executado')), findsOneWidget);
+    expect(
+      inTile('Aluguel', find.byIcon(Icons.check_circle_rounded)),
+      findsOneWidget,
+    );
+    // Fixa pendente do Mês base: aparece sem check e sem "Executado".
+    const pending = 'Condomínio e Energia';
+    expect(inTile(pending, find.textContaining('A pagar')), findsOneWidget);
+    expect(inTile(pending, find.textContaining('Executado')), findsNothing);
+    expect(
+      inTile(pending, find.byIcon(Icons.check_circle_rounded)),
+      findsNothing,
+    );
+    // Cartão abaixo da meta conta pela meta.
+    expect(inTile('Nubank •1234', find.text(r'R$ 2.500,00')), findsOneWidget);
+
+    expect(find.text(r'R$ 7.150,00'), findsOneWidget); // esperadas
+    expect(
+      inside('month-current-balance', find.text(r'R$ 7.100,00')),
+      findsOneWidget,
+    );
     expect(find.byType(Dismissible), findsNothing);
     expect(find.textContaining('Adicionar'), findsNothing);
 
     await tester.tap(find.byTooltip('Próximo mês').first);
     await tester.pumpAndSettle();
-    expect(find.text('Salário'), findsNothing);
-    expect(find.text('Aluguel'), findsNothing);
+    expect(inTile('Salário', find.textContaining('A receber')), findsOneWidget);
+    expect(find.textContaining('Executado'), findsNothing);
     expect(
-      find.textContaining('Meses futuros ficam zerados aqui'),
-      findsWidgets,
+      inside('month-current-balance', find.text(r'R$ 0,00')),
+      findsOneWidget,
     );
   });
 
-  testWidgets('Mês base mostra seções anuais e Sobra para investir em verde', (
+  testWidgets('Mês base não mostra anuais e a Sobra para investir é verde', (
     tester,
   ) async {
     await pumpApp(tester);
     await tester.tap(find.text('Mês base'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('base-annual-expenses')), findsOneWidget);
-    expect(find.byKey(const Key('base-annual-incomes')), findsOneWidget);
-    expect(find.text('Despesas anuais'), findsOneWidget);
-    expect(find.text('Receitas anuais'), findsOneWidget);
+    expect(find.textContaining('anuais'), findsNothing);
+    expect(find.text('IPVA'), findsNothing);
     expect(find.text('Sobra para investir'), findsOneWidget);
-    final surplusText = tester.widget<Text>(find.text('R\$ 2.350,00'));
+    final surplusText = tester.widget<Text>(find.text(r'R$ 2.350,00'));
     expect(surplusText.style?.color, AppPalette.positiveDark);
   });
 
-  testWidgets('Investimentos exibe Hoje no AppBar e valor estimado no futuro', (
+  testWidgets('Início termina com a previsão de depósito ou saque', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final prefs = getIt<UiPreferencesStore>();
+    for (final layout in AppLayoutPreset.values) {
+      await prefs.setLayoutPreset(layout);
+      await tester.pumpAndSettle();
+      final list = tester.widget<ListView>(
+        find.byKey(Key('home-mode-${layout.name}')),
+      );
+      final children =
+          (list.childrenDelegate as SliverChildListDelegate).children;
+      await tester.dragUntilVisible(
+        find.byKey(const Key('home-month-summary')),
+        find.byKey(Key('home-mode-${layout.name}')),
+        const Offset(0, -300),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byWidget(children.last),
+          matching: find.byKey(const Key('home-month-summary')),
+        ),
+        findsOneWidget,
+        reason: layout.name,
+      );
+    }
+    expect(
+      inside('home-investment-forecast', find.textContaining('Depósito')),
+      findsOneWidget,
+    );
+    expect(
+      inside('home-investment-forecast', find.text(r'R$ 2.350,00')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Investimentos separa o valor investido do projetado', (
     tester,
   ) async {
     await pumpApp(tester);
     await tester.tap(find.text('Investimentos'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('investment-estimated-badge')), findsNothing);
-    final todayBalance = tester.widget<Text>(
-      find.byKey(const Key('investment-balance')),
-    ).data;
+    String textOf(String key) =>
+        tester.widget<Text>(find.byKey(Key(key))).data!;
 
+    expect(textOf('investment-balance'), r'R$ 20.500,00');
+    expect(find.text('Informado em dezembro de 2026'), findsOneWidget);
+    expect(find.text('Nubank'), findsOneWidget);
+    expect(find.byKey(const Key('investment-projected-card')), findsNothing);
+
+    // No futuro, o investido continua o de hoje e a projeção vem à parte.
     await tester.tap(find.byTooltip('Próximo mês').first);
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('month-go-today')), findsOneWidget);
-    expect(find.byKey(const Key('investment-estimated-badge')), findsOneWidget);
-    final futureBalance = tester.widget<Text>(
-      find.byKey(const Key('investment-balance')),
-    ).data;
-    expect(futureBalance, isNot(todayBalance));
+    expect(textOf('investment-balance'), r'R$ 20.500,00');
+    expect(textOf('investment-projected'), r'R$ 22.850,00');
 
     await tester.tap(find.byKey(const Key('month-go-today')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('investment-estimated-badge')), findsNothing);
+    expect(find.byKey(const Key('investment-projected-card')), findsNothing);
+
+    await tester.dragUntilVisible(
+      find.byKey(const Key('investment-history')),
+      find.byType(ListView),
+      const Offset(0, -300),
+    );
+    expect(
+      inside('investment-history', find.text(r'R$ 18.100,00')),
+      findsOneWidget,
+    );
+  });
+
+  // A fonte dos testes é quase duas vezes mais larga que a do app, então isto
+  // equivale a uma fonte bem grande no celular.
+  testWidgets('telas não estouram em 360 px com fonte grande', (tester) async {
+    await pumpApp(tester);
+    tester.view.physicalSize = const Size(720, 1600);
+    await tester.pumpAndSettle();
+    for (final tab in ['Mês atual', 'Investimentos', 'Início']) {
+      await tester.tap(find.text(tab).last);
+      await tester.pumpAndSettle();
+      final scrollable = find.byType(Scrollable).first;
+      for (var i = 0; i < 6; i++) {
+        await tester.drag(scrollable, const Offset(0, -500));
+        await tester.pumpAndSettle();
+      }
+      expect(tester.takeException(), isNull, reason: tab);
+    }
   });
 
   testWidgets('Configurações não exibe seção de Relatórios', (tester) async {
@@ -153,7 +245,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.dark(),
-        home: const Scaffold(body: EntryTile(entry: entry, realizedOnly: true)),
+        home: const Scaffold(body: EntryTile(entry: entry)),
       ),
     );
     expect(find.text('Josiane'), findsOneWidget);

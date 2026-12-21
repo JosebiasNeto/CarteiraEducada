@@ -2,9 +2,10 @@ import { createHash, randomUUID } from 'node:crypto';
 import {
   cardLabel,
   computeBaseTotals,
-  computeInvestmentBalance,
   computeMonthSummary,
+  effectiveInvestmentSnapshots,
   generateMonthEntries,
+  investedAt,
 } from '../domain/calculations.js';
 import {
   AnnualDoc,
@@ -20,7 +21,8 @@ import {
   formatMonth,
   InsightDoc,
   InsightSeverity,
-  InvestmentMoveDoc,
+  InvestmentBankPosition,
+  InvestmentSnapshotDoc,
   LAYOUT_PRESET_CATALOG,
   LAYOUT_PRESETS,
   LayoutPreset,
@@ -138,8 +140,8 @@ export class MutationEngine {
     return `${this.monthsCol(uid, reportId)}/${monthKey}/entries`;
   }
 
-  private movesCol(uid: string, reportId: string): string {
-    return `${this.reportPath(uid, reportId)}/investmentMoves`;
+  private investmentSnapshotsCol(uid: string, reportId: string): string {
+    return `${this.reportPath(uid, reportId)}/investmentSnapshots`;
   }
 
   private insightsCol(uid: string, reportId: string): string {
@@ -392,48 +394,107 @@ export class MutationEngine {
   // Tools de Escrita Transacional
   // =========================================================================
 
-  async setInitialInvestment(
+  async updateInvestmentBalance(
     ctx: MutationContext,
     input: {
-      initialInvestmentCents: number;
-      firstMonth: string;
-      annualRateBps?: number;
-      onboardingState?: OnboardingState;
-      openFinanceGuidanceStatus?: OpenFinanceGuidanceStatus;
+      month?: string;
+      totalCents?: number;
+      banks?: Array<{ name: string; amountCents: number }>;
     },
   ) {
-    const firstMonth = parseMonth(input.firstMonth);
+    const today = this.todayKey();
+    const monthKey = input.month ? parseMonth(input.month) : today;
+    if (monthKey > today) {
+      throw new Error('Não é possível gravar valor investido para mês futuro: valor futuro é projeção.');
+    }
+
+    if (
+      input.totalCents !== undefined &&
+      (!Number.isInteger(input.totalCents) || input.totalCents < 0)
+    ) {
+      throw new Error('totalCents deve ser um inteiro maior ou igual a zero (em centavos).');
+    }
+
+    const hasTotal = input.totalCents !== undefined;
+    const hasBanks = input.banks !== undefined && input.banks.length > 0;
+    if (!hasTotal && !hasBanks) {
+      throw new Error('Informe totalCents ou uma lista não vazia de bancos (banks).');
+    }
+
+    const normalizedBanks: InvestmentBankPosition[] = [];
+    const providedSlugs = new Set<string>();
+    let banksSum = 0;
+
+    if (input.banks !== undefined) {
+      for (const b of input.banks) {
+        const name = b.name.trim();
+        if (!name) {
+          throw new Error('Nome do banco não pode ficar vazio.');
+        }
+        if (!Number.isInteger(b.amountCents) || b.amountCents < 0) {
+          throw new Error(
+            `Valor inválido para o banco "${name}": informe um inteiro maior ou igual a zero (em centavos).`,
+          );
+        }
+        const slug = slugId(name);
+        if (providedSlugs.has(slug)) {
+          throw new Error(`Banco duplicado informado: "${name}". Informe cada banco apenas uma vez.`);
+        }
+        providedSlugs.add(slug);
+        normalizedBanks.push({ name, amountCents: b.amountCents });
+        banksSum += b.amountCents;
+      }
+
+      if (input.totalCents !== undefined && banksSum > input.totalCents) {
+        throw new Error(
+          `Soma dos bancos (${formatCents(banksSum)}) não pode ser maior que o total informado (${formatCents(input.totalCents)}).`,
+        );
+      }
+    }
+
+    const finalTotalCents = input.totalCents ?? banksSum;
+    const savedBanks: InvestmentBankPosition[] =
+      input.banks !== undefined ? normalizedBanks.filter((b) => b.amountCents > 0) : [];
+
     return this.applyMutation({
       ctx,
-      toolName: 'set_initial_investment',
-      summary: `Definiu saldo inicial de ${formatCents(input.initialInvestmentCents)} em ${formatMonth(firstMonth)}`,
-      entityKey: 'settings:main',
-      mutate: async ({ rec, reportId, settings, now }) => {
-        const next: SettingsDoc = {
-          ...settings,
-          firstMonth,
-          initialInvestmentCents: input.initialInvestmentCents,
-          annualRateBps: input.annualRateBps ?? settings.annualRateBps,
-          onboardingState: input.onboardingState ?? 'in_progress',
-          openFinanceGuidanceStatus:
-            input.openFinanceGuidanceStatus ?? settings.openFinanceGuidanceStatus,
+      toolName: 'update_investment_balance',
+      summary: `Atualizou valor investido em ${formatMonth(monthKey)} para ${formatCents(finalTotalCents)}`,
+      entityKey: `investment:${monthKey}`,
+      mutate: async ({ tx, rec, reportId, settings, now }) => {
+        const snapRows = await tx.listCollection(this.investmentSnapshotsCol(ctx.uid, reportId));
+        const effective = effectiveInvestmentSnapshots(
+          settings,
+          snapRows.map((r) => r.data as unknown as InvestmentSnapshotDoc),
+        );
+        const latest = investedAt(effective, monthKey);
+
+        if (input.banks !== undefined && latest) {
+          const missing = latest.banks.filter(
+            (b) => b.amountCents > 0 && !providedSlugs.has(slugId(b.name)),
+          );
+          if (missing.length > 0) {
+            throw new Error(
+              `Faltam bancos do último registro (${missing.map((b) => b.name).join(', ')}). ` +
+                'Informe o valor atual de cada um ou 0 se zerou.',
+            );
+          }
+        }
+
+        const snapshot: InvestmentSnapshotDoc = {
+          monthKey,
+          totalCents: finalTotalCents,
+          banks: savedBanks,
+          updatedAt: now,
         };
-        await rec.set(this.settingsPath(ctx.uid, reportId), next as unknown as DocRecord);
-        await this.reconcileFromMonthInTx(
-          // usa mesmo tx
-          {
-            get: (p) => rec.readBefore(p),
-            listCollection: (c) => this.store.listCollection(c),
-            set: () => {},
-            delete: () => {},
-          },
-          rec,
-          ctx.uid,
-          reportId,
-          firstMonth,
-          now,
-        ).catch(() => undefined);
-        return next;
+        await rec.set(
+          `${this.investmentSnapshotsCol(ctx.uid, reportId)}/${monthKey}`,
+          snapshot as unknown as DocRecord,
+        );
+        return {
+          snapshot,
+          previousTotalCents: latest ? latest.totalCents : null,
+        };
       },
     });
   }
@@ -1193,7 +1254,11 @@ export class MutationEngine {
       }
       const monthKey = parseMonth(`${match[1]}-${match[2]}`);
       if (monthKey > todayMonth) {
-        skipped.push({ index, description, reason: 'Mês futuro: o Mês atual só aceita realizado.' });
+        skipped.push({
+          index,
+          description,
+          reason: 'Mês futuro: import_transactions aceita apenas lançamentos já realizados (passado ou mês atual).',
+        });
         return;
       }
       if (!description) {
@@ -1355,38 +1420,6 @@ export class MutationEngine {
     });
   }
 
-  async addInvestmentMove(
-    ctx: MutationContext,
-    input: {
-      month: string;
-      type: 'rendimento' | 'prejuizo';
-      amountCents: number;
-      note?: string | null;
-    },
-  ) {
-    const monthKey = parseMonth(input.month);
-    const signedCents = input.type === 'prejuizo' ? -Math.abs(input.amountCents) : Math.abs(input.amountCents);
-    const id = `move_${monthKey}_${randomUUID().slice(0, 6)}`;
-
-    return this.applyMutation({
-      ctx,
-      toolName: 'add_investment_move',
-      summary: `Registrou ${input.type} de ${formatCents(Math.abs(signedCents))} em ${formatMonth(monthKey)}`,
-      entityKey: `move:${id}`,
-      mutate: async ({ rec, reportId, now }) => {
-        const move: InvestmentMoveDoc = {
-          id,
-          monthKey,
-          amountCents: signedCents,
-          note: input.note ?? null,
-          createdAt: now,
-        };
-        await rec.set(`${this.movesCol(ctx.uid, reportId)}/${id}`, move as unknown as DocRecord);
-        return move;
-      },
-    });
-  }
-
   async publishInsight(
     ctx: MutationContext,
     input: {
@@ -1534,13 +1567,19 @@ export class MutationEngine {
       },
       methodExplanation: {
         baseMonth:
-          'Aba Mês base: 100% metas acordadas (cartões, despesas/receitas fixas do caixa e itens anuais). Zero dados reais.',
+          'Aba Mês base: metas acordadas (cartões com meta e receitas/despesas fixas do caixa; zero dados reais). ' +
+          'Itens anuais não aparecem na aba Mês base do app nem no total do Mês base; entram só no mês em que ocorrem, como previstos.',
         currentMonth:
-          'Aba Mês atual: 100% realizado (status "done"). Meses futuros ficam obrigatoriamente zerados aqui.',
+          'Aba Mês atual: realizado × esperado. O esperado vem do Mês base (fixas, anuais do mês e metas dos cartões; se o gasto atual do cartão passa da meta, vale o atual) e aparece mesmo sem ter acontecido. ' +
+          'Realizado é o que a IA marca como done. Saldo atual = receitas realizadas − despesas realizadas. ' +
+          'Quando uma receita/despesa fixa do Mês base acontecer, marque o lançamento que já existe no mês com mark_entry_status (entryId de get_month_details, com actualCents). ' +
+          'NUNCA crie lançamento avulso nem use import_transactions para ela, senão conta duas vezes. Avulso é só o que não estava previsto.',
         homeComparison:
-          'Aba Início: compara Meta × Executado (passado/presente) e Meta × Comprometido (futuro — parcelas e assinaturas lançadas em lote via batch_update_card_invoices ou schedule_card_series).',
+          'Aba Início: gasto dos cartões × meta, e a previsão do mês: receitas − despesas fixas − cartões (meta ou atual, se maior) − imprevistos. ' +
+          'O resultado diz se o mês prevê depósito ou saque dos investimentos.',
         investments:
-          'Aba Investimentos: passado e mês atual mostram o saldo real; meses futuros mostram o valor estimado acumulando a sobra mensal positiva do Mês base.',
+          'Aba Investimentos: sempre o valor atual informado pelo usuário, total e por banco (update_investment_balance), nunca calculado a partir de receitas e despesas. ' +
+          'Projeção é separada e nunca deve ser dita como valor investido. O último valor informado em cada mês vira o histórico.',
         fixedExpenseVsVariable:
           'Despesa fixa é conta mensal do caixa (aluguel, luz, internet, Pix/boleto/débito). ' +
           'Gastos avulsos, anuais (IPVA/IPTU) e TUDO que cai no cartão de crédito NÃO são despesas fixas do caixa.',
@@ -1694,17 +1733,22 @@ export class MutationEngine {
 
   async getOnboardingStatus(uid: string, reportId?: string) {
     const resolvedId = await this.resolveReportId(uid, reportId);
-    const [settingsRow, cards, recurring, annual, months, insights] = await Promise.all([
+    const [settingsRow, cards, recurring, annual, months, insights, snapRows] = await Promise.all([
       this.store.get(this.settingsPath(uid, resolvedId)),
       this.store.listCollection(this.cardsCol(uid, resolvedId)),
       this.store.listCollection(this.recurringCol(uid, resolvedId)),
       this.store.listCollection(this.annualCol(uid, resolvedId)),
       this.store.listCollection(this.monthsCol(uid, resolvedId)),
       this.store.listCollection(this.insightsCol(uid, resolvedId)),
+      this.store.listCollection(this.investmentSnapshotsCol(uid, resolvedId)),
     ]);
 
     const settings = settingsRow as SettingsDoc | null;
-    const hasInitialInvestment = (settings?.initialInvestmentCents ?? 0) > 0 || settings?.onboardingState === 'completed';
+    const effectiveSnapshots = effectiveInvestmentSnapshots(
+      settings,
+      snapRows.map((r) => r.data as unknown as InvestmentSnapshotDoc),
+    );
+    const hasInvestment = effectiveSnapshots.length > 0;
     const hasCards = cards.length > 0;
     const hasRecurring = recurring.length > 0;
     const missingSteps: string[] = [];
@@ -1714,8 +1758,10 @@ export class MutationEngine {
         'Perguntar se o usuário usa Open Finance por conta própria (ex.: Cumbuca, Belvo ou UPX conectado na IA) ou se prefere enviar extratos bancários e faturas de cartão dos últimos meses.',
       );
     }
-    if (!hasInitialInvestment) {
-      missingSteps.push('Perguntar valor investido inicial e mês/ano de início.');
+    if (!hasInvestment) {
+      missingSteps.push(
+        'Perguntar o valor atual investido, total e por banco, e gravar com update_investment_balance.',
+      );
     }
     if (!hasRecurring) {
       missingSteps.push('Levantar receitas fixas e despesas fixas do caixa (Pix/boleto/débito, sem cartões).');
@@ -1729,7 +1775,7 @@ export class MutationEngine {
       );
     }
     if (months.length === 0) {
-      missingSteps.push('Registrar faturas recentes e lançamentos executados/previstos do mês atual.');
+      missingSteps.push('Registrar faturas recentes e marcar os lançamentos do mês atual já realizados via mark_entry_status.');
     }
     if (insights.length === 0 && (hasCards || hasRecurring)) {
       missingSteps.push(
@@ -1825,27 +1871,17 @@ export class MutationEngine {
 
   async getFinancialOverview(uid: string, month: string | undefined, reportId?: string) {
     const resolvedId = await this.resolveReportId(uid, reportId);
-    const monthKey = month ? parseMonth(month) : this.todayKey();
-    const [base, monthDetails, settingsRow, monthRows, moveRows] = await Promise.all([
+    const today = this.todayKey();
+    const monthKey = month ? parseMonth(month) : today;
+    const [base, monthDetails, settingsRow, snapRows] = await Promise.all([
       this.listBaseMonth(uid, resolvedId),
       this.getMonthDetails(uid, formatMonth(monthKey), resolvedId),
       this.store.get(this.settingsPath(uid, resolvedId)),
-      this.store.listCollection(this.monthsCol(uid, resolvedId)),
-      this.store.listCollection(this.movesCol(uid, resolvedId)),
+      this.store.listCollection(this.investmentSnapshotsCol(uid, resolvedId)),
     ]);
 
-    const allEntries: MonthEntryDoc[] = [];
-    for (const mRow of monthRows) {
-      const m = Number(mRow.id);
-      if (!Number.isInteger(m)) continue;
-      const entries = await this.store.listCollection(this.entriesCol(uid, resolvedId, m));
-      for (const e of entries) {
-        allEntries.push(e.data as unknown as MonthEntryDoc);
-      }
-    }
-
     const settings: SettingsDoc = (settingsRow as SettingsDoc | null) ?? {
-      firstMonth: this.todayKey(),
+      firstMonth: today,
       initialInvestmentCents: 0,
       annualRateBps: DEFAULT_ANNUAL_RATE_BPS,
       selicUpdatedAt: null,
@@ -1853,19 +1889,66 @@ export class MutationEngine {
       openFinanceGuidanceStatus: 'not_asked',
     };
 
-    const investmentBalanceCents = computeInvestmentBalance({
+    const effective = effectiveInvestmentSnapshots(
       settings,
-      entries: allEntries,
-      moves: moveRows.map((r) => r.data as unknown as InvestmentMoveDoc),
-      untilMonthKey: monthKey,
-    });
+      snapRows.map((r) => r.data as unknown as InvestmentSnapshotDoc),
+    );
+    const currentSnap = investedAt(effective, Math.min(monthKey, today));
+    const currentTotalCents = currentSnap ? currentSnap.totalCents : null;
+    const informedMonth = currentSnap ? formatMonth(currentSnap.monthKey) : null;
+    const banks = currentSnap ? currentSnap.banks : [];
+    const banksSum = banks.reduce((acc, b) => acc + b.amountCents, 0);
+    const unallocatedCents = currentTotalCents !== null ? currentTotalCents - banksSum : 0;
+    const history = effective.map((s) => ({
+      month: formatMonth(s.monthKey),
+      totalCents: s.totalCents,
+      banks: s.banks,
+    }));
+
+    let projection: {
+      month: string;
+      projectedTotalCents: number;
+      addedCents: number;
+      note: string;
+    } | null = null;
+    if (monthKey > today) {
+      const recurring = [...base.recurringIncomes, ...base.recurringExpenses];
+      let addedCents = 0;
+      let cursor = nextMonthKey(today);
+      let count = 0;
+      while (cursor <= monthKey && count < 240) {
+        const mBase = computeBaseTotals({
+          monthKey: cursor,
+          recurring,
+          cards: base.cards,
+        });
+        addedCents += Math.max(0, mBase.forecastBalanceCents);
+        cursor = nextMonthKey(cursor);
+        count += 1;
+      }
+      projection = {
+        month: formatMonth(monthKey),
+        projectedTotalCents: (currentTotalCents ?? 0) + addedCents,
+        addedCents,
+        note:
+          'Projeção estimada somando a sobra mensal positiva do Mês Base a partir do último valor investido informado. ' +
+          'Não é valor investido realizado.',
+      };
+    }
 
     return {
       reportId: resolvedId,
       month: formatMonth(monthKey),
       baseTotals: base.baseTotals,
       monthSummary: monthDetails.summary,
-      investmentBalanceCents,
+      investments: {
+        currentTotalCents,
+        informedMonth,
+        banks,
+        unallocatedCents,
+        history,
+        projection,
+      },
       annualRateBps: settings.annualRateBps,
       cards: monthDetails.cardInvoices,
       assistantGuidance: this.buildAssistantGuidance(settings.openFinanceGuidanceStatus),

@@ -18,15 +18,15 @@ O aplicativo Flutter atua como painel visual **100% somente leitura** dos dados 
 
 ### As 5 abas
 
-1. **Início:** metas dos cartões, despesas gerais e receitas totais (só o nome e o valor, sem expandir) e resumo do mês. **Só as faturas são editáveis aqui:** valor atual, marcar como paga e remover do mês.
-2. **Mês atual:** só quatro seções: receitas previstas, receitas avulsas, despesas previstas e despesas avulsas. É aqui que se edita, adiciona, remove e marca como executado. **Nenhuma referência a cartões:** nem faturas, nem despesas pagas no cartão.
-3. **Mês base:** o modelo de cada mês: cartões com meta, despesas fixas, receitas fixas. A meta de investimento mensal não é digitada: é a "Sobra para investir" (receitas − cartões − despesas), calculada.
-4. **Investimentos:** só o valor investido no mês, rendimentos, prejuízos e a projeção. Nada de receitas ou despesas ali. A projeção investe por mês a sobra do Mês base.
-5. **Configurações:** **valor investido inicial** (com mês e ano), despesas e receitas anuais, **relatórios** e arquivo de backup.
+1. **Início:** metas dos cartões, despesas gerais, receitas totais e, sempre por último, o **Resumo do mês**: receitas esperadas (mais as novas) − despesas fixas − cartões (meta ou gasto atual, o maior) − despesas não previstas. O resultado diz se o mês prevê **depósito** ou **saque** dos investimentos.
+2. **Mês atual:** o status do mês, em dois cards: **Receitas** e **Despesas**, cada um com realizado e esperado. O esperado vem do Mês base e aparece mesmo sem ter acontecido (sem check e sem "Executado"). As metas dos cartões entram nas despesas esperadas; se o gasto atual passar da meta, vale o atual. No fim, o **Saldo atual** (receitas realizadas − despesas realizadas).
+3. **Mês base:** o modelo de cada mês: cartões com meta, despesas fixas, receitas fixas. **Itens anuais não aparecem aqui**, só no mês em que ocorrem. A meta de investimento mensal não é digitada: é a "Sobra para investir" (receitas − cartões − despesas), calculada.
+4. **Investimentos:** o **valor atual investido**, total e por banco, o histórico (último valor informado em cada mês) e, bem separada, a **projeção**, que investe por mês a sobra do Mês base.
+5. **Configurações:** aparência, conexão com a IA, segurança e conta.
 
 Início, Mês atual e Investimentos dividem o mês selecionado, com navegação livre para o passado e o futuro.
 
-Mês atual mostra "Receitas totais" e "Despesas gerais" acima das seções de cada grupo. Em Mês atual e Mês base, cada seção mostra o total no cabeçalho e pode ser recolhida (`CollapsibleSection`, começa expandida).
+Em Mês atual e Mês base, cada seção mostra o total no cabeçalho e pode ser recolhida (começa expandida).
 
 ### Regras de negócio definidas pelo Neto
 
@@ -36,10 +36,9 @@ Mês atual mostra "Receitas totais" e "Despesas gerais" acima das seções de ca
 - **Receita ou despesa fixa pode começar num mês que já passou** ("Aplicar a partir de" lista os meses desde o primeiro). Nos meses passados ela entra **removida do mês** e só vale depois que a pessoa a traz de volta e confirma. O que já estava previsto num mês passado continua contando no gasto previsto: **confirmar um previsto só muda "Receita − gasto até agora"**, nunca o previsto.
 - **Ajustar o valor de um item que vem do mês base** (fixo ou anual) pergunta se o mês base também muda, a partir do mês do lançamento.
 - A projeção mostra a **renda passiva nominal e em valores de hoje**, com inflação fixa de 4,5% ao ano.
-- **O valor investido nunca é editado direto.** Ele é o valor inicial + receitas **executadas** − despesas **executadas** − faturas **pagas** + rendimentos − prejuízos. Não existe fechamento do mês.
+- **O valor investido é sempre o último valor informado** pela pessoa à IA (`update_investment_balance`), total e por banco (D36). Receitas, despesas, faturas e rendimentos **não** mudam esse valor, e não existe valor inicial. Cada mês guarda o último valor informado nele. Projeção nunca é mostrada como valor investido.
 - Itens anuais entram **inteiros** no mês deles.
-- Existe **um saldo único chamado "Investimento"**. **Não existe "reserva de emergência"** no app.
-- **Prejuízo** é lançado em Investimentos, como o rendimento.
+- **Não existe "reserva de emergência"** no app.
 - **Fatura em aberto:** o valor informado é parcial, então o gasto previsto usa o maior entre a meta e o valor atual. **Depois de paga, vale o real**, mesmo abaixo da meta. **Pagar uma fatura sem valor informado a deixa em zero**: o botão de pagar só sinaliza o pagamento, a meta nunca vira gasto.
 - **Todo mês pode ser editado**, inclusive passados e futuros. A pessoa pode programar receitas e despesas futuras; um mês futuro editado passa a ser gravado.
 - **O app é o mais livre possível.** Não crie travas como "mês futuro só leitura".
@@ -49,7 +48,7 @@ Mês atual mostra "Receitas totais" e "Despesas gerais" acima das seções de ca
 ### Regras vindas da planilha
 
 - O status executado **não filtra a soma** do mês; o que foi removido do mês fica fora.
-- Resumo do mês: receita prevista − gasto até agora, e receita prevista − gasto previsto.
+- Previsão do mês: receitas − despesas − faturas (previstas e imprevistas). Depósito ou saque do investimento não entra: ele é o próprio resultado.
 - Despesa marcada como **"paga no cartão X"** é detalhe da fatura e **não soma de novo** no caixa.
 - O total das faturas é calculado, não é um lançamento extra.
 - O conjunto de cartões (apelido e final) pode mudar durante o ano.

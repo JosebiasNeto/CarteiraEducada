@@ -3,60 +3,41 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/money/money.dart';
 import '../../../design_system/design_system.dart';
 import '../../../domain/models/models.dart';
-import '../../../domain/rules/entry_state.dart';
+import '../../../domain/rules/month_summary.dart';
 
-export '../../../design_system/design_system.dart'
-    show CollapsibleSection, SectionHeader, TotalsStrip;
-
-/// Linha somente leitura de um lançamento com estado, origem e valor.
+/// Linha somente leitura de um lançamento. O que já aconteceu leva o check e
+/// "Executado"; o que falta, um círculo vazio e "A receber" ou "A pagar".
 class EntryTile extends StatelessWidget {
-  const EntryTile({
-    super.key,
-    required this.entry,
-    this.subtitle,
-    this.realizedOnly = false,
-  });
+  const EntryTile({super.key, required this.entry, this.subtitle});
 
   final MonthEntry entry;
   final String? subtitle;
-  final bool realizedOnly;
+
+  String get _statusLabel {
+    if (entry.isDone) return 'Executado';
+    if (entry.kind == EntryKind.income) return 'A receber';
+    if (entry.kind != EntryKind.card) return 'A pagar';
+    final goal = entry.goalCents ?? entry.baseCents;
+    final spent = entry.actualCents ?? 0;
+    return spent > goal
+        ? 'Acima da meta de ${formatCents(goal)}'
+        : 'Meta do cartão · gasto atual ${formatCents(spent)}';
+  }
 
   @override
   Widget build(BuildContext context) {
-    final state = displayStateOf(entry);
     final colors = context.appColors;
-    final skipped = !realizedOnly && state == EntryDisplayState.skipped;
-    final done =
-        realizedOnly ||
-        state == EntryDisplayState.confirmed ||
-        state == EntryDisplayState.adjusted;
-    final differs =
-        !realizedOnly &&
-        (state == EntryDisplayState.changed ||
-            state == EntryDisplayState.adjusted);
-
+    final textTheme = Theme.of(context).textTheme;
+    final done = entry.isDone;
+    final amountCents = !done && entry.kind == EntryKind.card
+        ? expectedCentsOf(entry)
+        : entry.forecastCents;
     final parts = [
-      realizedOnly ? 'Executado' : displayStateLabel(state),
+      _statusLabel,
       if (entry.isMoved) 'de ${entry.referenceMonthKey!.label}',
       ?subtitle,
     ];
-
-    final icon = Icon(
-      skipped
-          ? Icons.block_rounded
-          : done
-          ? Icons.check_circle_rounded
-          : Icons.radio_button_unchecked_rounded,
-      color: done ? colors.positive : colors.textMuted,
-    );
-
-    final amountCents = realizedOnly ? entry.valueCents : entry.forecastCents;
-
-    final note = entry.note?.trim();
-    final hasNote = note != null && note.isNotEmpty;
-    final metaStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
-      color: done ? colors.positive : colors.textSecondary,
-    );
+    final note = entry.note?.trim() ?? '';
 
     return ListTile(
       contentPadding: const EdgeInsets.only(
@@ -65,54 +46,46 @@ class EntryTile extends StatelessWidget {
         top: AppSpacing.xxs,
         bottom: AppSpacing.xxs,
       ),
-      leading: SizedBox(width: 48, child: icon),
-      title: Text(
-        entry.name,
-        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-          fontWeight: FontWeight.w500,
-          color: skipped ? colors.textMuted : colors.textPrimary,
-          decoration: skipped ? TextDecoration.lineThrough : null,
+      leading: SizedBox(
+        width: 48,
+        child: Icon(
+          done
+              ? Icons.check_circle_rounded
+              : Icons.radio_button_unchecked_rounded,
+          color: done ? colors.positive : colors.textMuted,
         ),
       ),
-      subtitle: hasNote
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(parts.join(' · '), style: metaStyle),
-                const SizedBox(height: 2),
-                Text(
-                  note,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
-            )
-          : Text(parts.join(' · '), style: metaStyle),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
+      title: Text(
+        entry.name,
+        style: textTheme.bodyLarge?.copyWith(
+          fontWeight: FontWeight.w500,
+          color: colors.textPrimary,
+        ),
+      ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            formatCents(amountCents),
-            style: AppTypography.moneyMedium(
-              skipped ? colors.textMuted : colors.textPrimary,
-            ).copyWith(
-              decoration: skipped ? TextDecoration.lineThrough : null,
+            parts.join(' · '),
+            style: textTheme.bodySmall?.copyWith(
+              color: done ? colors.positive : colors.textSecondary,
             ),
           ),
-          if (differs)
+          if (note.isNotEmpty) ...[
+            const SizedBox(height: 2),
             Text(
-              formatCents(entry.baseCents),
-              style: AppTypography.moneyRegular(colors.textMuted).copyWith(
-                fontSize: 12,
-                decoration: TextDecoration.lineThrough,
-              ),
+              note,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodySmall?.copyWith(color: colors.textSecondary),
             ),
+          ],
         ],
+      ),
+      trailing: Text(
+        formatCents(amountCents),
+        style: AppTypography.moneyMedium(colors.textPrimary),
       ),
     );
   }

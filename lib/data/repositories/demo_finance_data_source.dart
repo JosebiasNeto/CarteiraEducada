@@ -33,8 +33,8 @@ class DemoFinanceDataSource implements FinanceDataSource {
   final _annualCtrl = StreamController<List<AnnualItem>>.broadcast();
   final _monthsCtrl = StreamController<List<MonthKey>>.broadcast();
   final _entriesCtrl = StreamController<MonthKey>.broadcast();
-  final _doneCtrl = StreamController<List<MonthEntry>>.broadcast();
-  final _movesCtrl = StreamController<List<InvestmentMove>>.broadcast();
+  final _snapshotsCtrl =
+      StreamController<List<InvestmentSnapshot>>.broadcast();
   final _insightsCtrl = StreamController<List<AiInsight>>.broadcast();
   final _mutationsCtrl = StreamController<List<AiMutation>>.broadcast();
   final _uiPrefsCtrl = StreamController<UiPreferences>.broadcast();
@@ -46,7 +46,7 @@ class DemoFinanceDataSource implements FinanceDataSource {
   late List<AnnualItem> _annual;
   late List<MonthKey> _months;
   late List<MonthEntry> _entries;
-  late List<InvestmentMove> _moves;
+  late List<InvestmentSnapshot> _snapshots;
   late List<AiInsight> _insights;
   late List<AiMutation> _mutations;
   var _uiPrefs = const UiPreferences(
@@ -70,7 +70,6 @@ class DemoFinanceDataSource implements FinanceDataSource {
 
     _settings = AppSettings(
       firstMonth: prev,
-      initialInvestmentCents: 1500000,
       annualRateBps: 1375,
       onboardingCompleted: true,
     );
@@ -278,12 +277,22 @@ class DemoFinanceDataSource implements FinanceDataSource {
       ),
     ];
 
-    _moves = [
-      InvestmentMove(
-        id: 1,
+    _snapshots = [
+      InvestmentSnapshot(
         monthKey: prev,
-        amountCents: 16500,
-        note: 'Rendimento CDB 100% CDI',
+        totalCents: 1810000,
+        banks: const [
+          BankBalance(name: 'Nubank', amountCents: 1060000),
+          BankBalance(name: 'Itaú', amountCents: 750000),
+        ],
+      ),
+      InvestmentSnapshot(
+        monthKey: cur,
+        totalCents: 2050000,
+        banks: const [
+          BankBalance(name: 'Nubank', amountCents: 1240000),
+          BankBalance(name: 'Itaú', amountCents: 810000),
+        ],
       ),
     ];
 
@@ -304,10 +313,11 @@ class DemoFinanceDataSource implements FinanceDataSource {
         id: 'mut_1',
         seq: 1,
         createdAt: stamp.subtract(const Duration(hours: 5)),
-        toolName: 'set_initial_investment',
+        toolName: 'update_investment_balance',
         clientName: 'Claude',
-        summary: 'Definiu saldo inicial de R\$ 15.000,00 em ${prev.label}',
-        entityKey: 'settings:main',
+        summary:
+            'Atualizou o valor investido (${cur.label}) para R\$ 20.500,00',
+        entityKey: 'investment:${cur.value}',
       ),
       AiMutation(
         id: 'mut_2',
@@ -390,8 +400,7 @@ class DemoFinanceDataSource implements FinanceDataSource {
     for (final m in _months) {
       _entriesCtrl.add(m);
     }
-    _doneCtrl.add(_entries.where((e) => e.isDone).toList());
-    _movesCtrl.add(List.unmodifiable(_moves));
+    _snapshotsCtrl.add(List.unmodifiable(_snapshots));
     _insightsCtrl.add(List.unmodifiable(_insights));
     _mutationsCtrl.add(List.unmodifiable(_mutations));
     _uiPrefsCtrl.add(_uiPrefs);
@@ -444,15 +453,9 @@ class DemoFinanceDataSource implements FinanceDataSource {
   }
 
   @override
-  Stream<List<MonthEntry>> watchDoneEntries() async* {
-    yield _entries.where((e) => e.isDone).toList();
-    yield* _doneCtrl.stream;
-  }
-
-  @override
-  Stream<List<InvestmentMove>> watchMoves() async* {
-    yield List.unmodifiable(_moves);
-    yield* _movesCtrl.stream;
+  Stream<List<InvestmentSnapshot>> watchInvestmentSnapshots() async* {
+    yield List.unmodifiable(_snapshots);
+    yield* _snapshotsCtrl.stream;
   }
 
   @override
@@ -517,6 +520,11 @@ class DemoFinanceDataSource implements FinanceDataSource {
               )
               .toList();
         }
+      } else if (m.entityKey.startsWith('investment:')) {
+        final monthVal = int.tryParse(m.entityKey.split(':').last);
+        _snapshots = _snapshots
+            .where((s) => s.monthKey.value != monthVal)
+            .toList();
       } else if (m.entityKey.startsWith('entry:')) {
         final parts = m.entityKey.split(':');
         if (parts.length == 4 && parts[2] == 'card') {
@@ -560,8 +568,7 @@ class DemoFinanceDataSource implements FinanceDataSource {
     unawaited(_annualCtrl.close());
     unawaited(_monthsCtrl.close());
     unawaited(_entriesCtrl.close());
-    unawaited(_doneCtrl.close());
-    unawaited(_movesCtrl.close());
+    unawaited(_snapshotsCtrl.close());
     unawaited(_insightsCtrl.close());
     unawaited(_mutationsCtrl.close());
     unawaited(_uiPrefsCtrl.close());
