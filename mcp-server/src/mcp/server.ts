@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { MutationContext, MutationEngine } from '../engine/mutation_engine.js';
+import { buildDataImportGuide } from '../guides/data_import.js';
 
 function jsonResult(data: unknown) {
   return {
@@ -41,7 +42,8 @@ export function createCarteiraMcpServer(params: {
         'Se tiver, analise os 3 últimos extratos para sugerir o que é receita fixa, despesa fixa e o gasto dos cartões; ' +
         '(b) Se NÃO tiver Open Finance, recomende que ele conecte a própria IA ao Belvo para puxar os 3 últimos extratos automaticamente; ' +
         '(c) Se ele não tiver ou não quiser usar Belvo, instrua claramente a enviar os extratos bancários dos últimos 3 meses (PDF/CSV) ' +
-        'e a fatura ou prints da tela do cartão de crédito.\n' +
+        'e a fatura ou prints da tela do cartão de crédito. Se o usuário perguntar COMO conectar a Belvo ou exportar extratos, chame `get_data_import_guide` (passo a passo com links). ' +
+        'Para lançar o caixa em lote use `import_transactions` (sempre `dryRun: true` primeiro; ele deduplica).\n' +
         '5. CONFIRMAÇÃO E CHECKLIST FINAL: Mesmo com Open Finance (Belvo), apresente resumo e PEÇA CONFIRMAÇÃO EXPLÍCITA antes de gravar. ' +
         'Antes de concluir o setup, pergunte sobre despesas/receitas **anuais** (IPVA, IPTU, seguros, 13º) e publique 1–2 insights curtos via `publish_insight`.\n' +
         '6. PERSONALIZAÇÃO DO APP (10 modos + categorizador + cores): Pergunte como o usuário gosta de acompanhar seus dados ' +
@@ -421,6 +423,42 @@ export function createCarteiraMcpServer(params: {
     async ({ reportId, ...input }) => jsonResult(await engine.publishInsight({ ...ctx, reportId }, input)),
   );
 
+  server.registerTool(
+    'import_transactions',
+    {
+      description:
+        'Importa em lote (até 200) transações do CAIXA vindas de extrato ou Open Finance/Belvo como lançamentos executados, com deduplicação automática (reimportar o mesmo extrato não duplica). Rode primeiro com dryRun=true, mostre o resumo ao usuário e só grave após a confirmação. NÃO inclua compras no cartão nem pagamento de fatura (use update_card_invoice) e não inclua meses futuros.',
+      inputSchema: {
+        items: z
+          .array(
+            z.object({
+              date: z.string().describe('Data da transação (AAAA-MM-DD).'),
+              description: z.string().min(1),
+              amountCents: z.number().int().min(0).describe('Valor absoluto em centavos.'),
+              kind: z.enum(['income', 'expense']),
+              category: z.string().nullable().optional(),
+              externalId: z.string().nullable().optional().describe('ID da transação na origem (ex.: Belvo), se existir.'),
+            }),
+          )
+          .min(1)
+          .max(200),
+        dryRun: z.boolean().optional().describe('Se true, só simula e devolve o resumo sem gravar.'),
+        reportId: z.string().optional(),
+      },
+    },
+    async ({ reportId, ...input }) => jsonResult(await engine.importTransactions({ ...ctx, reportId }, input)),
+  );
+
+  server.registerTool(
+    'get_data_import_guide',
+    {
+      description:
+        'Devolve o passo a passo (com links) para o usuário conectar a Belvo à IA ou exportar extratos/faturas por banco, mais o fluxo de importação. Use quando o usuário perguntar como enviar os dados.',
+      inputSchema: {},
+    },
+    async () => ({ content: [{ type: 'text' as const, text: buildDataImportGuide() }] }),
+  );
+
   // =========================================================================
   // Resource MCP — Playbook Completo de Conversa e Personalização
   // =========================================================================
@@ -557,6 +595,19 @@ export function createCarteiraMcpServer(params: {
     }),
   );
 
+  server.registerResource(
+    'guia-importacao-dados',
+    'carteira://guia-importacao-dados',
+    {
+      title: 'Guia de importação de dados (Belvo e extratos)',
+      description: 'Passo a passo com links para conectar a Belvo ou exportar extratos e faturas, e o fluxo seguro de importação.',
+      mimeType: 'text/markdown',
+    },
+    async () => ({
+      contents: [{ uri: 'carteira://guia-importacao-dados', mimeType: 'text/markdown', text: buildDataImportGuide() }],
+    }),
+  );
+
   server.registerPrompt(
     'importar_extrato_bancario',
     {
@@ -574,6 +625,29 @@ export function createCarteiraMcpServer(params: {
               '- Analise padrões recorrentes (receitas fixas e despesas fixas do caixa), avulsos e pagamentos de fatura de cartão.\n' +
               '- Pagamento de fatura NUNCA vira despesa fixa nem avulsa: atualize a fatura correspondente via `update_card_invoice` com `status: "done"`.\n' +
               '- OBRIGATÓRIO: apresente primeiro a lista proposta para eu confirmar cada item fixo e a meta de cada cartão, e só grave depois do meu OK.',
+          },
+        },
+      ],
+    }),
+  );
+
+  server.registerPrompt(
+    'importar_via_belvo',
+    {
+      title: 'Importar meus últimos 3 meses pela Belvo',
+      description: 'Usa o conector da Belvo já ativo na IA para puxar extratos e importar no Carteira Educada, com resumo e confirmação.',
+    },
+    async () => ({
+      messages: [
+        {
+          role: 'user',
+          content: {
+            type: 'text',
+            text:
+              'Use o conector da Belvo desta conversa para listar minhas contas e transações dos últimos 3 meses. Se ele não estiver ativo, chame `get_data_import_guide` e me guie.\n' +
+              '- Separe caixa (Pix, boleto, débito, salário), pagamentos de fatura e compras de cartão.\n' +
+              '- Rode `import_transactions` com `dryRun: true` apenas com o caixa avulso, me mostre o resumo (importadas, duplicadas, ignoradas) e proponha itens fixos e metas dos cartões.\n' +
+              '- Só grave depois da minha confirmação explícita.',
           },
         },
       ],

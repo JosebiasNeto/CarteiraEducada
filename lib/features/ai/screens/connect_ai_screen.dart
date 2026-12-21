@@ -30,7 +30,7 @@ class ConnectAiScreen extends StatelessWidget {
     ),
     (
       'Processar extratos dos últimos 3 meses',
-      'Analise estes extratos bancários dos últimos 3 meses (ou Open Finance/Belvo), sugira receitas fixas, despesas fixas do caixa e faturas de cartão, peça minha confirmação antes de salvar e atualize meu Carteira Educada sem duplicar.',
+      'Analise estes extratos bancários dos últimos 3 meses, sugira receitas fixas, despesas fixas do caixa e faturas de cartão, peça minha confirmação antes de salvar e importe no meu Carteira Educada com `import_transactions` (dryRun primeiro), sem duplicar.',
     ),
   ];
 
@@ -89,7 +89,9 @@ class ConnectAiScreen extends StatelessWidget {
                       context,
                       target: AiAppTarget.chatGpt,
                       prompt: buildChatGptOnboardingPrompt(),
-                      uri: buildChatGptLaunchUri(buildChatGptOnboardingPrompt()),
+                      uri: buildChatGptLaunchUri(
+                        buildChatGptOnboardingPrompt(),
+                      ),
                     ),
                   ),
                   icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
@@ -98,7 +100,9 @@ class ConnectAiScreen extends StatelessWidget {
                 const SizedBox(height: AppSpacing.sm),
                 Text(
                   'O prompt também é copiado automaticamente caso o navegador ou app não preencha a caixa de texto.',
-                  style: textTheme.labelSmall?.copyWith(color: colors.heroMuted),
+                  style: textTheme.labelSmall?.copyWith(
+                    color: colors.heroMuted,
+                  ),
                 ),
               ],
             ),
@@ -142,23 +146,195 @@ class ConnectAiScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SectionHeader('Open Finance, extratos e faturas'),
+          const SectionHeader('Enviar seus dados'),
+          AppCard(
+            padding: AppSpacing.cardPadding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Opção A: Belvo (Open Finance, automático)',
+                  style: textTheme.titleSmall,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                for (var i = 0; i < belvoConnectSteps.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
+                    child: Text(
+                      '${i + 1}. ${belvoConnectSteps[i]}',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    OutlinedButton.icon(
+                      key: const Key('open-belvo-panorama'),
+                      onPressed: () => unawaited(
+                        _openLink(context, Uri.parse(belvoPanoramaUrl)),
+                      ),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                      label: const Text('Autorizar na Belvo'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('copy-belvo-mcp-url'),
+                      onPressed: () => unawaited(
+                        _copy(
+                          context,
+                          belvoMcpUrl,
+                          'URL do conector da Belvo copiada.',
+                        ),
+                      ),
+                      icon: const Icon(Icons.copy_rounded, size: 16),
+                      label: const Text('Copiar URL da Belvo'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('belvo-connect-help'),
+                      onPressed: () => unawaited(
+                        _launchAi(
+                          context,
+                          target: AiAppTarget.claude,
+                          prompt: buildBelvoConnectPrompt(),
+                          uri: buildClaudeLaunchUri(buildBelvoConnectPrompt()),
+                        ),
+                      ),
+                      icon: const Icon(Icons.support_agent_rounded, size: 16),
+                      label: const Text('Guiar conexão (Claude)'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('belvo-connect-help-chatgpt'),
+                      onPressed: () => unawaited(
+                        _launchAi(
+                          context,
+                          target: AiAppTarget.chatGpt,
+                          prompt: buildBelvoConnectPrompt(),
+                          uri: buildChatGptLaunchUri(buildBelvoConnectPrompt()),
+                        ),
+                      ),
+                      icon: const Icon(Icons.support_agent_rounded, size: 16),
+                      label: const Text('Guiar conexão (ChatGPT)'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                FilledButton.icon(
+                  key: const Key('belvo-import-claude'),
+                  onPressed: () => unawaited(
+                    _launchAi(
+                      context,
+                      target: AiAppTarget.claude,
+                      prompt: buildBelvoImportPrompt(),
+                      uri: buildClaudeLaunchUri(buildBelvoImportPrompt()),
+                    ),
+                  ),
+                  icon: const Icon(Icons.download_rounded, size: 18),
+                  label: const Text('Importar com a Belvo (Claude)'),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                OutlinedButton.icon(
+                  key: const Key('belvo-import-chatgpt'),
+                  onPressed: () => unawaited(
+                    _launchAi(
+                      context,
+                      target: AiAppTarget.chatGpt,
+                      prompt: buildBelvoImportPrompt(),
+                      uri: buildChatGptLaunchUri(buildBelvoImportPrompt()),
+                    ),
+                  ),
+                  icon: const Icon(Icons.download_rounded, size: 18),
+                  label: const Text('Importar com a Belvo (ChatGPT)'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          AppCard(
+            padding: AppSpacing.cardPadding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Opção B: extratos e faturas',
+                  style: textTheme.titleSmall,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                for (final tip in manualExportTips)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.xxs),
+                    child: Text(
+                      '• $tip',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    OutlinedButton.icon(
+                      key: const Key('statements-import-claude'),
+                      onPressed: () => unawaited(
+                        _launchAi(
+                          context,
+                          target: AiAppTarget.claude,
+                          prompt: buildStatementsImportPrompt(),
+                          uri: buildClaudeLaunchUri(
+                            buildStatementsImportPrompt(),
+                          ),
+                        ),
+                      ),
+                      icon: const Icon(Icons.upload_file_rounded, size: 16),
+                      label: const Text('Enviar no Claude'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('statements-import-chatgpt'),
+                      onPressed: () => unawaited(
+                        _launchAi(
+                          context,
+                          target: AiAppTarget.chatGpt,
+                          prompt: buildStatementsImportPrompt(),
+                          uri: buildChatGptLaunchUri(
+                            buildStatementsImportPrompt(),
+                          ),
+                        ),
+                      ),
+                      icon: const Icon(Icons.upload_file_rounded, size: 16),
+                      label: const Text('Enviar no ChatGPT'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
           AppCard(
             padding: AppSpacing.cardPadding,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Nunca pedimos senha de banco dentro do app',
-                  style: textTheme.titleSmall,
-                ),
+                Text('Privacidade', style: textTheme.titleSmall),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Se você usa Open Finance via Belvo conectado na sua própria IA, ela analisa seus 3 últimos extratos e pede sua confirmação antes de gravar.\n\n'
-                  'Sem Open Finance, basta enviar os extratos bancários dos últimos 3 meses (PDF ou CSV) e a fatura ou prints do cartão direto na conversa.',
+                  'Seus dados passam pela sua própria IA e pelo conector que você escolher. '
+                  'A Belvo é um serviço independente do Carteira Educada, que nunca pede senha de banco. '
+                  'A IA sempre mostra um resumo e pede sua confirmação antes de gravar.',
                   style: textTheme.bodySmall?.copyWith(
                     color: colors.textSecondary,
                   ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                TextButton.icon(
+                  key: const Key('open-connect-guide'),
+                  onPressed: () =>
+                      unawaited(_openLink(context, Uri.parse(connectGuideUrl))),
+                  icon: const Icon(Icons.menu_book_rounded, size: 16),
+                  label: const Text('Ver guia completo no navegador'),
                 ),
               ],
             ),
@@ -241,6 +417,18 @@ class ConnectAiScreen extends StatelessWidget {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _openLink(BuildContext context, Uri uri) async {
+    final opened = await getIt<AiLauncher>().openUrl(uri);
+    if (opened || !context.mounted) return;
+    await Clipboard.setData(ClipboardData(text: uri.toString()));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('Link copiado. Cole no navegador.')),
+      );
   }
 
   Future<void> _copy(

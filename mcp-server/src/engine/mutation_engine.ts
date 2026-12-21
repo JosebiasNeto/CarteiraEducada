@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   cardLabel,
   computeBaseTotals,
@@ -1151,6 +1151,155 @@ export class MutationEngine {
     });
   }
 
+  /**
+   * Importa em lote transações do CAIXA (extrato/Open Finance) como lançamentos
+   * executados, com deduplicação determinística (reimportar o mesmo extrato não
+   * duplica). Compras de cartão e pagamento de fatura ficam de fora.
+   */
+  async importTransactions(
+    ctx: MutationContext,
+    input: {
+      items: Array<{
+        date: string;
+        description: string;
+        amountCents: number;
+        kind: FlowKind;
+        category?: string | null;
+        externalId?: string | null;
+      }>;
+      dryRun?: boolean;
+    },
+  ) {
+    const todayMonth = this.todayKey();
+    const occurrences = new Map<string, number>();
+    type Planned = {
+      id: string;
+      monthKey: number;
+      date: string;
+      name: string;
+      kind: FlowKind;
+      cents: number;
+      category: string | null;
+    };
+    const planned: Planned[] = [];
+    const skipped: Array<{ index: number; description: string; reason: string }> = [];
+
+    input.items.forEach((item, index) => {
+      const description = item.description.trim();
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(item.date);
+      if (!match || Number(match[2]) < 1 || Number(match[2]) > 12) {
+        skipped.push({ index, description, reason: 'Data inválida (use AAAA-MM-DD).' });
+        return;
+      }
+      const monthKey = parseMonth(`${match[1]}-${match[2]}`);
+      if (monthKey > todayMonth) {
+        skipped.push({ index, description, reason: 'Mês futuro: o Mês atual só aceita realizado.' });
+        return;
+      }
+      if (!description) {
+        skipped.push({ index, description, reason: 'Descrição vazia.' });
+        return;
+      }
+      const baseKey = item.externalId?.trim()
+        ? `ext|${item.externalId.trim()}`
+        : `${item.date}|${slugId(description)}|${item.kind}|${item.amountCents}`;
+      const n = (occurrences.get(baseKey) ?? 0) + 1;
+      occurrences.set(baseKey, n);
+      const digest = createHash('sha1').update(`${baseKey}|${n}`).digest('hex').slice(0, 16);
+      planned.push({
+        id: `imp_${digest}`,
+        monthKey,
+        date: item.date,
+        name: description,
+        kind: item.kind,
+        cents: item.amountCents,
+        category: item.category?.trim() || null,
+      });
+    });
+
+    const classify = async (
+      reader: { listCollection: (c: string) => Promise<Array<{ id: string; data: DocRecord }>> },
+      reportId: string,
+    ) => {
+      const months = [...new Set(planned.map((p) => p.monthKey))];
+      const existingByMonth = new Map<number, Array<{ id: string; data: MonthEntryDoc }>>();
+      for (const m of months) {
+        const rows = await reader.listCollection(this.entriesCol(ctx.uid, reportId, m));
+        existingByMonth.set(m, rows.map((r) => ({ id: r.id, data: r.data as unknown as MonthEntryDoc })));
+      }
+      const toImport: Planned[] = [];
+      const duplicates: Array<{ date: string; description: string; amountCents: number }> = [];
+      for (const p of planned) {
+        const rows = existingByMonth.get(p.monthKey) ?? [];
+        const dup = rows.some(
+          (r) =>
+            r.id === p.id ||
+            (r.data.kind === p.kind &&
+              (r.data.actualCents ?? r.data.plannedCents) === p.cents &&
+              slugId(r.data.name) === slugId(p.name)),
+        );
+        if (dup) duplicates.push({ date: p.date, description: p.name, amountCents: p.cents });
+        else toImport.push(p);
+      }
+      return { toImport, duplicates };
+    };
+
+    const summarize = (toImport: Planned[], duplicates: unknown[], dryRun: boolean) => {
+      const sum = (kind: FlowKind) => toImport.filter((p) => p.kind === kind).reduce((a, p) => a + p.cents, 0);
+      return {
+        dryRun,
+        importedCount: toImport.length,
+        duplicateCount: duplicates.length,
+        skippedCount: skipped.length,
+        incomeCents: sum('income'),
+        expenseCents: sum('expense'),
+        duplicates,
+        skipped,
+      };
+    };
+
+    if (input.dryRun) {
+      const reportId = await this.resolveReportId(ctx.uid, ctx.reportId);
+      const { toImport, duplicates } = await classify(this.store, reportId);
+      return { reportId, mutation: null, result: summarize(toImport, duplicates, true) };
+    }
+
+    return this.applyMutation({
+      ctx,
+      toolName: 'import_transactions',
+      summary: `Importou ${planned.length} transações do extrato/Open Finance`,
+      entityKey: `import:${randomUUID().slice(0, 8)}`,
+      mutate: async ({ tx, rec, reportId, now }) => {
+        for (const m of new Set(planned.map((p) => p.monthKey))) {
+          await this.reconcileMonthInTx(tx, rec, ctx.uid, reportId, m, now);
+        }
+        const { toImport, duplicates } = await classify(tx, reportId);
+        for (const p of toImport) {
+          const entry: MonthEntryDoc = {
+            id: p.id,
+            monthKey: p.monthKey,
+            referenceMonthKey: null,
+            kind: p.kind,
+            source: 'oneOff',
+            sourceId: null,
+            name: p.name,
+            baseCents: p.cents,
+            plannedCents: p.cents,
+            actualCents: p.cents,
+            goalCents: null,
+            isInvestmentMove: false,
+            status: 'done',
+            note: `Importado do extrato (${p.date})`,
+            category: p.category,
+            updatedAt: now,
+          };
+          await rec.set(`${this.entriesCol(ctx.uid, reportId, p.monthKey)}/${p.id}`, entry as unknown as DocRecord);
+        }
+        return summarize(toImport, duplicates, false);
+      },
+    });
+  }
+
   async markEntryStatus(
     ctx: MutationContext,
     input: {
@@ -1375,11 +1524,13 @@ export class MutationEngine {
           'e peça confirmação item a item (e qual meta mensal ele quer para cada cartão) antes de gravar.',
         step2_recommendBelvo:
           'Se o usuário NÃO tiver Open Finance conectado, recomende primeiro que ele conecte a própria IA ao Belvo ' +
-          'para importar os 3 últimos extratos com segurança (sem o Carteira Educada pedir senha de banco).',
+          'para importar os 3 últimos extratos com segurança (sem o Carteira Educada pedir senha de banco). ' +
+          'Chame `get_data_import_guide` para entregar o passo a passo com links.',
         step3_manualFallback:
           'Se ele não tiver ou não quiser usar Belvo, instrua de forma prática: ' +
           '(a) baixar e enviar os extratos bancários dos últimos 3 meses (PDF/CSV); ' +
-          '(b) enviar a fatura do cartão de crédito ou prints da tela do cartão para definir as metas e o gasto atual.',
+          '(b) enviar a fatura do cartão de crédito ou prints da tela do cartão para definir as metas e o gasto atual. ' +
+          'Para lançar o caixa em lote use `import_transactions` (dryRun primeiro, com deduplicação).',
       },
       methodExplanation: {
         baseMonth:

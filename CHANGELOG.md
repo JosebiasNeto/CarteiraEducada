@@ -6,6 +6,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ### Adicionado
 
+- **Importação de dados facilitada (Belvo, extratos e faturas):**
+  - `mcp-server/`: nova tool `import_transactions` (até 200 transações do caixa, `dryRun`, deduplicação determinística e Undo em cascata), tool `get_data_import_guide`, resource `carteira://guia-importacao-dados` e prompt `importar_via_belvo`, com passo a passo e links da Belvo e dicas de exportação por banco.
+  - App Flutter: tela "Conectar IA (MCP)" ganha "Enviar seus dados" com Belvo (autorizar, copiar URL do conector, guiar conexão e importar via Claude/ChatGPT), envio de extratos/faturas e aviso de privacidade.
+  - `site/conectar.html`: guia público com os mesmos passos e prompts prontos.
+
 - **Melhorias no MCP e exibição de notas (a partir do fluxo real de uso):**
   - `mcp-server/`: adicionadas as tools atômicas `batch_update_card_invoices` (1–24 faturas em uma única transação) e `schedule_card_series` (parcelas/assinaturas mensais consecutivas com numeração automática `N/M` e `archiveAfterLastMonth` opcional), com Undo em cascata preservado.
   - `mcp-server/`: removida a tool `switch_or_create_report` (conta única sem fragmentação em múltiplos relatórios) e atualizado o playbook (`instructions`, `carteira://playbook-assistente`, prompts e `assistantGuidance`) cobrindo as 4 abas, o padrão de cartões virtuais como envelopes (`cardFocus` + `cardColors`), checagem obrigatória de itens anuais, notas curtas (`note`) e publicação de insights (`publish_insight`).

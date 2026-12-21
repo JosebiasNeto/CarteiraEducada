@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conectar seus dados — Carteira Educada</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:680px;margin:2rem auto;padding:0 1rem;color:#0D1319}h2{margin-top:2rem}code{background:#eef1f4;padding:.1rem .35rem;border-radius:4px;word-break:break-all}.box{background:#f6f8fa;border-radius:8px;padding:.8rem 1rem;margin:.8rem 0}button{font:inherit;padding:.4rem .8rem;margin-top:.4rem;cursor:pointer}</style></head>
+<body>
+<h1>Conectar seus dados</h1>
+<p>O Carteira Educada é alimentado pela sua própria IA (Claude ou ChatGPT). Primeiro conecte o app à IA; depois escolha como enviar seus dados.</p>
+
+<h2>1. Conectar o Carteira Educada à sua IA</h2>
+<p>URL do servidor MCP: <code>https://carteiraeducada.web.app/mcp</code> (login com a mesma conta do app).</p>
+<ul>
+<li><b>Claude:</b> <a href="https://claude.ai/settings/connectors">Configurações &gt; Conectores</a> &gt; Adicionar conector personalizado &gt; cole a URL.</li>
+<li><b>ChatGPT:</b> <a href="https://chatgpt.com/#settings/Connectors">Configurações &gt; Conectores</a> (ative o Modo Desenvolvedor, se pedir) &gt; crie um conector MCP com a URL.</li>
+</ul>
+
+<h2>2A. Opção Belvo (Open Finance, automático)</h2>
+<ol>
+<li>Autorize seus dados em <a href="https://panorama.belvo.com">panorama.belvo.com</a> e conclua o consentimento do seu banco.</li>
+<li>Adicione um conector personalizado na sua IA com a URL <code>https://panorama-mcp.belvo.com/mcp</code> (mesmos menus do passo 1).</li>
+<li>Aprove o login. O acesso é só de leitura e você pode revogar quando quiser no painel da Belvo.</li>
+<li>Peça à IA: <i>"Importe meus últimos 3 meses pela Belvo no Carteira Educada."</i></li>
+</ol>
+<div class="box"><b>Prompt pronto</b><br><span id="p1">Use o conector da Belvo desta conversa para listar minhas contas e transações dos últimos 3 meses e importe no meu Carteira Educada via MCP. Separe caixa, pagamentos de fatura e compras de cartão, simule antes com import_transactions (dryRun) e só grave depois da minha confirmação.</span><br><button onclick="copiar('p1')">Copiar</button></div>
+
+<h2>2B. Opção extratos e faturas</h2>
+<ul>
+<li>Prefira CSV ou OFX; PDF também funciona.</li>
+<li><b>Nubank:</b> app &gt; Conta &gt; Extrato &gt; Exportar. Fatura: Cartão &gt; Fatura &gt; Exportar CSV.</li>
+<li><b>Itaú, Bradesco, BB, Santander, Caixa:</b> internet banking &gt; Extrato &gt; Salvar/Exportar (OFX ou PDF).</li>
+<li><b>Inter, C6, PicPay, Mercado Pago:</b> app &gt; Extrato &gt; compartilhar/baixar (PDF ou CSV).</li>
+<li>Envie os últimos 3 meses de cada conta e a fatura (ou prints legíveis) de cada cartão na conversa.</li>
+</ul>
+<div class="box"><b>Prompt pronto</b><br><span id="p2">Vou te enviar extratos dos últimos 3 meses e a fatura dos meus cartões. Separe caixa, pagamentos de fatura e compras de cartão, simule o caixa com import_transactions (dryRun), atualize as faturas e só grave depois da minha confirmação, sem duplicar.</span><br><button onclick="copiar('p2')">Copiar</button></div>
+
+<h2>Privacidade</h2>
+<p>Seus dados passam pela sua própria IA e pelo conector que você escolher. A Belvo é um serviço independente do Carteira Educada, que nunca pede senha de banco. A IA mostra um resumo e pede sua confirmação antes de gravar, e você pode desfazer pelo Histórico da IA no app.</p>
+<p><a href="privacidade.html">Política de privacidade</a> · <a href="index.html">Início</a></p>
+<script>function copiar(id){navigator.clipboard.writeText(document.getElementById(id).textContent)}</script>
+</body></html>

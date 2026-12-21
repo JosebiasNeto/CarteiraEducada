@@ -39,4 +39,24 @@ void main() {
     expect(AiAppTarget.chatGpt.androidPackage, 'com.openai.chatgpt');
     expect(AiAppTarget.chatGpt.iosAppUrls, ['chatgpt://']);
   });
+
+  test('guia da Belvo traz links oficiais e prompts de importação', () {
+    expect(belvoPanoramaUrl, startsWith('https://panorama.belvo.com'));
+    expect(belvoMcpUrl, 'https://panorama-mcp.belvo.com/mcp');
+    expect(belvoConnectSteps, isNotEmpty);
+    expect(manualExportTips, isNotEmpty);
+
+    final connect = buildBelvoConnectPrompt();
+    expect(connect, contains(belvoPanoramaUrl));
+    expect(connect, contains(belvoMcpUrl));
+
+    final belvoImport = buildBelvoImportPrompt();
+    expect(belvoImport, contains('import_transactions'));
+    expect(belvoImport, contains('get_data_import_guide'));
+    expect(belvoImport, contains('confirmação'));
+
+    final statements = buildStatementsImportPrompt();
+    expect(statements, contains('import_transactions'));
+    expect(statements, contains('update_card_invoice'));
+  });
 }

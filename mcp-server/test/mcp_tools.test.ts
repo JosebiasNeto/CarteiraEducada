@@ -213,4 +213,38 @@ describe('MutationEngine — ciclo completo MCP + Undo em cascata', () => {
     expect(tools).toContain('batch_update_card_invoices');
     expect(tools).toContain('schedule_card_series');
   });
+  it('import_transactions faz dryRun, importa em lote, e deduplica', async () => {
+    const store = new InMemoryDataStore();
+    const engine = new MutationEngine(store, fixedNow);
+    const ctx = { uid: 'user_imp', clientName: 'Claude' };
+    const items = [
+      { date: '2026-11-05', description: 'Pix Mercado', amountCents: 12000, kind: 'expense' as const },
+      { date: '2026-11-05', description: 'Pix Mercado', amountCents: 12000, kind: 'expense' as const },
+      { date: '2026-11-30', description: 'Salário', amountCents: 800000, kind: 'income' as const },
+      { date: '2027-03-01', description: 'Futuro', amountCents: 100, kind: 'expense' as const },
+      { date: '05/11/2026', description: 'Data ruim', amountCents: 100, kind: 'expense' as const },
+    ];
+
+    const dry = await engine.importTransactions(ctx, { items, dryRun: true });
+    expect(dry.mutation).toBeNull();
+    expect(dry.result.importedCount).toBe(3);
+    expect(dry.result.skippedCount).toBe(2);
+    expect(dry.result.expenseCents).toBe(24000);
+    expect((await engine.getMonthDetails('user_imp', '2026-11')).entries ?? []).toHaveLength(0);
+
+    const first = await engine.importTransactions(ctx, { items });
+    expect(first.result.importedCount).toBe(3);
+    expect(first.mutation?.toolName).toBe('import_transactions');
+
+    const again = await engine.importTransactions(ctx, { items });
+    expect(again.result.importedCount).toBe(0);
+    expect(again.result.duplicateCount).toBe(3);
+
+    const server = createCarteiraMcpServer({ engine, uid: 'user_imp', clientName: 'Claude' }) as unknown as {
+      _registeredTools?: Record<string, unknown>;
+    };
+    const tools = Object.keys(server._registeredTools ?? {});
+    expect(tools).toContain('import_transactions');
+    expect(tools).toContain('get_data_import_guide');
+  });
 });
