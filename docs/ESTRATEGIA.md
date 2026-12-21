@@ -175,7 +175,7 @@ Pede **só o valor investido inicial** (pode ficar em branco) e abre o app no In
 **A fatura é um pagamento como qualquer outro:** paga **uma vez no mês**, no dia definido no Mês base, e **conta no mês em que é paga**. O app não controla fechamento nem ciclo de fatura.
 
 - O usuário atualiza o **valor atual** quantas vezes quiser, no Início, onde também a marca como paga.
-- **Em aberto**, conta no gasto previsto pelo maior entre a meta e o valor atual. **Paga**, vale o real, mesmo abaixo da meta (D14).
+- **Em aberto**, conta no gasto previsto pelo maior entre a meta e o valor atual. **Paga**, a previsão continua no maior entre a meta e o valor pago (D36, substitui a D14); o realizado usa o valor pago.
 - **Despesa "paga no cartão X"** é detalhe da fatura e não soma de novo.
 
 ## 6. Compras parceladas (✅ D4)

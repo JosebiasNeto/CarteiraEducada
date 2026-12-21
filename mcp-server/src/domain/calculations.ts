@@ -226,15 +226,16 @@ export function computeMonthSummary(entries: MonthEntryDoc[]): MonthSummary {
         investmentForecastCents -= forecast;
       }
     } else if (e.kind === 'card') {
-      invoicesCents += forecast;
+      // Maior entre a meta e o gasto, mesmo com a fatura paga.
+      const expected = Math.max(e.goalCents ?? e.baseCents, e.actualCents ?? 0);
+      invoicesCents += expected;
       spentCents += e.status === 'done' ? value : (e.actualCents ?? 0);
-      const meta = e.goalCents ?? e.baseCents;
-      expectedExpensesCents += Math.max(meta, e.actualCents ?? 0);
+      expectedExpensesCents += expected;
       if (e.status === 'done') {
         realizedExpensesCents += value;
       }
       if (!e.isInvestmentMove) {
-        investmentForecastCents -= forecast;
+        investmentForecastCents -= expected;
       }
     }
   }

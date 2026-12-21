@@ -116,7 +116,7 @@ class MonthSummary {
     return MonthSummary(
       incomesCents: total(EntryKind.income),
       expensesCents: total(EntryKind.expense),
-      invoicesCents: total(EntryKind.card),
+      invoicesCents: cards.fold(0, (sum, c) => sum + expectedCentsOf(c.entry)),
       spentCents: cards.fold(paidExpenses, (sum, c) => sum + c.spentCents),
       cards: cards,
       receivedIncomesCents: receivedIncomes,
@@ -144,7 +144,8 @@ class MonthSummary {
   /// Despesas previstas, sem as faturas dos cartões.
   final int expensesCents;
 
-  /// Faturas previstas dos cartões.
+  /// Cartões na previsão: o maior entre a meta e o gasto de cada um, mesmo com
+  /// a fatura paga.
   final int invoicesCents;
 
   /// Gasto até agora: despesas executadas e o valor atual das faturas.

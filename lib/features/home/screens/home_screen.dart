@@ -434,10 +434,12 @@ class _MonthSummaryCard extends StatelessWidget {
           ),
           if (summary.unplannedIncomesCents > 0)
             ValueRow('Receitas novas', summary.unplannedIncomesCents),
-          ValueRow('Despesas fixas', -summary.fixedExpensesCents),
+          ValueRow(
+            'Despesas fixas + cartões',
+            -(summary.fixedExpensesCents + summary.invoicesCents),
+          ),
           if (summary.annualExpensesCents > 0)
             ValueRow('Despesas anuais do mês', -summary.annualExpensesCents),
-          ValueRow('Cartões (meta ou gasto atual)', -summary.invoicesCents),
           if (summary.unplannedExpensesCents > 0)
             ValueRow(
               'Despesas não previstas',

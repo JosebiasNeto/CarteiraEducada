@@ -18,7 +18,7 @@ O aplicativo Flutter atua como painel visual **100% somente leitura** dos dados 
 
 ### As 5 abas
 
-1. **Início:** metas dos cartões, despesas gerais, receitas totais e, sempre por último, o **Resumo do mês**: receitas esperadas (mais as novas) − despesas fixas − cartões (meta ou gasto atual, o maior) − despesas não previstas. O resultado diz se o mês prevê **depósito** ou **saque** dos investimentos.
+1. **Início:** metas dos cartões, despesas gerais, receitas totais e, sempre por último, o **Resumo do mês**: receitas esperadas (mais as novas) − despesas fixas + cartões, já somados numa linha só (cada cartão pela meta ou pelo gasto, o maior) − despesas não previstas. O resultado diz se o mês prevê **depósito** ou **saque** dos investimentos.
 2. **Mês atual:** o status do mês, em dois cards: **Receitas** e **Despesas**, cada um com realizado e esperado. O esperado vem do Mês base e aparece mesmo sem ter acontecido (sem check e sem "Executado"). As metas dos cartões entram nas despesas esperadas; se o gasto atual passar da meta, vale o atual. No fim, o **Saldo atual** (receitas realizadas − despesas realizadas).
 3. **Mês base:** o modelo de cada mês: cartões com meta, despesas fixas, receitas fixas. **Itens anuais não aparecem aqui**, só no mês em que ocorrem. A meta de investimento mensal não é digitada: é a "Sobra para investir" (receitas − cartões − despesas), calculada.
 4. **Investimentos:** o **valor atual investido**, total e por banco, o histórico (último valor informado em cada mês) e, bem separada, a **projeção**, que investe por mês a sobra do Mês base.
@@ -39,7 +39,7 @@ Em Mês atual e Mês base, cada seção mostra o total no cabeçalho e pode ser 
 - **O valor investido é sempre o último valor informado** pela pessoa à IA (`update_investment_balance`), total e por banco (D36). Receitas, despesas, faturas e rendimentos **não** mudam esse valor, e não existe valor inicial. Cada mês guarda o último valor informado nele. Projeção nunca é mostrada como valor investido.
 - Itens anuais entram **inteiros** no mês deles.
 - **Não existe "reserva de emergência"** no app.
-- **Fatura em aberto:** o valor informado é parcial, então o gasto previsto usa o maior entre a meta e o valor atual. **Depois de paga, vale o real**, mesmo abaixo da meta. **Pagar uma fatura sem valor informado a deixa em zero**: o botão de pagar só sinaliza o pagamento, a meta nunca vira gasto.
+- **Fatura em aberto:** o valor informado é parcial, então o gasto previsto usa o maior entre a meta e o valor atual. **Mesmo depois de paga, a previsão do mês usa o maior entre a meta e o valor pago** (D36); o realizado e o Saldo atual usam o valor pago. **Pagar uma fatura sem valor informado a deixa em zero**: o botão de pagar só sinaliza o pagamento, a meta nunca vira gasto.
 - **Todo mês pode ser editado**, inclusive passados e futuros. A pessoa pode programar receitas e despesas futuras; um mês futuro editado passa a ser gravado.
 - **O app é o mais livre possível.** Não crie travas como "mês futuro só leitura".
 - **Relatórios:** cada um é uma estrutura completa e isolada do app, e as abas mostram o ativo. Importar **sempre cria um relatório novo**; relatórios nunca se mesclam. Qualquer relatório pode ser excluído, inclusive o padrão. Se era o ativo, outro passa a ser. Excluir o **único** apaga todos os dados do app: exige um aviso forte e confirmação, e deixa um "Relatório padrão" novo e vazio. O app nunca fica sem relatório.

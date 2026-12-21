@@ -330,8 +330,8 @@ describe('computeMonthSummary — esperado × realizado, cartões, avulsas e pre
     // unplanned ignora isInvestmentMove
     expect(summary.unplannedIncomesCents).toBe(40000);
     expect(summary.unplannedExpensesCents).toBe(25000);
-    // forecast: 500k + 40k - (200k + 150k + 80k + 25k) = 540k - 455k = 85k (ignora aporte!)
-    expect(summary.investmentForecastCents).toBe(85000);
+    // forecast: 500k + 40k - (200k + 150k + 100k + 25k) = 65k (fatura paga conta pela meta; ignora aporte)
+    expect(summary.investmentForecastCents).toBe(65000);
     expect(summary.investmentForecastType).toBe('deposito');
   });
 

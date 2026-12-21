@@ -52,14 +52,15 @@ void main() {
     expect(expectedCentsOf(entry(card, 1000, actual: 400)), 1000);
     expect(expectedCentsOf(entry(card, 1000, actual: 1500)), 1500);
 
-    // Fatura paga: realizada pelo valor pago, que também vale na previsão.
+    // Fatura paga abaixo da meta: realizada pelo valor pago, prevista pela
+    // meta.
     final s = MonthSummary.of([
       entry(card, 1000, actual: 700, status: done),
       entry(card, 500, actual: 200),
     ]);
     expect((s.realizedExpensesCents, s.expectedExpensesCents), (700, 1500));
-    expect(s.invoicesCents, 700 + 500);
-    expect(s.investmentForecastCents, -1200);
+    expect(s.invoicesCents, 1000 + 500);
+    expect(s.investmentForecastCents, -1500);
   });
 
   test('previsão soma o que surgiu fora do mês base', () {

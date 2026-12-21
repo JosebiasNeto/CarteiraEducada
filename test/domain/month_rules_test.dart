@@ -162,12 +162,12 @@ void main() {
       expect(s.cards.single.progress.percent, 120);
     });
 
-    test('fatura paga abaixo da meta vale o real', () {
+    test('fatura paga abaixo da meta: previsão pela meta, gasto pelo pago', () {
       final s = summary({
         card: (e) =>
             e.copyWith(status: EntryStatus.done, actualCents: () => 70000),
       });
-      expect((s.forecastSpentCents, s.spentCents), (320000, 70000));
+      expect((s.forecastSpentCents, s.spentCents), (350000, 70000));
     });
 
     test('fatura paga sem valor informado vale a meta', () {

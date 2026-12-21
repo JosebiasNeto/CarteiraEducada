@@ -70,7 +70,7 @@ void main() {
     }
   });
 
-  test('o cartão sai das despesas fixas com os lançamentos, e nada muda de valor', () {
+  test('o cartão sai das despesas fixas com os lançamentos, e o gasto não muda', () {
     const recurring = [salary, rent, streaming, misplaced];
     final before = [
       for (final e in generateMonth(
@@ -103,10 +103,10 @@ void main() {
     expect((invoice.actualCents, invoice.isDone), (75000, true));
 
     final (a, b) = (MonthSummary.of(before), MonthSummary.of(r.entries));
-    expect(b.forecastSpentCents, a.forecastSpentCents);
     expect(b.spentCents, a.spentCents);
     expect((a.expensesCents, a.invoicesCents), (275000, 100000));
-    expect((b.expensesCents, b.invoicesCents), (200000, 175000));
+    // Como cartão, a previsão passa a contar a meta (80.000).
+    expect((b.expensesCents, b.invoicesCents), (200000, 180000));
   });
 
   test('despesa paga num cartão continua despesa, mesmo com nome de cartão', () {
