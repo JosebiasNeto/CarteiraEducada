@@ -71,3 +71,25 @@ export const undoMutation = onCall({ region: 'southamerica-east1' }, async (requ
     throw new HttpsError('failed-precondition', (err as Error).message);
   }
 });
+
+export const deleteAccount = onCall({ region: 'southamerica-east1' }, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) {
+    throw new HttpsError('unauthenticated', 'Faça login para excluir sua conta.');
+  }
+  await firestore.recursiveDelete(firestore.doc(`users/${uid}`));
+  for (const colName of ['oauthCodes', 'oauthTokens']) {
+    const snap = await firestore.collection(colName).where('uid', '==', uid).get();
+    for (const doc of snap.docs) {
+      await doc.ref.delete();
+    }
+  }
+  try {
+    await auth.deleteUser(uid);
+  } catch (err) {
+    if ((err as { code?: string }).code !== 'auth/user-not-found') {
+      throw err;
+    }
+  }
+  return { deleted: true };
+});

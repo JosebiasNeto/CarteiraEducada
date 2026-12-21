@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 
 /// Usuário autenticado no aplicativo (conta Firebase ou modo demonstração).
@@ -35,6 +36,8 @@ abstract class AuthService {
   Future<AuthUser> enterDemoMode();
 
   Future<void> signOut();
+
+  Future<void> deleteAccount();
 
   void dispose();
 }
@@ -142,6 +145,25 @@ class FirebaseAuthService implements AuthService {
   }
 
   @override
+  Future<void> deleteAccount() async {
+    if (_demoActive || !firebaseAvailable) {
+      await signOut();
+      return;
+    }
+    final callable = FirebaseFunctions.instanceFor(
+      region: 'southamerica-east1',
+    ).httpsCallable('deleteAccount');
+    await callable.call<Map<String, dynamic>>();
+    _demoActive = false;
+    try {
+      await fb.FirebaseAuth.instance.signOut();
+    } catch (_) {
+      // A sessão pode já ter sido invalidada pela exclusão no servidor.
+    }
+    _controller.add(null);
+  }
+
+  @override
   void dispose() {
     unawaited(_sub?.cancel());
     unawaited(_controller.close());
@@ -194,6 +216,12 @@ class DemoAuthService implements AuthService {
 
   @override
   Future<void> signOut() async {
+    _current = null;
+    _controller.add(null);
+  }
+
+  @override
+  Future<void> deleteAccount() async {
     _current = null;
     _controller.add(null);
   }

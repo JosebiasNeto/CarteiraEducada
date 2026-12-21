@@ -61,6 +61,22 @@ class AuthStore {
     }
   }
 
+  Future<bool> deleteAccount() async {
+    if (_isDisposed || _busy.value) return false;
+    _busy.value = true;
+    _error.value = null;
+    try {
+      await _service.deleteAccount();
+      if (!_isDisposed) _user.value = null;
+      return true;
+    } catch (e) {
+      if (!_isDisposed) _error.value = _friendlyError(e);
+      return false;
+    } finally {
+      if (!_isDisposed) _busy.value = false;
+    }
+  }
+
   Future<bool> _run(Future<AuthUser> Function() action) async {
     if (_isDisposed || _busy.value) return false;
     _busy.value = true;
