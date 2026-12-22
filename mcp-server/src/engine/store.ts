@@ -14,6 +14,8 @@ export interface DataStore {
   listCollection(collectionPath: string): Promise<Array<{ id: string; data: DocRecord }>>;
   set(path: string, data: DocRecord): Promise<void>;
   delete(path: string): Promise<void>;
+  /** Cria o documento e devolve `false`, sem alterar nada, se ele já existir. */
+  createIfAbsent(path: string, data: DocRecord): Promise<boolean>;
   runTransaction<T>(fn: (tx: StoreTransaction) => Promise<T>): Promise<T>;
 }
 
@@ -36,6 +38,9 @@ function docId(docPath: string): string {
   return parts[parts.length - 1] ?? '';
 }
 
+/** O Firestore devolve a coleção ordenada pelo ID do documento. */
+const byDocId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
 /**
  * Implementação transacional 100% em memória para testes e desenvolvimento rápido sem Java/Emulator.
  */
@@ -55,7 +60,7 @@ export class InMemoryDataStore implements DataStore {
         out.push({ id: docId(k), data: clone(v) });
       }
     }
-    return out;
+    return out.sort(byDocId);
   }
 
   async set(path: string, data: DocRecord): Promise<void> {
@@ -66,8 +71,16 @@ export class InMemoryDataStore implements DataStore {
     this.docs.delete(normalizePath(path));
   }
 
+  async createIfAbsent(path: string, data: DocRecord): Promise<boolean> {
+    const clean = normalizePath(path);
+    if (this.docs.has(clean)) return false;
+    this.docs.set(clean, clone(data));
+    return true;
+  }
+
   async runTransaction<T>(fn: (tx: StoreTransaction) => Promise<T>): Promise<T> {
     const staging = new Map(this.docs);
+    const touched = new Set<string>();
     const tx: StoreTransaction = {
       get: async (path: string) => {
         const val = staging.get(normalizePath(path));
@@ -81,18 +94,25 @@ export class InMemoryDataStore implements DataStore {
             out.push({ id: docId(k), data: clone(v) });
           }
         }
-        return out;
+        return out.sort(byDocId);
       },
       set: (path: string, data: DocRecord) => {
+        touched.add(normalizePath(path));
         staging.set(normalizePath(path), clone(data));
       },
       delete: (path: string) => {
+        touched.add(normalizePath(path));
         staging.delete(normalizePath(path));
       },
     };
 
     const result = await fn(tx);
-    this.docs = staging;
+    // Aplica só o que a transação mexeu, para não apagar gravações feitas fora dela.
+    for (const path of touched) {
+      const val = staging.get(path);
+      if (val) this.docs.set(path, val);
+      else this.docs.delete(path);
+    }
     return result;
   }
 }
@@ -119,6 +139,16 @@ export class FirestoreDataStore implements DataStore {
 
   async delete(path: string): Promise<void> {
     await this.db.doc(normalizePath(path)).delete();
+  }
+
+  async createIfAbsent(path: string, data: DocRecord): Promise<boolean> {
+    try {
+      await this.db.doc(normalizePath(path)).create(data);
+      return true;
+    } catch (err) {
+      if ((err as { code?: number }).code === 6) return false; // ALREADY_EXISTS
+      throw err;
+    }
   }
 
   async runTransaction<T>(fn: (tx: StoreTransaction) => Promise<T>): Promise<T> {

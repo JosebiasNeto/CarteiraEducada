@@ -6,15 +6,19 @@ import 'package:cloud_functions/cloud_functions.dart';
 import '../../core/month/month_key.dart';
 import '../../domain/models/ai_models.dart';
 import '../../domain/models/models.dart';
+import '../crypto/document_decoder.dart';
+import '../crypto/user_key_store.dart';
 import '../repositories/finance_data_source.dart';
 
 /// Fonte de dados real em tempo real lendo o Cloud Firestore (`snapshots()`).
 /// 100% somente leitura nos dados financeiros (enforced também em `firestore.rules`).
+/// Os documentos podem estar em claro ou criptografados com a chave da pessoa.
 class FirestoreFinanceDataSource implements FinanceDataSource {
   FirestoreFinanceDataSource({
     required this.uid,
     FirebaseFirestore? firestore,
     FirebaseFunctions? functions,
+    UserKeyStore? keyStore,
     MonthKey Function()? today,
     DateTime Function()? now,
   }) : _db = firestore ?? FirebaseFirestore.instance,
@@ -22,7 +26,8 @@ class FirestoreFinanceDataSource implements FinanceDataSource {
            functions ??
            FirebaseFunctions.instanceFor(region: 'southamerica-east1'),
        _today = today ?? MonthKey.current,
-       _now = now ?? DateTime.now {
+       _now = now ?? DateTime.now,
+       _decoder = DocumentDecoder(uid: uid, keys: keyStore ?? UserKeyStore()) {
     _startReportTracking();
   }
 
@@ -31,11 +36,13 @@ class FirestoreFinanceDataSource implements FinanceDataSource {
   final FirebaseFunctions _functions;
   final MonthKey Function() _today;
   final DateTime Function() _now;
+  final DocumentDecoder _decoder;
+  var _preferencesEncrypted = false;
 
   final _activeRemoteIdCtrl = StreamController<String>.broadcast();
   final _reportsCtrl = StreamController<List<Report>>.broadcast();
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _userSub;
-  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _reportsSub;
+  StreamSubscription<List<StoredDoc>>? _reportsSub;
 
   var _activeRemoteId = 'default';
   var _remoteReports = <({String remoteId, String name})>[];
@@ -64,6 +71,35 @@ class FirestoreFinanceDataSource implements FinanceDataSource {
   DocumentReference<Map<String, dynamic>> _reportDoc([String? reportId]) =>
       _userDoc.collection('reports').doc(reportId ?? _activeRemoteId);
 
+  static StoredDoc _stored(DocumentSnapshot<Map<String, dynamic>> snap) {
+    final data = snap.data() ?? const <String, dynamic>{};
+    final enc = data['enc'];
+    return StoredDoc(
+      id: snap.id,
+      path: snap.reference.path,
+      data: data,
+      encrypted: enc is Blob ? enc.bytes : null,
+    );
+  }
+
+  /// Escuta uma consulta e entrega os documentos já abertos, na mesma ordem.
+  Stream<List<StoredDoc>> _watchDocs(Query<Map<String, dynamic>> query) {
+    final decode = _decoder.newListDecoder();
+    return query.snapshots().asyncMap(
+      (snap) => decode([for (final d in snap.docs) _stored(d)]),
+    );
+  }
+
+  Stream<Map<String, dynamic>?> _watchDoc(
+    DocumentReference<Map<String, dynamic>> ref,
+  ) {
+    final decode = _decoder.newListDecoder();
+    return ref.snapshots().asyncMap(
+      (snap) async =>
+          snap.exists ? (await decode([_stored(snap)])).single.data : null,
+    );
+  }
+
   void _startReportTracking() {
     _userSub = _userDoc.snapshots().listen((snap) {
       final data = snap.data();
@@ -78,13 +114,10 @@ class FirestoreFinanceDataSource implements FinanceDataSource {
       }
     });
 
-    _reportsSub = _userDoc.collection('reports').snapshots().listen((snap) {
+    _reportsSub = _watchDocs(_userDoc.collection('reports')).listen((docs) {
       _remoteReports = [
-        for (final doc in snap.docs)
-          (
-            remoteId: doc.id,
-            name: (doc.data()['name'] as String?) ?? doc.id,
-          ),
+        for (final doc in docs)
+          (remoteId: doc.id, name: (doc.data['name'] as String?) ?? doc.id),
       ];
       _emitReports();
     });
@@ -114,7 +147,9 @@ class FirestoreFinanceDataSource implements FinanceDataSource {
     ]);
   }
 
-  Stream<T> _switchByActiveReport<T>(Stream<T> Function(String reportId) build) {
+  Stream<T> _switchByActiveReport<T>(
+    Stream<T> Function(String reportId) build,
+  ) {
     final controller = StreamController<T>.broadcast();
     StreamSubscription<T>? innerSub;
     StreamSubscription<String>? reportSub;
@@ -160,93 +195,84 @@ class FirestoreFinanceDataSource implements FinanceDataSource {
 
   @override
   Stream<AppSettings> watchSettings() => _switchByActiveReport(
-    (reportId) => _reportDoc(reportId)
-        .collection('settings')
-        .doc('main')
-        .snapshots()
-        .map((snap) => _mapSettings(snap.data())),
+    (reportId) =>
+        _watchDoc(_reportDoc(reportId).collection('settings').doc('main'))
+            .map(_mapSettings),
   );
 
   @override
   Stream<List<CreditCard>> watchCards() => _switchByActiveReport(
-    (reportId) => _reportDoc(reportId)
-        .collection('cards')
-        .orderBy('sortOrder')
-        .snapshots()
-        .map((s) => s.docs.map((d) => _mapCard(d.id, d.data())).toList()),
+    (reportId) => _watchDocs(
+      _reportDoc(reportId).collection('cards').orderBy('sortOrder'),
+    ).map((docs) => [for (final d in docs) _mapCard(d.id, d.data)]),
   );
 
   @override
   Stream<List<RecurringItem>> watchRecurring() => _switchByActiveReport(
-    (reportId) => _reportDoc(reportId)
-        .collection('recurring')
-        .orderBy('sortOrder')
-        .snapshots()
-        .map((s) => s.docs.map((d) => _mapRecurring(d.id, d.data())).toList()),
+    (reportId) => _watchDocs(
+      _reportDoc(reportId).collection('recurring').orderBy('sortOrder'),
+    ).map((docs) => [for (final d in docs) _mapRecurring(d.id, d.data)]),
   );
 
   @override
   Stream<List<AnnualItem>> watchAnnual() => _switchByActiveReport(
-    (reportId) => _reportDoc(reportId)
-        .collection('annual')
-        .snapshots()
-        .map((s) => s.docs.map((d) => _mapAnnual(d.id, d.data())).toList()),
+    (reportId) =>
+        _watchDocs(_reportDoc(reportId).collection('annual'))
+            .map((docs) => [for (final d in docs) _mapAnnual(d.id, d.data)]),
   );
 
   @override
   Stream<List<MonthKey>> watchMonths() => _switchByActiveReport(
-    (reportId) => _reportDoc(reportId).collection('months').snapshots().map((
-      snap,
-    ) {
-      final list = <MonthKey>[];
-      for (final d in snap.docs) {
-        final raw = int.tryParse(d.id);
-        if (raw != null && raw >= 200001 && raw <= 210012) {
-          list.add(MonthKey.fromInt(raw));
-        }
-      }
-      list.sort();
-      return list;
-    }),
+    (reportId) =>
+        _reportDoc(reportId).collection('months').snapshots().map((snap) {
+          final list = <MonthKey>[];
+          for (final d in snap.docs) {
+            final raw = int.tryParse(d.id);
+            if (raw != null && raw >= 200001 && raw <= 210012) {
+              list.add(MonthKey.fromInt(raw));
+            }
+          }
+          list.sort();
+          return list;
+        }),
   );
 
   @override
   Stream<List<MonthEntry>> watchEntries(MonthKey month) =>
       _switchByActiveReport(
-        (reportId) => _reportDoc(reportId)
-            .collection('months')
-            .doc('${month.value}')
-            .collection('entries')
-            .snapshots()
-            .map((s) => s.docs.map((d) => _mapEntry(d.id, d.data())).toList()),
+        (reportId) => _watchDocs(
+          _reportDoc(reportId)
+              .collection('months')
+              .doc('${month.value}')
+              .collection('entries'),
+        ).map((docs) => [for (final d in docs) _mapEntry(d.id, d.data)]),
       );
 
   @override
   Stream<List<InvestmentSnapshot>> watchInvestmentSnapshots() =>
       _switchByActiveReport(
-        (reportId) => _reportDoc(reportId)
-            .collection('investmentSnapshots')
-            .snapshots()
-            .map((s) => [for (final d in s.docs) ?_mapSnapshot(d.id, d.data())]),
+        (reportId) => _watchDocs(
+          _reportDoc(reportId).collection('investmentSnapshots'),
+        ).map((docs) => [for (final d in docs) ?_mapSnapshot(d.id, d.data)]),
       );
 
   @override
   Stream<List<AiInsight>> watchInsights() => _switchByActiveReport(
-    (reportId) => _reportDoc(reportId)
-        .collection('insights')
-        .where('dismissed', isEqualTo: false)
-        .orderBy('createdAt', descending: true)
-        .snapshots()
-        .map((s) => s.docs.map((d) => _mapInsight(d.id, d.data())).toList()),
+    (reportId) => _watchDocs(
+      _reportDoc(reportId)
+          .collection('insights')
+          .where('dismissed', isEqualTo: false)
+          .orderBy('createdAt', descending: true),
+    ).map((docs) => [for (final d in docs) _mapInsight(d.id, d.data)]),
   );
 
   @override
   Stream<List<AiMutation>> watchMutations() => _switchByActiveReport(
-    (reportId) => _reportDoc(reportId)
-        .collection('mutations')
-        .orderBy('seq', descending: true)
-        .snapshots()
-        .map((s) => s.docs.map((d) => _mapMutation(d.id, d.data())).toList()),
+    (reportId) => _watchDocs(
+      _reportDoc(reportId)
+          .collection('mutations')
+          .orderBy('seq', descending: true),
+    ).map((docs) => [for (final d in docs) _mapMutation(d.id, d.data)]),
   );
 
   @override
@@ -254,7 +280,12 @@ class FirestoreFinanceDataSource implements FinanceDataSource {
       .collection('preferences')
       .doc('ui')
       .snapshots()
-      .map((s) => UiPreferences.fromMap(s.data()));
+      .asyncMap((s) async {
+        final data = s.data();
+        _preferencesEncrypted =
+            data != null && DocumentDecoder.hasEncryptedPreferences(data);
+        return UiPreferences.fromMap(await _decoder.decodePreferences(data));
+      });
 
   @override
   Future<void> selectReport(int reportId) async {
@@ -268,10 +299,13 @@ class FirestoreFinanceDataSource implements FinanceDataSource {
   }
 
   @override
-  Future<void> saveUiPreferences(UiPreferences prefs) => _userDoc
-      .collection('preferences')
-      .doc('ui')
-      .set(prefs.toFirestoreMap(FieldValue.serverTimestamp()));
+  Future<void> saveUiPreferences(UiPreferences prefs) async {
+    final data = await _decoder.encodePreferences(
+      prefs.toFirestoreMap(FieldValue.serverTimestamp()),
+      accountEncrypted: _preferencesEncrypted,
+    );
+    await _userDoc.collection('preferences').doc('ui').set(data);
+  }
 
   @override
   Future<List<AiMutation>> undoMutation(String mutationId) async {
@@ -285,10 +319,7 @@ class FirestoreFinanceDataSource implements FinanceDataSource {
     return [
       for (final item in rawList)
         if (item is Map)
-          _mapMutation(
-            '${item['id'] ?? ''}',
-            Map<String, dynamic>.from(item),
-          ),
+          _mapMutation('${item['id'] ?? ''}', Map<String, dynamic>.from(item)),
     ];
   }
 
@@ -524,6 +555,7 @@ class FirestoreFinanceDataSource implements FinanceDataSource {
 
   @override
   void dispose() {
+    _decoder.dispose();
     unawaited(_userSub?.cancel());
     unawaited(_reportsSub?.cancel());
     unawaited(_activeRemoteIdCtrl.close());

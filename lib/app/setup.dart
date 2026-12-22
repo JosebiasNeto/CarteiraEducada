@@ -4,6 +4,7 @@ import 'package:get_it/get_it.dart';
 
 import '../core/month/month_key.dart';
 import '../data/auth/auth_service.dart';
+import '../data/crypto/user_key_store.dart';
 import '../data/firebase/firebase_bootstrap.dart';
 import '../data/firebase/firestore_finance_data_source.dart';
 import '../data/platform/ai_launcher.dart';
@@ -11,6 +12,7 @@ import '../data/repositories/demo_finance_data_source.dart';
 import '../data/repositories/finance_data_source.dart';
 import '../data/security/app_lock_storage.dart';
 import '../data/security/biometric_auth.dart';
+import '../data/security/local_data_wiper.dart';
 import '../data/selic/selic_client.dart';
 import '../features/ai/store/ai_history_store.dart';
 import '../features/auth/store/auth_store.dart';
@@ -27,6 +29,7 @@ class _SessionCoordinator {
   _SessionCoordinator({
     required this.firebaseReady,
     required this.pinnedDataSource,
+    required this.keyStore,
     required this.today,
     required this.now,
     required FinanceDataSource initialDataSource,
@@ -44,6 +47,7 @@ class _SessionCoordinator {
 
   final bool firebaseReady;
   final bool pinnedDataSource;
+  final UserKeyStore keyStore;
   final MonthKey Function()? today;
   final DateTime Function()? now;
   final AuthService authService;
@@ -68,6 +72,7 @@ class _SessionCoordinator {
     if (firebaseReady && user != null && !user.isDemo) {
       nextSource = FirestoreFinanceDataSource(
         uid: user.uid,
+        keyStore: keyStore,
         today: today,
         now: now,
       );
@@ -112,8 +117,14 @@ Future<void> setupDependencies({
 }) async {
   await getIt.reset();
 
-  final firebaseReady =
-      initializeFirebase ? await FirebaseBootstrap.tryInitialize() : false;
+  final firebaseReady = initializeFirebase
+      ? await FirebaseBootstrap.tryInitialize()
+      : false;
+
+  // Limpeza que ficou pendente na última saída, antes de o Firestore abrir.
+  final keyStore = UserKeyStore();
+  final wiper = LocalDataWiper(keys: keyStore);
+  if (firebaseReady) await wiper.wipeIfPending();
 
   final isTestEnv = dataSource != null || authService != null || useDemo;
   final resolvedAuth =
@@ -129,7 +140,10 @@ Future<void> setupDependencies({
             )
           : dataSource != null
           ? DemoAuthService()
-          : FirebaseAuthService(firebaseAvailable: firebaseReady));
+          : FirebaseAuthService(
+              firebaseAvailable: firebaseReady,
+              wiper: wiper,
+            ));
 
   final initialUser = resolvedAuth.currentUser;
   final pinnedSource = dataSource != null;
@@ -138,6 +152,7 @@ Future<void> setupDependencies({
       (firebaseReady && initialUser != null && !initialUser.isDemo
           ? FirestoreFinanceDataSource(
               uid: initialUser.uid,
+              keyStore: keyStore,
               today: today,
               now: now,
             )
@@ -175,6 +190,7 @@ Future<void> setupDependencies({
   final coordinator = _SessionCoordinator(
     firebaseReady: firebaseReady,
     pinnedDataSource: pinnedSource,
+    keyStore: keyStore,
     today: today,
     now: now,
     initialDataSource: resolvedSource,

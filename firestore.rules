@@ -78,6 +78,9 @@ rules_version = '2';
 //     - oauthClients/{clientId}
 //     - oauthCodes/{codeId}
 //     - oauthTokens/{tokenId}
+//
+// 15. Coleção interna userKeys/{uid} (bloqueada para todos os clientes): chave de
+//     cada usuário, trancada pelo Cloud KMS (docs/CRIPTOGRAFIA.md).
 // ============================================================================
 
 service cloud.firestore {
@@ -199,6 +202,11 @@ service cloud.firestore {
     }
 
     match /oauthTokens/{tokenId} {
+      allow read, write: if false;
+    }
+
+    // Chaves de criptografia dos usuários, trancadas pelo Cloud KMS.
+    match /userKeys/{uid} {
       allow read, write: if false;
     }
 

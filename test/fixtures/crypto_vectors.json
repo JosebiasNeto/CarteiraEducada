@@ -1,0 +1,53 @@
+{
+  "_nota": "Chaves e dados fictícios, só para testes. Usado pelo servidor (vitest) e pelo app (flutter test).",
+  "version": 1,
+  "dek": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+  "encKey": "usdi6YVXclVpulXPRuawTP7I/3FM0mNfTcRjb9DkK1A=",
+  "documents": [
+    {
+      "path": "users/uid-teste/reports/default/cards/x1f5Ap3w6f5XpGyqCJNeSqftU_irx2t7",
+      "nonce": "AQEBAQEBAQEBAQEB",
+      "payload": "AQEBAQEBAQEBAQEBAWmmG7apPZR8FzFFl5227Q1BLrdrOz4n07CH+fTPEsB7CKhHcfHFXb5VrwN1BbI+zd411y53f3zinVwZvQncLhHPV/rip7/PniKYAoxQySHJy/pgdSQGJrAq/KA0WE8QUMMhTrOkkgclrSUNIJnlTl3kJD8cFSTZ3UdrEIFcQKGX09cUtotL+5PgsbESBeSUG19A2eGlGqwJP7vHPrE6He0951LmOvzfgz51F8MXEnOQKvvLuYOlPrrBA9Daq5TMdwhWNUL9XeQ6B5cIfnIZAoZBc/kn8vF+MfE3GloXJyvrmJkB21bJLyeQX6XGLTY=",
+      "id": "nubank-1234",
+      "data": {
+        "id": "nubank-1234",
+        "nickname": "Cartão fictício 💳",
+        "lastDigits": "1234",
+        "goalCents": 250000,
+        "validTo": null,
+        "sortOrder": 0,
+        "versions": [
+          {
+            "nickname": "Cartão fictício 💳",
+            "goalCents": 250000
+          }
+        ]
+      }
+    },
+    {
+      "path": "users/uid-teste/reports/default/settings/main",
+      "nonce": "AgICAgICAgICAgIC",
+      "payload": "AQICAgICAgICAgICAiZm/Fj9ZLEfK8JIsWoBybZDHZvPXHbwRvQUBTT+9DHAyKCVPwNkeX/r3udPYjW5LxR69kt6oB9/Sn9eRWMQ4CZrJKj/yiIxfHXH+yr/wbtTQXD1zCBwXSw=",
+      "id": "main",
+      "data": {
+        "firstMonth": 202612,
+        "onboardingState": "completed"
+      }
+    }
+  ],
+  "prefKeys": [
+    {
+      "field": "cardColors",
+      "nonce": "AwMDAwMDAwMDAwMD",
+      "encrypted": "enc1:AwMDAwMDAwMDAwMDtyyOk8Z6zccrqN8aBYEBgqH9K-Mu1GQ8ft29GXloHW2lg_P5elApe8M",
+      "plain": "Cartão fictício •1234"
+    }
+  ],
+  "ids": [
+    {
+      "collection": "cards",
+      "id": "nubank-1234",
+      "physical": "x1f5Ap3w6f5XpGyqCJNeSqftU_irx2t7"
+    }
+  ]
+}

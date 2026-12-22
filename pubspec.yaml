@@ -46,6 +46,8 @@ dependencies:
   crypto: ^3.0.7
   flutter_secure_storage: ^11.2.0
   local_auth: ^3.0.3
+  # Só Dart puro: abre os dados criptografados com a chave da pessoa.
+  pointycastle: ^4.0.0
 
 dev_dependencies:
   flutter_test:

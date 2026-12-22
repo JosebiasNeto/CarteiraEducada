@@ -4,7 +4,9 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { onRequest } from 'firebase-functions/v2/https';
 import { MutationEngine } from './engine/mutation_engine.js';
-import { FirestoreDataStore } from './engine/store.js';
+import { KmsKeyWrapper, UserKeyRing } from './crypto/key_ring.js';
+import { EncryptedDataStore } from './engine/encrypted_store.js';
+import { DataStore, FirestoreDataStore } from './engine/store.js';
 import { createMcpExpressApp } from './http/app.js';
 import { OAuthService } from './oauth/oauth_service.js';
 
@@ -15,7 +17,20 @@ if (getApps().length === 0) {
 const firestore = getFirestore();
 const auth = getAuth();
 const store = new FirestoreDataStore(firestore);
-const engine = new MutationEngine(store);
+
+// Sem DATA_KEK_NAME, tudo funciona como antes, sem a criptografia por usuário.
+// DATA_ENCRYPTION_WRITE só pode virar 'true' depois que o app que lê o formato novo
+// estiver publicado (docs/CRIPTOGRAFIA.md).
+const kekName = process.env.DATA_KEK_NAME?.trim();
+const writeEncrypted = process.env.DATA_ENCRYPTION_WRITE === 'true';
+if (writeEncrypted && !kekName) {
+  throw new Error('DATA_ENCRYPTION_WRITE exige DATA_KEK_NAME.');
+}
+const keyRing = kekName ? new UserKeyRing({ store, wrapper: new KmsKeyWrapper(kekName) }) : null;
+const dataStore: DataStore = keyRing
+  ? new EncryptedDataStore({ inner: store, keyRing, writeEncrypted })
+  : store;
+const engine = new MutationEngine(dataStore);
 const oauth = new OAuthService(store, {
   firebaseAuth: auth,
   allowDevAuth: process.env.ALLOW_DEV_AUTH === 'true',
@@ -72,18 +87,36 @@ export const undoMutation = onCall({ region: 'southamerica-east1' }, async (requ
   }
 });
 
+/** Entrega ao app a chave que abre os dados da própria pessoa autenticada. */
+export const getDataKey = onCall({ region: 'southamerica-east1' }, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) {
+    throw new HttpsError('unauthenticated', 'Faça login para abrir seus dados.');
+  }
+  if (!keyRing) return { v: 1, key: null };
+  try {
+    const keys = writeEncrypted ? await keyRing.getOrCreate(uid) : await keyRing.getExisting(uid);
+    return { v: 1, key: keys ? keys.encKey.toString('base64') : null };
+  } catch {
+    throw new HttpsError('unavailable', 'Não foi possível obter sua chave agora. Tente de novo.');
+  }
+});
+
 export const deleteAccount = onCall({ region: 'southamerica-east1' }, async (request) => {
   const uid = request.auth?.uid;
   if (!uid) {
     throw new HttpsError('unauthenticated', 'Faça login para excluir sua conta.');
   }
-  await firestore.recursiveDelete(firestore.doc(`users/${uid}`));
+  // Primeiro as conexões, para nenhuma IA gravar durante a exclusão.
   for (const colName of ['oauthCodes', 'oauthTokens']) {
     const snap = await firestore.collection(colName).where('uid', '==', uid).get();
     for (const doc of snap.docs) {
       await doc.ref.delete();
     }
   }
+  await firestore.recursiveDelete(firestore.doc(`users/${uid}`));
+  await firestore.doc(UserKeyRing.path(uid)).delete();
+  keyRing?.evict(uid);
   try {
     await auth.deleteUser(uid);
   } catch (err) {

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 
+import '../security/local_data_wiper.dart';
+
 /// Usuário autenticado no aplicativo (conta Firebase ou modo demonstração).
 class AuthUser {
   const AuthUser({
@@ -44,7 +46,7 @@ abstract class AuthService {
 
 /// Implementação usando `firebase_auth`, com fallback seguro para modo demonstração local.
 class FirebaseAuthService implements AuthService {
-  FirebaseAuthService({required this.firebaseAvailable}) {
+  FirebaseAuthService({required this.firebaseAvailable, this.wiper}) {
     if (firebaseAvailable) {
       _sub = fb.FirebaseAuth.instance.authStateChanges().listen((user) {
         if (_demoActive && user == null) return;
@@ -54,6 +56,9 @@ class FirebaseAuthService implements AuthService {
   }
 
   final bool firebaseAvailable;
+
+  /// Apaga a cópia local dos dados ao sair ou excluir a conta.
+  final LocalDataWiper? wiper;
   final _controller = StreamController<AuthUser?>.broadcast();
   StreamSubscription<fb.User?>? _sub;
   var _demoActive = false;
@@ -99,6 +104,8 @@ class FirebaseAuthService implements AuthService {
       );
     }
     _demoActive = false;
+    // Os dados de quem saiu não podem se misturar com os de quem entra.
+    await wiper?.wipeIfPending();
     final cred = await fb.FirebaseAuth.instance.signInWithEmailAndPassword(
       email: email.trim(),
       password: password,
@@ -119,6 +126,8 @@ class FirebaseAuthService implements AuthService {
       );
     }
     _demoActive = false;
+    // Os dados de quem saiu não podem se misturar com os de quem entra.
+    await wiper?.wipeIfPending();
     final cred = await fb.FirebaseAuth.instance.createUserWithEmailAndPassword(
       email: email.trim(),
       password: password,
@@ -137,11 +146,17 @@ class FirebaseAuthService implements AuthService {
 
   @override
   Future<void> signOut() async {
+    final wasDemo = _demoActive;
     _demoActive = false;
-    if (firebaseAvailable) {
-      await fb.FirebaseAuth.instance.signOut();
+    if (!firebaseAvailable) {
+      _controller.add(null);
+      return;
     }
+    final uid = wasDemo ? null : fb.FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null) await wiper?.markPending(uid);
+    await fb.FirebaseAuth.instance.signOut();
     _controller.add(null);
+    if (uid != null) await _wipeAfterSignOut();
   }
 
   @override
@@ -150,10 +165,11 @@ class FirebaseAuthService implements AuthService {
       await signOut();
       return;
     }
-    final callable = FirebaseFunctions.instanceFor(
-      region: 'southamerica-east1',
-    ).httpsCallable('deleteAccount');
+    final uid = fb.FirebaseAuth.instance.currentUser?.uid;
+    final callable = FirebaseFunctions.instanceFor(region: 'southamerica-east1')
+        .httpsCallable('deleteAccount');
     await callable.call<Map<String, dynamic>>();
+    if (uid != null) await wiper?.markPending(uid);
     _demoActive = false;
     try {
       await fb.FirebaseAuth.instance.signOut();
@@ -161,6 +177,13 @@ class FirebaseAuthService implements AuthService {
       // A sessão pode já ter sido invalidada pela exclusão no servidor.
     }
     _controller.add(null);
+    if (uid != null) await _wipeAfterSignOut();
+  }
+
+  /// Espera o app soltar a fonte de dados antiga antes de parar o Firestore.
+  Future<void> _wipeAfterSignOut() async {
+    await Future<void>.delayed(Duration.zero);
+    await wiper?.wipeIfPending();
   }
 
   @override

@@ -36,6 +36,79 @@ export interface VerifiedSession {
   clientName: string;
 }
 
+const FORBIDDEN_SCHEMES = new Set([
+  'javascript',
+  'data',
+  'file',
+  'blob',
+  'vbscript',
+  'about',
+  'ftp',
+  'ftps',
+  'ws',
+  'wss',
+  'mailto',
+  'tel',
+  'view-source',
+  'filesystem',
+]);
+
+const CONTROL_CHAR_REGEX = /[\u0000-\u001F\u007F]/;
+const CLIENT_NAME_STRIP_REGEX =
+  /[\u0000-\u001F\u007F-\u009F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+const CUSTOM_SCHEME_REGEX = /^[a-z][a-z0-9+.-]*$/;
+
+export function isAllowedRedirectUri(uri: string): boolean {
+  if (typeof uri !== 'string' || uri.length === 0) return false;
+  if (uri !== uri.trim()) return false;
+  if (CONTROL_CHAR_REGEX.test(uri)) return false;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(uri);
+  } catch {
+    return false;
+  }
+
+  if (parsed.username !== '' || parsed.password !== '') return false;
+
+  const schemeEnd = uri.indexOf(':');
+  if (schemeEnd <= 0) return false;
+
+  // Bloqueia userinfo vazio (ex.: https://@host/cb ou https://:@host/cb),
+  // onde URL.username e URL.password ficam vazios no parser WHATWG.
+  if (uri.slice(schemeEnd + 1, schemeEnd + 3) === '//') {
+    const afterSlashes = uri.slice(schemeEnd + 3);
+    const authorityEnd = afterSlashes.search(/[/?#]/);
+    const authority = authorityEnd === -1 ? afterSlashes : afterSlashes.slice(0, authorityEnd);
+    if (authority.includes('@')) return false;
+  }
+
+  const scheme = parsed.protocol.slice(0, -1).toLowerCase();
+  if (scheme === 'https') {
+    return parsed.hostname.length > 0;
+  }
+  if (scheme === 'http') {
+    const host = parsed.hostname.toLowerCase();
+    return host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+  }
+  if (FORBIDDEN_SCHEMES.has(scheme)) return false;
+  if (!CUSTOM_SCHEME_REGEX.test(scheme)) return false;
+
+  const rest = uri.slice(schemeEnd + 1);
+  if (!rest || rest === '//') return false;
+  return true;
+}
+
+function sanitizeClientName(raw?: string): string {
+  const cleaned = (raw ?? '')
+    .replace(CLIENT_NAME_STRIP_REGEX, '')
+    .trim()
+    .slice(0, 80)
+    .trim();
+  return cleaned || 'Cliente MCP';
+}
+
 function sha256Hex(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
@@ -62,13 +135,18 @@ export class OAuthService {
     clientName?: string;
     redirectUris: string[];
   }): Promise<OAuthClientDoc> {
-    if (!input.redirectUris || input.redirectUris.length === 0) {
+    if (!Array.isArray(input.redirectUris) || input.redirectUris.length === 0) {
       throw new Error('redirect_uris é obrigatório.');
+    }
+    for (const uri of input.redirectUris) {
+      if (typeof uri !== 'string' || !isAllowedRedirectUri(uri)) {
+        throw new Error('redirect_uri inválido ou não permitido.');
+      }
     }
     const clientId = `ce_cli_${randomBytes(12).toString('hex')}`;
     const doc: OAuthClientDoc = {
       clientId,
-      clientName: input.clientName?.trim() || 'Cliente MCP',
+      clientName: sanitizeClientName(input.clientName),
       redirectUris: input.redirectUris,
       createdAt: new Date(this.nowMs()).toISOString(),
     };
@@ -94,6 +172,34 @@ export class OAuthService {
     throw new Error('Credencial inválida ou autenticação Firebase não fornecida.');
   }
 
+  async validateAuthorizationRequest(params: {
+    clientId: string;
+    redirectUri: string;
+    codeChallenge: string;
+    codeChallengeMethod: string;
+  }): Promise<OAuthClientDoc> {
+    if (params.codeChallengeMethod !== 'S256') {
+      throw new Error('code_challenge_method deve ser S256 (OAuth 2.1).');
+    }
+    if (!params.codeChallenge || params.codeChallenge.trim().length === 0) {
+      throw new Error('code_challenge é obrigatório.');
+    }
+    if (!params.clientId || params.clientId.trim().length === 0) {
+      throw new Error('client_id é obrigatório.');
+    }
+    const client = await this.getClient(params.clientId);
+    if (!client) {
+      throw new Error('Cliente OAuth não registrado.');
+    }
+    if (!params.redirectUri || !client.redirectUris.includes(params.redirectUri)) {
+      throw new Error('redirect_uri não autorizado para este cliente.');
+    }
+    if (!isAllowedRedirectUri(params.redirectUri)) {
+      throw new Error('redirect_uri inválido ou não permitido.');
+    }
+    return client;
+  }
+
   async createAuthorizationCode(params: {
     clientId: string;
     redirectUri: string;
@@ -101,22 +207,7 @@ export class OAuthService {
     codeChallengeMethod: string;
     uid: string;
   }): Promise<string> {
-    if (params.codeChallengeMethod !== 'S256') {
-      throw new Error('code_challenge_method deve ser S256 (OAuth 2.1).');
-    }
-    let client = await this.getClient(params.clientId);
-    if (!client) {
-      // Permite clientes públicos pré-configurados em desenvolvimento se redirectUri for válido
-      client = {
-        clientId: params.clientId,
-        clientName: 'Cliente MCP',
-        redirectUris: [params.redirectUri],
-        createdAt: new Date(this.nowMs()).toISOString(),
-      };
-      await this.store.set(`oauthClients/${client.clientId}`, client as unknown as Record<string, unknown>);
-    } else if (!client.redirectUris.includes(params.redirectUri)) {
-      throw new Error('redirect_uri não autorizado para este cliente.');
-    }
+    const client = await this.validateAuthorizationRequest(params);
 
     const code = randomBytes(24).toString('base64url');
     const doc: OAuthCodeDoc = {
