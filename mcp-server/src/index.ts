@@ -30,7 +30,9 @@ const keyRing = kekName ? new UserKeyRing({ store, wrapper: new KmsKeyWrapper(ke
 const dataStore: DataStore = keyRing
   ? new EncryptedDataStore({ inner: store, keyRing, writeEncrypted })
   : store;
-const engine = new MutationEngine(dataStore);
+const engine = new MutationEngine(dataStore, undefined, {
+  meterUsage: process.env.USAGE_METERING === 'true',
+});
 const oauth = new OAuthService(store, {
   firebaseAuth: auth,
   allowDevAuth: process.env.ALLOW_DEV_AUTH === 'true',

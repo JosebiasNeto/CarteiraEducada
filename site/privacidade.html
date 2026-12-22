@@ -4,13 +4,15 @@
 <style>body{font:16px/1.6 system-ui,sans-serif;max-width:680px;margin:2rem auto;padding:0 1rem;color:#0D1319}h1{font-size:1.6rem}h2{font-size:1.1rem;margin-top:1.6rem}</style></head>
 <body>
 <h1>Política de privacidade — Carteira Educada</h1>
-<p>Última atualização: 17/12/2026.</p>
+<p>Última atualização: 22/12/2026.</p>
 <h2>Conta e armazenamento no Cloud Firestore</h2>
 <p>O Carteira Educada v2 utiliza Firebase Authentication (e-mail e senha) e Cloud Firestore para armazenar seus relatórios financeiros isolados pelo seu identificador único (UID). O aplicativo móvel funciona em modo 100% somente leitura sobre seus dados financeiros.</p>
 <h2>Conexão com sua IA via MCP (OAuth 2.1)</h2>
 <p>Quando você conecta ChatGPT, Claude ou Gemini ao servidor MCP remoto (<code>https://carteiraeducada.web.app/mcp</code>), a autorização é feita por OAuth 2.1 com PKCE vinculada à sua conta Firebase. O aplicativo e o servidor nunca solicitam nem armazenam senhas de bancos.</p>
 <h2>Histórico auditável e Undo</h2>
 <p>Cada escrita realizada pela IA gera um registro no histórico de mutações, permitindo desfazer ações em cascata ordenada.</p>
+<h2>Registro de uso da conexão com a IA</h2>
+<p>Para saber com que frequência a atualização pela IA é usada, o servidor pode registrar quantos períodos de 30 dias você utilizou e as datas de início e fim do período mais recente. Esse registro não contém valores financeiros nem o conteúdo das suas conversas, não é usado para publicidade e é apagado quando você exclui a conta.</p>
 <h2>PIN e biometria locais</h2>
 <p>O PIN é guardado somente no armazenamento seguro do aparelho. A biometria é validada pelo sistema operacional; o app não acessa sua digital nem seu rosto.</p>
 <h2>Publicidade e terceiros</h2>

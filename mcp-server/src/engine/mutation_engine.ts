@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { openPeriodIfNeeded, USAGE_TOOLS, UsageStatusDoc } from '../domain/usage_periods.js';
 import {
   cardLabel,
   computeBaseTotals,
@@ -98,6 +99,7 @@ export class MutationEngine {
   constructor(
     private readonly store: DataStore,
     private readonly nowFn: () => Date = () => new Date(),
+    private readonly options: { meterUsage?: boolean } = {},
   ) {}
 
   private nowIso(): string {
@@ -238,6 +240,15 @@ export class MutationEngine {
         today,
       });
 
+      const ops = rec.buildOps();
+      if (this.options.meterUsage && ops.length > 0 && USAGE_TOOLS.has(params.toolName)) {
+        // Direto no `tx`, fora de `ops`: o Desfazer não pode mexer na contagem.
+        const usagePath = `${this.userPath(params.ctx.uid)}/billing/status`;
+        const current = (await tx.get(usagePath)) as UsageStatusDoc | null;
+        const opened = openPeriodIfNeeded(current, now);
+        if (opened) tx.set(usagePath, opened as unknown as DocRecord);
+      }
+
       const nextSeq = (report.lastSeq ?? 0) + 1;
       const mutationId = `mut_${String(nextSeq).padStart(6, '0')}_${randomUUID().slice(0, 6)}`;
       const mutation: MutationDoc = {
@@ -249,7 +260,7 @@ export class MutationEngine {
         summary: params.summary,
         entityKey: params.entityKey,
         dependsOnEntities: params.dependsOnEntities ?? [],
-        ops: rec.buildOps(),
+        ops,
         status: 'applied',
         undoneAt: null,
         undoneByRootId: null,

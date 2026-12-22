@@ -81,6 +81,9 @@ rules_version = '2';
 //
 // 15. Coleção interna userKeys/{uid} (bloqueada para todos os clientes): chave de
 //     cada usuário, trancada pelo Cloud KMS (docs/CRIPTOGRAFIA.md).
+//
+// 16. Document: users/{uid}/billing/status (bloqueado para todos os clientes)
+//     - v: int, periodsUsed: int, periodStartedAt: string, periodEndsAt: string
 // ============================================================================
 
 service cloud.firestore {
@@ -223,6 +226,11 @@ service cloud.firestore {
         allow read: if isOwner(uid);
         allow create, update: if isOwner(uid) && validUiPreferences();
         allow delete: if false;
+      }
+
+      // Contagem de uso do MCP: só o servidor lê e grava.
+      match /billing/{docId} {
+        allow read, write: if false;
       }
 
       // Relatórios financeiros e todas as subcoleções de domínio e auditoria.
