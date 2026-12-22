@@ -9,6 +9,9 @@ Estado: **implementado no código, desligado** (D38). Sem as variáveis abaixo, 
 3. A Stripe confirma em `POST /billing/webhook` (assinado). Só `payment_status: paid` libera; o Pix chega depois, em `checkout.session.async_payment_succeeded`.
 4. Os dias somam em `users/{uid}/billing/status.planEndsAt`, e o pagamento fica em `billingPayments/{paymentIntentId}`. Pagar durante o período grátis não faz perder os dias grátis.
 5. Reembolso **total** no painel da Stripe desconta os dias. Reembolso parcial não muda o plano.
+6. Contestação (`charge.dispute.*`) também desconta os dias. Se ela for ganha ou encerrada sem perda, os dias voltam. No Pix não há como contestar a decisão.
+7. O webhook busca de novo a sessão e a contestação na Stripe antes de agir, não libera cobrança já reembolsada ou contestada e ignora vendas de outros produtos da mesma conta (`metadata.app`).
+8. `GET /billing/status`, com login, devolve a validade do plano. A página mostra a data e, depois da compra, só diz "Pagamento confirmado" quando a validade aumenta.
 
 ## Variáveis do servidor
 
@@ -23,8 +26,8 @@ Estado: **implementado no código, desligado** (D38). Sem as variáveis abaixo, 
 
 1. Conta na Stripe, com o Pix ativado nas formas de pagamento.
 2. Testar no Mac, numa sandbox da Stripe, com a Stripe CLI.
-3. Criar uma chave restrita (`rk_`), só com permissão de escrita em Checkout Sessions, e não usar a chave completa (`sk_`). Guardar as duas chaves no Secret Manager e ligá-las à função `mcpApi` (`secrets` em `src/index.ts`).
-4. No painel, criar o webhook para `https://carteiraeducada.web.app/billing/webhook` com os eventos `checkout.session.completed`, `checkout.session.async_payment_succeeded` e `charge.refunded`.
+3. Criar uma chave restrita (`rk_`), só com escrita em Checkout Sessions e leitura de PaymentIntents, Charges e Disputes (conferir na sandbox se bastam), e não usar a chave completa (`sk_`). Guardar as duas chaves no Secret Manager e ligá-las à função `mcpApi` (`secrets` em `src/index.ts`).
+4. No painel, criar o webhook para `https://carteiraeducada.web.app/billing/webhook` com os eventos `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.funds_withdrawn`, `charge.dispute.funds_reinstated` e `charge.dispute.closed`.
 5. Completar os termos com nome, CPF ou CNPJ e endereço de quem vende, exigidos na venda pela internet.
 6. Trocar pelas chaves reais, fazer uma compra e um reembolso de verdade.
 7. Só depois, `PLAN_ENFORCEMENT=true`.

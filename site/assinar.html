@@ -42,6 +42,7 @@ button:disabled{opacity:.6;cursor:not-allowed}
 
   <div id="plans-step" hidden>
     <p>Conta conectada: <strong id="account-email"></strong></p>
+    <p id="plan-status" hidden></p>
     <h2>Escolha um plano</h2>
     <div class="plans">
       <button id="plan-month" type="button">30 dias — R$ 9,90</button>
@@ -81,6 +82,7 @@ const appArea = document.getElementById('app-area');
 const loginStep = document.getElementById('login-step');
 const plansStep = document.getElementById('plans-step');
 const accountEmail = document.getElementById('account-email');
+const planStatus = document.getElementById('plan-status');
 const loginForm = document.getElementById('login-form');
 const loginBtn = document.getElementById('login-btn');
 const monthBtn = document.getElementById('plan-month');
@@ -96,6 +98,109 @@ if (checkoutStatus === 'sucesso') {
 } else if (checkoutStatus === 'cancelado') {
   statusBanner.textContent = 'Nenhum valor foi cobrado.';
   statusBanner.hidden = false;
+}
+
+const POLL_INTERVAL_MS = 5000;
+const POLL_MAX_MS = 2 * 60 * 1000;
+const PLAN_BEFORE_CHECKOUT_KEY = 'planBeforeCheckout';
+
+let pollTimer = null;
+let statusSession = 0;
+
+function stopPolling() {
+  if (pollTimer !== null) {
+    clearTimeout(pollTimer);
+    pollTimer = null;
+  }
+}
+
+function clearPlanStatus() {
+  planStatus.textContent = '';
+  planStatus.hidden = true;
+}
+
+function parseActivePlanEnd(planEndsAt) {
+  if (typeof planEndsAt !== 'string' || !planEndsAt) return null;
+  const date = new Date(planEndsAt);
+  if (Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) return null;
+  return date;
+}
+
+function showActivePlan(endDate) {
+  planStatus.textContent = 'Plano ativo até ' + endDate.toLocaleDateString('pt-BR') + '.';
+  planStatus.hidden = false;
+}
+
+function readPlanBeforeCheckout(uid) {
+  try {
+    const raw = sessionStorage.getItem(PLAN_BEFORE_CHECKOUT_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object' || typeof data.uid !== 'string' || data.uid !== uid) {
+      return null;
+    }
+    if (data.planEndsAt === null) return { beforeMs: null };
+    if (typeof data.planEndsAt !== 'string' || !data.planEndsAt) return null;
+    const ms = new Date(data.planEndsAt).getTime();
+    if (Number.isNaN(ms)) return null;
+    return { beforeMs: ms };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchPlanEndsAt(user) {
+  try {
+    const token = await user.getIdToken();
+    const res = await fetch('/billing/status', {
+      cache: 'no-store',
+      headers: { authorization: 'Bearer ' + token },
+    });
+    if (!res.ok) return undefined;
+    const data = await res.json();
+    if (!data || typeof data !== 'object') return undefined;
+    return typeof data.planEndsAt === 'string' && data.planEndsAt ? data.planEndsAt : null;
+  } catch {
+    return undefined;
+  }
+}
+
+function syncPlanStatus(user, sessionId) {
+  const startedAt = Date.now();
+  const planBefore = checkoutStatus === 'sucesso' ? readPlanBeforeCheckout(user.uid) : null;
+
+  async function poll() {
+    const planEndsAt = await fetchPlanEndsAt(user);
+    if (sessionId !== statusSession) return;
+
+    const endDate = parseActivePlanEnd(planEndsAt);
+    if (endDate) {
+      showActivePlan(endDate);
+      if (checkoutStatus !== 'sucesso') {
+        stopPolling();
+        return;
+      }
+      if (!planBefore) {
+        stopPolling();
+        return;
+      }
+      if (planBefore.beforeMs === null || endDate.getTime() > planBefore.beforeMs) {
+        statusBanner.textContent = 'Pagamento confirmado. Volte à sua IA e peça a atualização de novo.';
+        statusBanner.hidden = false;
+        stopPolling();
+        return;
+      }
+    }
+
+    if (checkoutStatus === 'sucesso' && Date.now() - startedAt < POLL_MAX_MS) {
+      pollTimer = setTimeout(() => {
+        pollTimer = null;
+        void poll();
+      }, POLL_INTERVAL_MS);
+    }
+  }
+
+  void poll();
 }
 
 function setError(message) {
@@ -146,11 +251,15 @@ async function init() {
 
   onAuthStateChanged(auth, (user) => {
     currentUser = user;
+    statusSession += 1;
+    stopPolling();
+    clearPlanStatus();
     if (user) {
       accountEmail.textContent = user.email || '(sem e-mail)';
       loginStep.hidden = true;
       plansStep.hidden = false;
       setError('');
+      syncPlanStatus(user, statusSession);
     } else {
       loginStep.hidden = false;
       plansStep.hidden = true;
@@ -197,6 +306,17 @@ async function init() {
         setCheckoutBusy(false);
         return;
       }
+      const planEndsAt = await fetchPlanEndsAt(currentUser);
+      try {
+        if (planEndsAt === undefined) {
+          sessionStorage.removeItem(PLAN_BEFORE_CHECKOUT_KEY);
+        } else {
+          sessionStorage.setItem(
+            PLAN_BEFORE_CHECKOUT_KEY,
+            JSON.stringify({ uid: currentUser.uid, planEndsAt }),
+          );
+        }
+      } catch {}
       window.location.assign(data.url);
     } catch {
       setError('Não foi possível iniciar o pagamento agora. Tente novamente.');
@@ -209,6 +329,9 @@ async function init() {
 
   logoutBtn.addEventListener('click', async () => {
     setError('');
+    statusSession += 1;
+    stopPolling();
+    clearPlanStatus();
     await signOut(auth);
   });
 }

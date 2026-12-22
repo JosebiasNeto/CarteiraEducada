@@ -13,7 +13,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 ### Adicionado
 
 - **Planos e pagamento pela Stripe (D38), desligados por padrão:**
-  - Pagamento avulso no Stripe Checkout (R$ 9,90 por 30 dias ou R$ 99 por ano); o servidor define o valor, confirma pelo webhook assinado, não soma o mesmo pagamento duas vezes e desconta os dias no reembolso total.
+  - Pagamento avulso no Stripe Checkout (R$ 9,90 por 30 dias ou R$ 99 por ano); o servidor define o valor, confirma pelo webhook assinado, não soma o mesmo pagamento duas vezes e desconta os dias no reembolso total e na contestação (devolvidos se ela for ganha).
+  - `assinar.html` mostra até quando o plano vale e só confirma o pagamento quando a validade aumenta.
   - Com `PLAN_ENFORCEMENT=true`, gravar pela IA a partir do 3º período exige plano, e a IA avisa ao abrir o último período grátis. Leitura, Desfazer e app seguem livres.
   - Novas páginas `planos.html`, `assinar.html` e `termos.html`; privacidade e exclusão de conta citam os pagamentos. Ativação em `docs/PAGAMENTOS.md`.
 - **Contagem de uso do MCP (D38), desligada por padrão:** com `USAGE_METERING=true`, a gravação de dados financeiros pela IA abre um período de 30 dias em `users/{uid}/billing/status`. Não bloqueia ninguém, não conta consultas nem o Desfazer e só o servidor acessa. A política de privacidade passa a citar o registro.
