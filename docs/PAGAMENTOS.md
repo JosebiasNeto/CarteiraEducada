@@ -22,8 +22,8 @@ Estado: **implementado no código, desligado** (D38). Sem as variáveis abaixo, 
 ## Ordem de ativação (cada passo precisa do ok do Neto)
 
 1. Conta na Stripe, com o Pix ativado nas formas de pagamento.
-2. Testar no Mac com a chave de teste e a Stripe CLI.
-3. Guardar as duas chaves no Secret Manager e ligá-las à função `mcpApi` (`secrets` em `src/index.ts`).
+2. Testar no Mac, numa sandbox da Stripe, com a Stripe CLI.
+3. Criar uma chave restrita (`rk_`), só com permissão de escrita em Checkout Sessions, e não usar a chave completa (`sk_`). Guardar as duas chaves no Secret Manager e ligá-las à função `mcpApi` (`secrets` em `src/index.ts`).
 4. No painel, criar o webhook para `https://carteiraeducada.web.app/billing/webhook` com os eventos `checkout.session.completed`, `checkout.session.async_payment_succeeded` e `charge.refunded`.
 5. Completar os termos com nome, CPF ou CNPJ e endereço de quem vende, exigidos na venda pela internet.
 6. Trocar pelas chaves reais, fazer uma compra e um reembolso de verdade.

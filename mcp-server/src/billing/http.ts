@@ -104,6 +104,7 @@ export function createBillingRouter(params: BillingRouterParams): express.Router
             },
           },
         ],
+        integration_identifier: 'carteira_educada_plano_qzhvtmka',
         client_reference_id: uid,
         metadata: { uid, planId: rawPlan },
         success_url: `${base}/assinar.html?status=sucesso`,
