@@ -40,11 +40,13 @@ function extractPaymentIntentId(value: string | Stripe.PaymentIntent | null): st
   return null;
 }
 
-function isChargeRevoked(paymentIntent: string | Stripe.PaymentIntent | null): boolean {
-  if (!paymentIntent || typeof paymentIntent !== 'object') return false;
+function getLatestCharge(
+  paymentIntent: string | Stripe.PaymentIntent | null,
+): Stripe.Charge | null {
+  if (!paymentIntent || typeof paymentIntent !== 'object') return null;
   const charge = paymentIntent.latest_charge;
-  if (!charge || typeof charge !== 'object') return false;
-  return charge.refunded === true || charge.disputed === true;
+  if (!charge || typeof charge !== 'object') return null;
+  return charge;
 }
 
 function extractErrorType(err: unknown): string {
@@ -218,7 +220,8 @@ export function createBillingRouter(params: BillingRouterParams): express.Router
           res.status(200).json({ received: true });
           return;
         }
-        if (isChargeRevoked(session.payment_intent)) {
+        const latestCharge = getLatestCharge(session.payment_intent);
+        if (latestCharge?.refunded === true) {
           res.status(200).json({ received: true });
           return;
         }
@@ -241,6 +244,7 @@ export function createBillingRouter(params: BillingRouterParams): express.Router
             uid,
             planId,
             livemode: Boolean(session.livemode ?? event.livemode),
+            ...(latestCharge?.disputed === true ? { disputed: true } : {}),
           });
         } else if (session.payment_status === 'paid') {
           // Pago, mas não liberado: precisa de conferência manual no painel da Stripe.

@@ -844,7 +844,7 @@ describe('rotas HTTP de cobrança (/billing)', () => {
     );
     expect(await setup.payment('pi_already_refunded')).toBeNull();
 
-    // Cobrança já contestada na sessão expandida → 200 e não libera
+    // Cobrança já contestada na sessão expandida → 200, grava como disputed sem somar dias
     retrieveSpy.mockResolvedValueOnce(
       buildCheckoutSession({
         id: 'cs_disputed',
@@ -864,7 +864,15 @@ describe('rotas HTTP de cobrança (/billing)', () => {
     expect((await postWebhook(alreadyDisputed.payload, alreadyDisputed.signature)).status).toBe(
       200,
     );
-    expect(await setup.payment('pi_already_disputed')).toBeNull();
+    expect(await setup.payment('pi_already_disputed')).toMatchObject({
+      uid: 'u1',
+      planId: 'month',
+      days: 30,
+      status: 'disputed',
+      paidAt: START,
+      disputedAt: START,
+    });
+    expect((await setup.status())?.planEndsAt).toBe('2026-12-31T12:00:00.000Z');
     expect(errSpy).not.toHaveBeenCalled();
 
     // Falha ao buscar a sessão → 500
@@ -1013,5 +1021,133 @@ describe('rotas HTTP de cobrança (/billing)', () => {
     ).toBe(200);
     expect((await setup.status())?.planEndsAt).toBe(START);
     expect((await setup.payment('pi_dispute'))?.status).toBe('refunded');
+  });
+
+  it('grava pagamento já contestado no completed e libera ao ganhar a contestação', async () => {
+    const setup = createEngineSetup();
+    const stripe = new Stripe('sk_test_fake_123');
+    const retrieveSessionSpy = vi.spyOn(stripe.checkout.sessions, 'retrieve');
+    const retrieveDisputeSpy = vi.spyOn(stripe.disputes, 'retrieve');
+    const srv = await startServer({
+      store: setup.store,
+      engine: setup.engine,
+      ledger: setup.ledger,
+      stripe,
+      webhookSecret: WEBHOOK_SECRET,
+    });
+
+    const postWebhook = (payload: string, signature: string) =>
+      fetch(`${srv.baseUrl}/billing/webhook`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'stripe-signature': signature,
+        },
+        body: payload,
+      });
+
+    // (a) completed com charge.disputed grava 'disputed' sem criar status nem planEndsAt.
+    retrieveSessionSpy.mockResolvedValueOnce(
+      buildCheckoutSession({
+        id: 'cs_disputed_sandbox',
+        paymentStatus: 'paid',
+        paymentIntent: { id: 'pi_disputed_sandbox', latest_charge: { disputed: true } },
+      }) as never,
+    );
+    const completedEvt = signWebhook(
+      stripe,
+      buildCheckoutEvent({
+        id: 'cs_disputed_sandbox',
+        type: 'checkout.session.completed',
+        paymentStatus: 'paid',
+        paymentIntent: 'pi_disputed_sandbox',
+      }),
+    );
+    expect((await postWebhook(completedEvt.payload, completedEvt.signature)).status).toBe(200);
+    expect(await setup.payment('pi_disputed_sandbox')).toMatchObject({
+      uid: 'u1',
+      planId: 'month',
+      days: 30,
+      status: 'disputed',
+      paidAt: START,
+      disputedAt: START,
+    });
+    expect(await setup.status()).toBeNull();
+
+    // Contestação ganha libera 30 dias uma única vez mesmo com funds_reinstated + closed.
+    setup.clock.now = '2026-12-10T12:00:00.000Z';
+    retrieveDisputeSpy.mockResolvedValueOnce({
+      id: 'dp_sandbox',
+      payment_intent: 'pi_disputed_sandbox',
+      status: 'won',
+    } as never);
+    const reinstatedEvt = signWebhook(
+      stripe,
+      buildDisputeEvent({
+        type: 'charge.dispute.funds_reinstated',
+        id: 'dp_sandbox',
+        paymentIntent: 'pi_disputed_sandbox',
+        status: 'won',
+      }),
+    );
+    expect((await postWebhook(reinstatedEvt.payload, reinstatedEvt.signature)).status).toBe(200);
+    expect((await setup.status())?.planEndsAt).toBe('2027-01-09T12:00:00.000Z');
+    expect((await setup.payment('pi_disputed_sandbox'))?.status).toBe('paid');
+    expect((await setup.payment('pi_disputed_sandbox'))?.disputedAt).toBeUndefined();
+
+    retrieveDisputeSpy.mockResolvedValueOnce({
+      id: 'dp_sandbox',
+      payment_intent: 'pi_disputed_sandbox',
+      status: 'won',
+    } as never);
+    const closedEvt = signWebhook(
+      stripe,
+      buildDisputeEvent({
+        type: 'charge.dispute.closed',
+        id: 'dp_sandbox',
+        paymentIntent: 'pi_disputed_sandbox',
+        status: 'won',
+      }),
+    );
+    expect((await postWebhook(closedEvt.payload, closedEvt.signature)).status).toBe(200);
+    expect((await setup.status())?.planEndsAt).toBe('2027-01-09T12:00:00.000Z');
+    expect((await setup.payment('pi_disputed_sandbox'))?.status).toBe('paid');
+    expect((await setup.payment('pi_disputed_sandbox'))?.disputedAt).toBeUndefined();
+
+    // (b) Reenviar o completed depois de restaurado não tira nem soma dias.
+    retrieveSessionSpy.mockResolvedValueOnce(
+      buildCheckoutSession({
+        id: 'cs_disputed_sandbox',
+        paymentStatus: 'paid',
+        paymentIntent: { id: 'pi_disputed_sandbox', latest_charge: { disputed: true } },
+      }) as never,
+    );
+    expect((await postWebhook(completedEvt.payload, completedEvt.signature)).status).toBe(200);
+    expect((await setup.status())?.planEndsAt).toBe('2027-01-09T12:00:00.000Z');
+    expect((await setup.payment('pi_disputed_sandbox'))?.status).toBe('paid');
+
+    // (c) Cobrança reembolsada (mesmo também contestada) segue ignorada sem registro.
+    retrieveSessionSpy.mockResolvedValueOnce(
+      buildCheckoutSession({
+        id: 'cs_refunded_sandbox',
+        paymentStatus: 'paid',
+        paymentIntent: {
+          id: 'pi_refunded_sandbox',
+          latest_charge: { refunded: true, disputed: true },
+        },
+      }) as never,
+    );
+    const refundedEvt = signWebhook(
+      stripe,
+      buildCheckoutEvent({
+        id: 'cs_refunded_sandbox',
+        type: 'checkout.session.completed',
+        paymentStatus: 'paid',
+        paymentIntent: 'pi_refunded_sandbox',
+      }),
+    );
+    expect((await postWebhook(refundedEvt.payload, refundedEvt.signature)).status).toBe(200);
+    expect(await setup.payment('pi_refunded_sandbox')).toBeNull();
+    expect((await setup.status())?.planEndsAt).toBe('2027-01-09T12:00:00.000Z');
   });
 });

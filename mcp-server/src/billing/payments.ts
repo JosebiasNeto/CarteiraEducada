@@ -21,6 +21,7 @@ export interface ApplyPaymentInput {
   uid: string;
   planId: PlanId;
   livemode: boolean;
+  disputed?: boolean;
 }
 
 /** Livro de pagamentos processados pela Stripe, com idempotência por PaymentIntent. */
@@ -40,6 +41,21 @@ export class PaymentLedger {
       const paymentPath = `billingPayments/${input.paymentIntentId}`;
       const existing = (await tx.get(paymentPath)) as BillingPaymentDoc | null;
       if (existing) return false;
+
+      if (input.disputed) {
+        const payment: BillingPaymentDoc = {
+          uid: input.uid,
+          planId: input.planId,
+          days: plan.days,
+          amountCents: plan.amountCents,
+          livemode: input.livemode,
+          status: 'disputed',
+          paidAt: nowIso,
+          disputedAt: nowIso,
+        };
+        tx.set(paymentPath, payment as unknown as DocRecord);
+        return true;
+      }
 
       const statusPath = `users/${input.uid}/billing/status`;
       const current = (await tx.get(statusPath)) as UsageStatusDoc | null;

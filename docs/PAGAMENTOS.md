@@ -10,7 +10,7 @@ Estado: **implementado no código, desligado** (D38). Sem as variáveis abaixo, 
 4. Os dias somam em `users/{uid}/billing/status.planEndsAt`, e o pagamento fica em `billingPayments/{paymentIntentId}`. Pagar durante o período grátis não faz perder os dias grátis.
 5. Reembolso **total** no painel da Stripe desconta os dias. Reembolso parcial não muda o plano.
 6. Contestação (`charge.dispute.*`) também desconta os dias. Se ela for ganha ou encerrada sem perda, os dias voltam. No Pix não há como contestar a decisão.
-7. O webhook busca de novo a sessão e a contestação na Stripe antes de agir, não libera cobrança já reembolsada ou contestada e ignora vendas de outros produtos da mesma conta (`metadata.app`).
+7. O webhook busca de novo a sessão e a contestação na Stripe antes de agir, não libera cobrança já reembolsada, registra a contestada sem liberar os dias e ignora vendas de outros produtos da mesma conta (`metadata.app`).
 8. `GET /billing/status`, com login, devolve a validade do plano. A página mostra a data e, depois da compra, só diz "Pagamento confirmado" quando a validade aumenta.
 
 ## Variáveis do servidor
@@ -32,7 +32,20 @@ Estado: **implementado no código, desligado** (D38). Sem as variáveis abaixo, 
 6. Trocar pelas chaves reais, fazer uma compra e um reembolso de verdade.
 7. Só depois, `PLAN_ENFORCEMENT=true`.
 
+## Testado na sandbox da Stripe (22/12/2026)
+
+Servidor local, com dados em memória e eventos enviados pela própria Stripe (`stripe listen`):
+
+- compra com cartão (30 dias e 1 ano) e com Pix simulado: plano liberado;
+- mesmo evento enviado duas vezes: dias somados uma vez só;
+- reembolso total: dias descontados;
+- contestação aberta junto com a compra: plano não liberado; contestação ganha: 30 dias liberados uma vez só.
+
+Os pagamentos foram confirmados pela Stripe CLI. A página da Stripe abriu com valor, cartão e Pix certos, mas a compra não foi concluída clicando nela.
+
 ## Ainda não testado
 
-- Conta real ou de teste da Stripe, Pix e webhook vindo da Stripe (os testes usam assinaturas geradas localmente).
+- Conta real da Stripe, inclusive se o Pix está liberado nela.
+- Chave restrita (`rk_`): se as permissões listadas acima bastam.
+- Pix pago depois de a página fechar (`checkout.session.async_payment_succeeded`) e contestação aberta dias depois da compra: só em testes automáticos.
 - Página de login e compra contra o Firebase publicado.
