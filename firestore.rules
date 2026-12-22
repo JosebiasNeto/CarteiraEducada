@@ -83,7 +83,11 @@ rules_version = '2';
 //     cada usuário, trancada pelo Cloud KMS (docs/CRIPTOGRAFIA.md).
 //
 // 16. Document: users/{uid}/billing/status (bloqueado para todos os clientes)
-//     - v: int, periodsUsed: int, periodStartedAt: string, periodEndsAt: string
+//     - v: int, periodsUsed: int, periodStartedAt: string|null,
+//       periodEndsAt: string|null, planEndsAt: string|null
+//
+// 17. Coleção interna billingPayments/{paymentId} (bloqueada para todos os clientes):
+//     registro de pagamentos via Stripe (uid vira null na exclusão da conta).
 // ============================================================================
 
 service cloud.firestore {
@@ -210,6 +214,11 @@ service cloud.firestore {
 
     // Chaves de criptografia dos usuários, trancadas pelo Cloud KMS.
     match /userKeys/{uid} {
+      allow read, write: if false;
+    }
+
+    // Registro interno de pagamentos via Stripe (somente Admin SDK).
+    match /billingPayments/{paymentId} {
       allow read, write: if false;
     }
 

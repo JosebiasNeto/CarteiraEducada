@@ -358,6 +358,7 @@ export function createMcpExpressApp(params: {
   publicBaseUrl?: string;
   allowDevAuth?: boolean;
   firebaseWebConfig?: FirebaseWebConfig;
+  billingRouter?: express.Router;
 }) {
   const {
     engine,
@@ -365,10 +366,22 @@ export function createMcpExpressApp(params: {
     publicBaseUrl,
     allowDevAuth = false,
     firebaseWebConfig,
+    billingRouter,
   } = params;
   const app = express();
-  app.use(express.json({ limit: '4mb' }));
+  app.use(
+    express.json({
+      limit: '4mb',
+      verify: (req, _res, buf) => {
+        const rawReq = req as { rawBody?: Buffer };
+        if (!rawReq.rawBody) rawReq.rawBody = buf;
+      },
+    }),
+  );
   app.use(express.urlencoded({ extended: false }));
+  if (billingRouter) {
+    app.use(billingRouter);
+  }
 
   app.get('/health', (_req, res) => {
     res.json({ ok: true, service: 'carteira-educada-mcp', version: '2.0.0' });

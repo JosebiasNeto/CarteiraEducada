@@ -1,0 +1,35 @@
+# Pagamentos do plano (Stripe)
+
+Estado: **implementado no código, desligado** (D38). Sem as variáveis abaixo, `/billing/config` responde `enabled: false`, as páginas dizem que a cobrança não começou e nada é bloqueado.
+
+## Como funciona
+
+1. A pessoa entra em `assinar.html` com a conta do app e escolhe o plano.
+2. O servidor cria uma sessão do Stripe Checkout com o valor de `mcp-server/src/billing/plans.ts`.
+3. A Stripe confirma em `POST /billing/webhook` (assinado). Só `payment_status: paid` libera; o Pix chega depois, em `checkout.session.async_payment_succeeded`.
+4. Os dias somam em `users/{uid}/billing/status.planEndsAt`, e o pagamento fica em `billingPayments/{paymentIntentId}`. Pagar durante o período grátis não faz perder os dias grátis.
+5. Reembolso **total** no painel da Stripe desconta os dias. Reembolso parcial não muda o plano.
+
+## Variáveis do servidor
+
+| Variável | Efeito |
+|---|---|
+| `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` | Ligam a cobrança (as duas são necessárias). Nunca vão para o git nem para o chat |
+| `BILLING_ALLOW_TEST_MODE=true` | Aceita chave de teste no servidor publicado. Sem ela, chave de teste publicada conta como desligada |
+| `USAGE_METERING=true` | Conta os períodos de uso |
+| `PLAN_ENFORCEMENT=true` | Bloqueia a gravação sem plano a partir do 3º período (exige `USAGE_METERING`) |
+
+## Ordem de ativação (cada passo precisa do ok do Neto)
+
+1. Conta na Stripe, com o Pix ativado nas formas de pagamento.
+2. Testar no Mac com a chave de teste e a Stripe CLI.
+3. Guardar as duas chaves no Secret Manager e ligá-las à função `mcpApi` (`secrets` em `src/index.ts`).
+4. No painel, criar o webhook para `https://carteiraeducada.web.app/billing/webhook` com os eventos `checkout.session.completed`, `checkout.session.async_payment_succeeded` e `charge.refunded`.
+5. Completar os termos com nome, CPF ou CNPJ e endereço de quem vende, exigidos na venda pela internet.
+6. Trocar pelas chaves reais, fazer uma compra e um reembolso de verdade.
+7. Só depois, `PLAN_ENFORCEMENT=true`.
+
+## Ainda não testado
+
+- Conta real ou de teste da Stripe, Pix e webhook vindo da Stripe (os testes usam assinaturas geradas localmente).
+- Página de login e compra contra o Firebase publicado.

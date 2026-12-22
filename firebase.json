@@ -48,6 +48,13 @@
           "functionId": "mcpApi",
           "region": "southamerica-east1"
         }
+      },
+      {
+        "source": "/billing/**",
+        "function": {
+          "functionId": "mcpApi",
+          "region": "southamerica-east1"
+        }
       }
     ]
   },

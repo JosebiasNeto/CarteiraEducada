@@ -3,6 +3,9 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { onRequest } from 'firebase-functions/v2/https';
+import Stripe from 'stripe';
+import { createBillingRouter } from './billing/http.js';
+import { PaymentLedger } from './billing/payments.js';
 import { MutationEngine } from './engine/mutation_engine.js';
 import { KmsKeyWrapper, UserKeyRing } from './crypto/key_ring.js';
 import { EncryptedDataStore } from './engine/encrypted_store.js';
@@ -32,16 +35,35 @@ const dataStore: DataStore = keyRing
   : store;
 const engine = new MutationEngine(dataStore, undefined, {
   meterUsage: process.env.USAGE_METERING === 'true',
+  enforcePlan: process.env.PLAN_ENFORCEMENT === 'true',
 });
 const oauth = new OAuthService(store, {
   firebaseAuth: auth,
   allowDevAuth: process.env.ALLOW_DEV_AUTH === 'true',
 });
 
+const publicBaseUrl = process.env.MCP_PUBLIC_BASE_URL ?? 'https://carteiraeducada.web.app';
+const stripeSecretKey = process.env.STRIPE_SECRET_KEY?.trim() || '';
+const stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET?.trim() || '';
+const isTestKey = stripeSecretKey.startsWith('sk_test_') || stripeSecretKey.startsWith('rk_test_');
+const blockedTestInCloud =
+  Boolean(process.env.K_SERVICE) && isTestKey && process.env.BILLING_ALLOW_TEST_MODE !== 'true';
+const billingActive = Boolean(stripeSecretKey && stripeWebhookSecret && !blockedTestInCloud);
+
+const ledger = new PaymentLedger(store);
+const billingRouter = createBillingRouter({
+  stripe: billingActive ? new Stripe(stripeSecretKey) : null,
+  webhookSecret: billingActive ? stripeWebhookSecret : null,
+  ledger,
+  verifyIdToken: async (token) => (await auth.verifyIdToken(token, true)).uid,
+  publicBaseUrl,
+  testMode: billingActive && isTestKey,
+});
+
 const expressApp = createMcpExpressApp({
   engine,
   oauth,
-  publicBaseUrl: process.env.MCP_PUBLIC_BASE_URL ?? 'https://carteiraeducada.web.app',
+  publicBaseUrl,
   allowDevAuth: process.env.ALLOW_DEV_AUTH === 'true',
   firebaseWebConfig: {
     apiKey: 'AIzaSyCrS49zjUKKFADieuezPek7gUcsLQprok0',
@@ -49,6 +71,7 @@ const expressApp = createMcpExpressApp({
     projectId: 'carteiraeducada',
     appId: '1:473273191234:web:caaea557d79ae99485d6db',
   },
+  billingRouter,
 });
 
 export const mcpApi = onRequest({ region: 'southamerica-east1', cors: true }, expressApp);
@@ -115,6 +138,14 @@ export const deleteAccount = onCall({ region: 'southamerica-east1' }, async (req
     for (const doc of snap.docs) {
       await doc.ref.delete();
     }
+  }
+  // Desvincula o usuário dos registros de pagamento, preservando os dados fiscais mínimos.
+  const paymentsSnap = await firestore
+    .collection('billingPayments')
+    .where('uid', '==', uid)
+    .get();
+  for (const doc of paymentsSnap.docs) {
+    await doc.ref.update({ uid: null });
   }
   await firestore.recursiveDelete(firestore.doc(`users/${uid}`));
   await firestore.doc(UserKeyRing.path(uid)).delete();

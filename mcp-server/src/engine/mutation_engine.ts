@@ -1,5 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { openPeriodIfNeeded, USAGE_TOOLS, UsageStatusDoc } from '../domain/usage_periods.js';
+import {
+  FREE_PERIODS,
+  LAST_FREE_PERIOD_NOTICE,
+  openPeriodIfNeeded,
+  PlanRequiredError,
+  USAGE_TOOLS,
+  UsageStatusDoc,
+} from '../domain/usage_periods.js';
 import {
   cardLabel,
   computeBaseTotals,
@@ -99,7 +106,7 @@ export class MutationEngine {
   constructor(
     private readonly store: DataStore,
     private readonly nowFn: () => Date = () => new Date(),
-    private readonly options: { meterUsage?: boolean } = {},
+    private readonly options: { meterUsage?: boolean; enforcePlan?: boolean } = {},
   ) {}
 
   private nowIso(): string {
@@ -221,7 +228,7 @@ export class MutationEngine {
       now: string;
       today: number;
     }) => Promise<T>;
-  }): Promise<{ reportId: string; mutation: MutationDoc; result: T }> {
+  }): Promise<{ reportId: string; mutation: MutationDoc; result: T; notice?: string }> {
     const reportId = await this.resolveReportId(params.ctx.uid, params.ctx.reportId);
     const clientName = params.ctx.clientName?.trim() || 'IA';
 
@@ -241,12 +248,21 @@ export class MutationEngine {
       });
 
       const ops = rec.buildOps();
+      let notice: string | undefined;
       if (this.options.meterUsage && ops.length > 0 && USAGE_TOOLS.has(params.toolName)) {
         // Direto no `tx`, fora de `ops`: o Desfazer não pode mexer na contagem.
         const usagePath = `${this.userPath(params.ctx.uid)}/billing/status`;
         const current = (await tx.get(usagePath)) as UsageStatusDoc | null;
         const opened = openPeriodIfNeeded(current, now);
-        if (opened) tx.set(usagePath, opened as unknown as DocRecord);
+        if (opened) {
+          if (this.options.enforcePlan && opened.periodsUsed > FREE_PERIODS) {
+            throw new PlanRequiredError();
+          }
+          tx.set(usagePath, opened as unknown as DocRecord);
+          if (this.options.enforcePlan && opened.periodsUsed === FREE_PERIODS) {
+            notice = LAST_FREE_PERIOD_NOTICE;
+          }
+        }
       }
 
       const nextSeq = (report.lastSeq ?? 0) + 1;
@@ -273,7 +289,7 @@ export class MutationEngine {
       });
       tx.set(`${this.mutationsCol(params.ctx.uid, reportId)}/${mutationId}`, mutation as unknown as DocRecord);
 
-      return { reportId, mutation, result };
+      return notice ? { reportId, mutation, result, notice } : { reportId, mutation, result };
     });
   }
 

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contratar plano — Carteira Educada</title>
+<style>
+[hidden]{display:none!important}
+body{font:16px/1.6 system-ui,sans-serif;max-width:680px;margin:2rem auto;padding:0 1rem;color:#0D1319}
+h1{font-size:1.6rem}h2{font-size:1.1rem;margin-top:1.6rem}
+a{color:#0D1319;font-weight:600}
+.banner{padding:.75rem 1rem;border-radius:8px;margin:1rem 0;border:1px solid #d0d7de;background:#f4f6f8}
+.banner-test{border-color:#b45309;background:#fef3c7;color:#78350f}
+.banner-status{border-color:#0f766e;background:#f0fdfa;color:#115e59}
+.error{color:#b91c1c;margin-top:.75rem;min-height:1.25rem}
+label{display:block;margin-top:.75rem;font-size:.95rem}
+input{display:block;width:100%;max-width:340px;box-sizing:border-box;padding:.55rem .7rem;margin-top:.25rem;border:1px solid #b8c2cc;border-radius:6px;font:inherit}
+button{margin-top:.9rem;padding:.65rem 1rem;border-radius:6px;border:1px solid #0D1319;background:#0D1319;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+button.secondary{background:#fff;color:#0D1319}
+button:disabled{opacity:.6;cursor:not-allowed}
+.plans{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1rem}
+.small{font-size:.9rem;color:#475569}
+</style></head>
+<body>
+<h1>Contratar plano — Carteira Educada</h1>
+<div id="test-banner" class="banner banner-test" hidden>Modo de teste: nenhum valor real é cobrado</div>
+<div id="status-banner" class="banner banner-status" hidden></div>
+<div id="disabled-box" class="banner" hidden>A cobrança ainda não começou. Você não precisa pagar nada.</div>
+
+<div id="app-area" hidden>
+  <p>Pagamento avulso, sem renovação automática, para liberar a atualização de dados pela IA.</p>
+
+  <div id="login-step">
+    <h2>Entrar na sua conta</h2>
+    <form id="login-form">
+      <label>E-mail
+        <input id="email" type="email" autocomplete="email" required>
+      </label>
+      <label>Senha
+        <input id="password" type="password" autocomplete="current-password" minlength="6" required>
+      </label>
+      <button id="login-btn" type="submit">Entrar</button>
+    </form>
+  </div>
+
+  <div id="plans-step" hidden>
+    <p>Conta conectada: <strong id="account-email"></strong></p>
+    <h2>Escolha um plano</h2>
+    <div class="plans">
+      <button id="plan-month" type="button">30 dias — R$ 9,90</button>
+      <button id="plan-year" type="button">1 ano (365 dias) — R$ 99,00</button>
+    </div>
+    <p class="small">Ao continuar, você segue para a página de pagamento da Stripe. Ao concluir, concorda com os <a href="termos.html">Termos de uso</a> e com a <a href="privacidade.html">Política de privacidade</a>.</p>
+    <button id="logout-btn" type="button" class="secondary">Sair</button>
+  </div>
+
+  <div id="error-box" class="error" role="alert"></div>
+</div>
+
+<p><a href="planos.html">Sobre os planos</a> · <a href="termos.html">Termos de uso</a> · <a href="privacidade.html">Política de privacidade</a></p>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
+import {
+  browserSessionPersistence,
+  getAuth,
+  onAuthStateChanged,
+  setPersistence,
+  signInWithEmailAndPassword,
+  signOut,
+} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
+
+const firebaseConfig = {
+  apiKey: 'AIzaSyCrS49zjUKKFADieuezPek7gUcsLQprok0',
+  authDomain: 'carteiraeducada.firebaseapp.com',
+  projectId: 'carteiraeducada',
+  appId: '1:473273191234:web:caaea557d79ae99485d6db',
+};
+
+const testBanner = document.getElementById('test-banner');
+const statusBanner = document.getElementById('status-banner');
+const disabledBox = document.getElementById('disabled-box');
+const appArea = document.getElementById('app-area');
+const loginStep = document.getElementById('login-step');
+const plansStep = document.getElementById('plans-step');
+const accountEmail = document.getElementById('account-email');
+const loginForm = document.getElementById('login-form');
+const loginBtn = document.getElementById('login-btn');
+const monthBtn = document.getElementById('plan-month');
+const yearBtn = document.getElementById('plan-year');
+const logoutBtn = document.getElementById('logout-btn');
+const errorBox = document.getElementById('error-box');
+
+const params = new URLSearchParams(window.location.search);
+const checkoutStatus = params.get('status');
+if (checkoutStatus === 'sucesso') {
+  statusBanner.textContent = 'Pagamento recebido ou em processamento. O Pix pode levar alguns minutos. Depois disso, volte à sua IA e peça a atualização de novo.';
+  statusBanner.hidden = false;
+} else if (checkoutStatus === 'cancelado') {
+  statusBanner.textContent = 'Nenhum valor foi cobrado.';
+  statusBanner.hidden = false;
+}
+
+function setError(message) {
+  errorBox.textContent = message;
+}
+
+function setCheckoutBusy(busy) {
+  monthBtn.disabled = busy;
+  yearBtn.disabled = busy;
+  logoutBtn.disabled = busy;
+}
+
+function friendlyAuthError(err) {
+  const code = (err && err.code) || '';
+  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+    return 'E-mail ou senha inválidos.';
+  }
+  return 'Não foi possível entrar agora. Tente novamente.';
+}
+
+async function init() {
+  let config;
+  try {
+    const res = await fetch('/billing/config', { cache: 'no-store' });
+    if (!res.ok) throw new Error('config_error');
+    config = await res.json();
+  } catch {
+    disabledBox.hidden = false;
+    return;
+  }
+
+  if (!config || !config.enabled) {
+    disabledBox.hidden = false;
+    return;
+  }
+
+  if (config.testMode) {
+    testBanner.hidden = false;
+  }
+
+  appArea.hidden = false;
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  await setPersistence(auth, browserSessionPersistence);
+
+  let currentUser = null;
+
+  onAuthStateChanged(auth, (user) => {
+    currentUser = user;
+    if (user) {
+      accountEmail.textContent = user.email || '(sem e-mail)';
+      loginStep.hidden = true;
+      plansStep.hidden = false;
+      setError('');
+    } else {
+      loginStep.hidden = false;
+      plansStep.hidden = true;
+      loginBtn.disabled = false;
+    }
+  });
+
+  loginForm.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    setError('');
+    loginBtn.disabled = true;
+    try {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      await signInWithEmailAndPassword(auth, email, password);
+    } catch (err) {
+      setError(friendlyAuthError(err));
+      loginBtn.disabled = false;
+    }
+  });
+
+  async function startCheckout(plan) {
+    if (!currentUser) return;
+    setError('');
+    setCheckoutBusy(true);
+    try {
+      const token = await currentUser.getIdToken(true);
+      const res = await fetch('/billing/checkout', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: 'Bearer ' + token,
+        },
+        body: JSON.stringify({ plan }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(typeof data.message === 'string' ? data.message : 'Não foi possível iniciar o pagamento.');
+        setCheckoutBusy(false);
+        return;
+      }
+      if (typeof data.url !== 'string' || !data.url.startsWith('https://checkout.stripe.com/')) {
+        setError('Endereço de pagamento inválido.');
+        setCheckoutBusy(false);
+        return;
+      }
+      window.location.assign(data.url);
+    } catch {
+      setError('Não foi possível iniciar o pagamento agora. Tente novamente.');
+      setCheckoutBusy(false);
+    }
+  }
+
+  monthBtn.addEventListener('click', () => startCheckout('month'));
+  yearBtn.addEventListener('click', () => startCheckout('year'));
+
+  logoutBtn.addEventListener('click', async () => {
+    setError('');
+    await signOut(auth);
+  });
+}
+
+init();
+</script>
+</body></html>

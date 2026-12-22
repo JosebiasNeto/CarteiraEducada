@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planos — Carteira Educada</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:680px;margin:2rem auto;padding:0 1rem;color:#0D1319}h1{font-size:1.6rem}h2{font-size:1.1rem;margin-top:1.6rem}a{color:#0D1319;font-weight:600}table{width:100%;border-collapse:collapse;margin:1rem 0}th,td{border:1px solid #d0d7de;padding:.55rem .7rem;text-align:left;vertical-align:top}th{background:#f4f6f8}</style></head>
+<body>
+<h1>Planos — Carteira Educada</h1>
+<p>O aplicativo <strong>Carteira Educada</strong> é gratuito sempre para acompanhar seus dados no celular. Um plano só é necessário para continuar <strong>atualizando e gravando dados pela IA</strong> depois dos períodos gratuitos.</p>
+<p id="aviso" hidden><strong>A cobrança ainda não começou.</strong> Por enquanto, você não precisa de plano nem pagar nada.</p>
+<h2>Períodos gratuitos</h2>
+<p>Você tem direito a <strong>2 períodos gratuitos de 30 dias</strong> para atualizar seus dados pela IA. Um período só começa quando você pede uma gravação à IA.</p>
+<p><strong>Mês parado não conta:</strong> se você ficar um ou mais meses sem gravar nada pela IA, nenhum período é consumido.</p>
+<h2>Comparativo</h2>
+<table>
+<thead><tr><th>Recurso</th><th>Sem plano</th><th>Com plano</th></tr></thead>
+<tbody>
+<tr><td>Acompanhar o mês no aplicativo</td><td>Incluído</td><td>Incluído</td></tr>
+<tr><td>Consultar seus dados pela IA</td><td>Incluído</td><td>Incluído</td></tr>
+<tr><td>Atualizar e gravar dados pela IA</td><td>2 períodos gratuitos de 30 dias</td><td>Liberado durante a validade do plano</td></tr>
+</tbody>
+</table>
+<h2>Valores (pagamento avulso)</h2>
+<ul>
+<li><strong>30 dias:</strong> R$ 9,90</li>
+<li><strong>1 ano (365 dias):</strong> R$ 99,00</li>
+</ul>
+<p>Não existe renovação automática: cada pagamento soma os dias escolhidos à validade do seu plano.</p>
+<h2>Como contratar</h2>
+<p>Quem quiser um plano entra na própria conta pelo endereço carteiraeducada.web.app/assinar.html.</p>
+<p><a href="termos.html">Termos de uso</a> · <a href="privacidade.html">Política de privacidade</a> · <a href="index.html">Página inicial</a></p>
+<script>
+fetch('/billing/config', { cache: 'no-store' })
+  .then((r) => (r.ok ? r.json() : null))
+  .catch(() => null)
+  .then((c) => { document.getElementById('aviso').hidden = Boolean(c && c.enabled && !c.testMode); });
+</script>
+</body></html>
