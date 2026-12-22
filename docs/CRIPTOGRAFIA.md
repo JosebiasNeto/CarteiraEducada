@@ -42,6 +42,10 @@ Código: `mcp-server/src/crypto/`, `mcp-server/src/engine/encrypted_store.ts`, `
 
 ## Ordem de ativação (cada passo precisa do ok do Neto)
 
+Feito em 2026-12-22, em produção: proteção contra exclusão do banco ligada e chave mestra criada, com 120 dias de espera antes de qualquer destruição. **O servidor ainda não tem permissão para usar a chave** (papel `roles/cloudkms.cryptoKeyEncrypterDecrypter`, só nessa chave), e a recuperação de 7 dias segue desligada.
+
+`DATA_KEK_NAME=projects/carteiraeducada/locations/us/keyRings/carteira-educada/cryptoKeys/dados-usuarios`
+
 1. Ligar no Firestore a proteção contra exclusão e a recuperação de 7 dias. A página de exclusão de conta precisa citar esses 7 dias.
 2. Criar a chave no Cloud KMS, na mesma região do banco, com proteção contra destruição, e dar à conta de serviço das funções só a permissão de criptografar e descriptografar com essa chave.
 3. Publicar servidor e regras com `DATA_KEK_NAME` e sem `DATA_ENCRYPTION_WRITE`.
@@ -52,7 +56,7 @@ Código: `mcp-server/src/crypto/`, `mcp-server/src/engine/encrypted_store.ts`, `
 
 ## Migração
 
-Em `mcp-server/`, com `DATA_KEK_NAME` definido e credencial de administrador. Sem `--apply`, só conta os documentos:
+Em `mcp-server/`, com `DATA_KEK_NAME` e `GOOGLE_CLOUD_QUOTA_PROJECT=carteiraeducada` definidos e credencial de administrador. Sem `--apply`, só conta os documentos:
 
 ```bash
 npx tsx src/tools/migrate_encryption.ts --uid=<uid>
@@ -72,5 +76,5 @@ Remova `DATA_ENCRYPTION_WRITE` e **mantenha `DATA_KEK_NAME`**: o servidor contin
 
 ## Ainda não testado
 
-- Cloud KMS real e emulador do Firestore (os testes usam uma chave local e um banco em memória).
+- Emulador do Firestore e o servidor publicado. A chave real do Cloud KMS foi testada em 2026-12-22 com dados fictícios e banco em memória; os testes automáticos usam uma chave local.
 - Saída da conta, limpeza e novo login em aparelho Android e iOS.
