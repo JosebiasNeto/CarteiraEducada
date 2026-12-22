@@ -4,6 +4,7 @@ import 'package:carteira_educada/core/month/month_key.dart';
 import 'package:carteira_educada/design_system/design_system.dart';
 import 'package:carteira_educada/domain/models/ai_models.dart';
 import 'package:carteira_educada/domain/models/models.dart';
+import 'package:carteira_educada/domain/rules/month_summary.dart';
 import 'package:carteira_educada/features/settings/store/ui_preferences_store.dart';
 import 'package:carteira_educada/features/shared/widgets/entry_tile.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -81,7 +82,7 @@ void main() {
     await tester.pumpAndSettle();
 
     Finder tile(String name) =>
-        find.ancestor(of: find.text(name), matching: find.byType(EntryTile));
+        find.ancestor(of: find.text(name), matching: find.byType(FlowTile));
     Finder inTile(String name, Finder matching) =>
         find.descendant(of: tile(name), matching: matching);
 
@@ -98,8 +99,26 @@ void main() {
       inTile(pending, find.byIcon(Icons.check_circle_rounded)),
       findsNothing,
     );
-    // Cartão abaixo da meta conta pela meta.
-    expect(inTile('Nubank •1234', find.text(r'R$ 2.500,00')), findsOneWidget);
+    // Cartões aparecem consolidados numa única linha pela soma das metas.
+    expect(find.text('Nubank •1234'), findsNothing);
+    expect(find.text('Itaú Black •8899'), findsNothing);
+    expect(find.byType(CardsTile), findsOneWidget);
+    expect(find.text('Cartões de crédito'), findsOneWidget);
+    expect(
+      inTile('Cartões de crédito', find.text(r'R$ 4.000,00')),
+      findsOneWidget,
+    );
+    expect(
+      inTile('Cartões de crédito', find.byIcon(Icons.check_circle_rounded)),
+      findsNothing,
+    );
+    expect(
+      inTile(
+        'Cartões de crédito',
+        find.text(r'Soma das metas · gasto atual R$ 2.565,00'),
+      ),
+      findsOneWidget,
+    );
 
     expect(find.text(r'R$ 7.150,00'), findsOneWidget); // esperadas
     expect(
@@ -109,6 +128,26 @@ void main() {
     expect(find.byType(Dismissible), findsNothing);
     expect(find.textContaining('Adicionar'), findsNothing);
 
+    // Mês anterior: todas as faturas pagas.
+    await tester.tap(find.byTooltip('Mês anterior').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Nubank •1234'), findsNothing);
+    expect(find.text('Cartões de crédito'), findsOneWidget);
+    expect(
+      inTile('Cartões de crédito', find.text(r'R$ 3.470,00')),
+      findsOneWidget,
+    );
+    expect(
+      inTile('Cartões de crédito', find.text('Executado')),
+      findsOneWidget,
+    );
+    expect(
+      inTile('Cartões de crédito', find.byIcon(Icons.check_circle_rounded)),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Hoje').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Próximo mês').first);
     await tester.pumpAndSettle();
     expect(inTile('Salário', find.textContaining('A receber')), findsOneWidget);
@@ -128,6 +167,25 @@ void main() {
     expect(find.textContaining('anuais'), findsNothing);
     expect(find.text('IPVA'), findsNothing);
     expect(find.text('Sobra para investir'), findsOneWidget);
+    expect(find.text('Despesas fixas + cartões'), findsOneWidget);
+    expect(find.text('Nubank •1234'), findsNothing);
+    expect(find.text('Itaú Black •8899'), findsNothing);
+    final cardsRow = find.ancestor(
+      of: find.text('Cartões de crédito'),
+      matching: find.byType(ListTile),
+    );
+    expect(cardsRow, findsOneWidget);
+    expect(
+      find.descendant(of: cardsRow, matching: find.text(r'R$ 4.000,00')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: cardsRow,
+        matching: find.text('Soma das metas de 2 cartões'),
+      ),
+      findsOneWidget,
+    );
     final surplusText = tester.widget<Text>(find.text(r'R$ 2.350,00'));
     expect(surplusText.style?.color, AppPalette.positiveDark);
   });
@@ -251,6 +309,50 @@ void main() {
     expect(find.text('Josiane'), findsOneWidget);
     expect(
       find.text('Pago R\$ 1.000 em 05/12 (previsto R\$ 2.000)'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('CardsTile mostra progresso quando só parte das faturas está paga', (
+    tester,
+  ) async {
+    final summary = MonthSummary.of(const [
+      MonthEntry(
+        monthKey: dec,
+        kind: EntryKind.card,
+        source: EntrySource.card,
+        sourceId: 1,
+        name: 'Nubank •1234',
+        baseCents: 250000,
+        plannedCents: 250000,
+        actualCents: 200000,
+        goalCents: 250000,
+        status: EntryStatus.done,
+      ),
+      MonthEntry(
+        monthKey: dec,
+        kind: EntryKind.card,
+        source: EntrySource.card,
+        sourceId: 2,
+        name: 'Itaú Black •8899',
+        baseCents: 150000,
+        plannedCents: 150000,
+        actualCents: 50000,
+        goalCents: 150000,
+        status: EntryStatus.pending,
+      ),
+    ]);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(body: CardsTile(summary: summary)),
+      ),
+    );
+    expect(find.text('Cartões de crédito'), findsOneWidget);
+    expect(find.text(r'R$ 4.000,00'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
+    expect(
+      find.text(r'Soma das metas · gasto atual R$ 2.500,00 · 1 de 2 faturas pagas'),
       findsOneWidget,
     );
   });

@@ -6,8 +6,9 @@ import '../../../design_system/design_system.dart';
 import '../../home/store/month_store.dart';
 import '../../shared/widgets/entry_section.dart';
 
-/// Despesas do mês na aba Mês atual: as pagas e as que faltam pagar, com a meta
-/// de cada cartão. O que é pago no cartão já está na fatura.
+/// Despesas do mês na aba Mês atual: as pagas e as que faltam pagar, com os
+/// cartões consolidados numa única linha. O que é pago no cartão já está na
+/// fatura.
 class ExpensesSections extends StatelessWidget {
   const ExpensesSections({super.key});
 
@@ -15,16 +16,20 @@ class ExpensesSections extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = getIt<MonthStore>();
     return SignalBuilder(
-      builder: (context) => EntrySection(
-        title: 'Despesas',
-        icon: Icons.arrow_downward_rounded,
-        tone: AppBadgeTone.negative,
-        realizedCents: store.summary.value.realizedExpensesCents,
-        expectedCents: store.summary.value.expectedExpensesCents,
-        realized: store.realizedExpenses.value,
-        pending: store.pendingExpenses.value,
-        emptyText: 'Nenhuma despesa prevista ou paga neste mês.',
-      ),
+      builder: (context) {
+        final summary = store.summary.value;
+        return EntrySection(
+          title: 'Despesas',
+          icon: Icons.arrow_downward_rounded,
+          tone: AppBadgeTone.negative,
+          realizedCents: summary.realizedExpensesCents,
+          expectedCents: summary.expectedExpensesCents,
+          realized: store.realizedExpenses.value,
+          pending: store.pendingExpenses.value,
+          emptyText: 'Nenhuma despesa prevista ou paga neste mês.',
+          cards: summary,
+        );
+      },
     );
   }
 }

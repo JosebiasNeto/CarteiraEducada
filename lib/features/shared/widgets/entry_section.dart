@@ -2,13 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../design_system/design_system.dart';
 import '../../../domain/models/models.dart';
+import '../../../domain/rules/month_summary.dart';
 import 'entry_tile.dart';
 
 /// O que identifica um lançamento na lista, além do nome e do valor.
 String? entryTags(MonthEntry e) {
   final category = e.category?.trim() ?? '';
   final tags = [
-    if (e.kind == EntryKind.card && e.isDone) 'fatura do cartão',
     if (e.source == EntrySource.annual) 'anual',
     if (e.source == EntrySource.oneOff) 'avulsa',
     if (e.source == EntrySource.adjustment) 'ajuste',
@@ -34,6 +34,7 @@ class EntrySection extends StatelessWidget {
     required this.realized,
     required this.pending,
     required this.emptyText,
+    this.cards,
   });
 
   final String title;
@@ -44,12 +45,21 @@ class EntrySection extends StatelessWidget {
   final List<MonthEntry> realized;
   final List<MonthEntry> pending;
   final String emptyText;
+  final MonthSummary? cards;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
-    final list = [...realized, ...pending];
+    final hasCards = cards != null && cards!.cards.isNotEmpty;
+    final allCardsPaid =
+        hasCards && cards!.cards.every((c) => c.entry.isDone);
+    final rows = <Widget>[
+      for (final e in realized) EntryTile(entry: e, subtitle: entryTags(e)),
+      if (hasCards && allCardsPaid) CardsTile(summary: cards!),
+      for (final e in pending) EntryTile(entry: e, subtitle: entryTags(e)),
+      if (hasCards && !allCardsPaid) CardsTile(summary: cards!),
+    ];
     return AppCard(
       margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       child: ExpansionTile(
@@ -79,11 +89,11 @@ class EntrySection extends StatelessWidget {
         ),
         children: [
           Divider(height: 1, color: colors.border),
-          for (var i = 0; i < list.length; i++) ...[
+          for (var i = 0; i < rows.length; i++) ...[
             if (i > 0) Divider(height: 1, indent: 52, color: colors.border),
-            EntryTile(entry: list[i], subtitle: entryTags(list[i])),
+            rows[i],
           ],
-          if (list.isEmpty)
+          if (rows.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.lg,

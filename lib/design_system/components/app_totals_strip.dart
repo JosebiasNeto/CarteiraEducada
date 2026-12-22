@@ -8,7 +8,7 @@ import '../tokens/app_typography.dart';
 import 'app_card.dart';
 import 'app_value_row.dart';
 
-/// Total geral no topo de uma aba: receitas, cartões, despesas e o que sobra.
+/// Total geral no topo de uma aba: receitas, despesas com cartões e o que sobra.
 class TotalsStrip extends StatelessWidget {
   const TotalsStrip({
     super.key,
@@ -49,8 +49,11 @@ class TotalsStrip extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           ValueRow('Receitas', summary.incomesCents, onDark: true),
-          ValueRow('Cartões', -summary.invoicesCents, onDark: true),
-          ValueRow('Despesas', -summary.expensesCents, onDark: true),
+          ValueRow(
+            'Despesas fixas + cartões',
+            -(summary.expensesCents + summary.invoicesCents),
+            onDark: true,
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
             child: Divider(height: 1, color: colors.heroBorder),

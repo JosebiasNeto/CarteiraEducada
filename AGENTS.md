@@ -19,8 +19,8 @@ O aplicativo Flutter atua como painel visual **100% somente leitura** dos dados 
 ### As 5 abas
 
 1. **Início:** metas dos cartões, despesas gerais, receitas totais e, sempre por último, o **Resumo do mês**: receitas esperadas (mais as novas) − despesas fixas + cartões, já somados numa linha só (cada cartão pela meta ou pelo gasto, o maior) − despesas não previstas. O resultado diz se o mês prevê **depósito** ou **saque** dos investimentos.
-2. **Mês atual:** o status do mês, em dois cards: **Receitas** e **Despesas**, cada um com realizado e esperado. O esperado vem do Mês base e aparece mesmo sem ter acontecido (sem check e sem "Executado"). As metas dos cartões entram nas despesas esperadas; se o gasto atual passar da meta, vale o atual. No fim, o **Saldo atual** (receitas realizadas − despesas realizadas).
-3. **Mês base:** o modelo de cada mês: cartões com meta, despesas fixas, receitas fixas. **Itens anuais não aparecem aqui**, só no mês em que ocorrem. A meta de investimento mensal não é digitada: é a "Sobra para investir" (receitas − cartões − despesas), calculada.
+2. **Mês atual:** o status do mês, em dois cards: **Receitas** e **Despesas**, cada um com realizado e esperado. O esperado vem do Mês base e aparece mesmo sem ter acontecido (sem check e sem "Executado"). Os cartões entram nas despesas como **uma linha só**, somados (cada um pela meta ou pelo gasto, o maior; com todas as faturas pagas, o valor pago). No fim, o **Saldo atual** (receitas realizadas − despesas realizadas).
+3. **Mês base:** o modelo de cada mês: receitas fixas e despesas, com a soma das metas dos cartões como **uma só despesa** (a meta de cada cartão aparece no Início). **Itens anuais não aparecem aqui**, só no mês em que ocorrem. A meta de investimento mensal não é digitada: é a "Sobra para investir" (receitas − cartões − despesas), calculada.
 4. **Investimentos:** o **valor atual investido**, total e por banco, o histórico (último valor informado em cada mês) e, bem separada, a **projeção**, que investe por mês a sobra do Mês base.
 5. **Configurações:** aparência, conexão com a IA, segurança e conta.
 

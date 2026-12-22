@@ -7,8 +7,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 ### Adicionado
 
 - **Esperado × realizado e valor investido informado (D36):**
-  - **Mês base:** itens anuais saem da tela; continuam entrando no mês em que ocorrem.
-  - **Mês atual:** cards de Receitas e Despesas com realizado e esperado. O que falta receber ou pagar aparece sem check, inclusive as metas dos cartões (ou o gasto atual, se passar da meta), e a tela termina com o **Saldo atual**. Corrige a despesa fixa pendente que não aparecia.
+  - **Mês base:** itens anuais saem da tela; continuam entrando no mês em que ocorrem. As metas dos cartões aparecem somadas, como uma só despesa.
+  - **Mês atual:** cards de Receitas e Despesas com realizado e esperado. O que falta receber ou pagar aparece sem check, os cartões aparecem somados numa só despesa (cada um pela meta, ou pelo gasto atual se passar dela), e a tela termina com o **Saldo atual**. Corrige a despesa fixa pendente que não aparecia.
   - **Início:** o Resumo do mês passa a ser sempre o último card e mostra a previsão (com os imprevistos), indicando **depósito** ou **saque** dos investimentos. Despesas fixas e cartões vêm somados numa linha, e cada cartão conta pelo maior entre a meta e o gasto, mesmo com a fatura paga.
   - **Investimentos:** mostra o último valor informado, total e por banco, com histórico por mês e projeção separada. Corrige o valor que aparecia maior que o informado, porque o app somava a ele o resultado do mês. Saem o valor inicial e os rendimentos/prejuízos; contas antigas usam o valor inicial já gravado, sem migração.
   - `mcp-server/`: nova tool `update_investment_balance` no lugar de `set_initial_investment` e `add_investment_move`; `get_month_details` e `get_financial_overview` devolvem esperado, realizado, saldo atual e previsão; instruções da IA atualizadas. `firestore.rules`: leitura de `investmentSnapshots`.

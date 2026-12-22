@@ -65,22 +65,19 @@ class MonthStore {
   late final summary = computed(() => MonthSummary.of(entries.value));
 
   /// Receitas ou despesas do mês, já realizadas ou ainda esperadas. As faturas
-  /// entram nas despesas, depois das contas. O que foi removido do mês e o
-  /// detalhe de fatura ficam fora.
+  /// de cartão ficam fora (aparecem consolidadas no Mês atual), assim como o
+  /// que foi removido do mês e o detalhe de fatura.
   List<MonthEntry> _flow({required bool incomes, required bool done}) {
-    final list = entries.value
+    final kind = incomes ? EntryKind.income : EntryKind.expense;
+    return entries.value
         .where(
           (e) =>
-              (e.kind == EntryKind.income) == incomes &&
+              e.kind == kind &&
               e.isDone == done &&
               !e.isSkipped &&
               !e.isCardDetail,
         )
         .toList();
-    return [
-      ...list.where((e) => e.kind != EntryKind.card),
-      ...list.where((e) => e.kind == EntryKind.card),
-    ];
   }
 
   late final realizedIncomes = computed(() => _flow(incomes: true, done: true));

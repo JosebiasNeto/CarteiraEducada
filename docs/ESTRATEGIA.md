@@ -145,7 +145,7 @@ Início, Mês atual e Investimentos dividem o **mês selecionado**: `‹ dezembr
 
 ### 4.2 Mês atual
 
-Dois cards, Receitas e Despesas, com realizado e esperado (✅ D36). O esperado vem do Mês base e aparece mesmo sem ter acontecido; as metas dos cartões entram nas despesas esperadas. No fim, o Saldo atual.
+Dois cards, Receitas e Despesas, com realizado e esperado (✅ D36). O esperado vem do Mês base e aparece mesmo sem ter acontecido; os cartões entram nas despesas como uma linha só, já somados. No fim, o Saldo atual.
 
 ### 4.3 Mês base
 

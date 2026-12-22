@@ -54,22 +54,18 @@ void main() {
     expect(names(month.realizedIncomes.value), ['Salário']);
     expect(month.pendingIncomes.value, isEmpty);
     expect(names(month.realizedExpenses.value), ['Aluguel']);
-    expect(names(month.pendingExpenses.value), [
-      'Condomínio e Energia',
-      'Nubank •1234',
-      'Itaú Black •8899',
-    ]);
+    expect(names(month.pendingExpenses.value), ['Condomínio e Energia']);
+    expect(month.summary.value.cards.length, 2);
 
-    // Mês passado: as faturas pagas entram nas despesas realizadas.
+    // Mês passado: as faturas ficam fora das listas de despesas (aparecem consolidadas).
     month.goPrevious();
     await settle();
     expect(names(month.realizedExpenses.value), [
       'Aluguel',
       'Condomínio e Energia',
-      'Nubank •1234',
-      'Itaú Black •8899',
     ]);
     expect(month.pendingExpenses.value, isEmpty);
+    expect(month.summary.value.paidInvoicesCents, 347000);
 
     // Mês futuro: nada realizado, tudo esperado (com o anual do mês).
     month.selectMonth(dec.next);
@@ -78,6 +74,10 @@ void main() {
     expect(month.realizedExpenses.value, isEmpty);
     expect(names(month.pendingIncomes.value), ['Salário']);
     expect(names(month.pendingExpenses.value), contains('IPVA'));
+    expect(
+      month.pendingExpenses.value.where((e) => e.kind == EntryKind.card),
+      isEmpty,
+    );
   });
 
   test('valor investido é o informado; o futuro é só projeção', () async {

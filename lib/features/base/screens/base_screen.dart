@@ -27,7 +27,10 @@ class BaseScreen extends StatelessWidget {
           final expenses = recurring
               .where((i) => i.kind == FlowKind.expense)
               .toList();
-          final cards = store.activeCards.value;
+          // Só os que já valem hoje, os mesmos que entram na soma das metas.
+          final cards = store.activeCards.value
+              .where((c) => c.at(store.today) != null)
+              .toList();
           final totals = store.totals.value;
 
           // Sem lista preguiçosa: ela esqueceria as seções recolhidas.
@@ -86,36 +89,28 @@ class BaseScreen extends StatelessWidget {
                   ),
                 ),
                 CollapsibleSection(
-                  title: 'Cartões',
-                  hint: 'Meta de gasto. Não é despesa fixa.',
-                  totalCents: totals.invoicesCents,
-                  children: [
-                    for (var i = 0; i < cards.length; i++) ...[
-                      if (i > 0)
-                        Divider(height: 1, indent: 68, color: colors.border),
-                      _cardTile(context, store, cards[i]),
-                    ],
-                    if (cards.isEmpty)
-                      _emptyHint(
-                        context,
-                        'Peça à sua IA para cadastrar seus cartões e metas.',
-                      ),
-                  ],
-                ),
-                CollapsibleSection(
-                  title: 'Despesas fixas',
-                  hint: 'Contas de todo mês, sem os cartões',
-                  totalCents: totals.expensesCents,
+                  title: 'Despesas',
+                  hint: 'Contas de todo mês e a soma das metas dos cartões',
+                  totalCents: totals.expensesCents + totals.invoicesCents,
                   children: [
                     for (var i = 0; i < expenses.length; i++) ...[
                       if (i > 0)
                         Divider(height: 1, indent: 16, color: colors.border),
                       _recurringTile(context, store, expenses[i]),
                     ],
-                    if (expenses.isEmpty)
+                    if (cards.isNotEmpty) ...[
+                      if (expenses.isNotEmpty)
+                        Divider(height: 1, indent: 16, color: colors.border),
+                      _cardsSummaryTile(
+                        context,
+                        count: cards.length,
+                        totalCents: totals.invoicesCents,
+                      ),
+                    ],
+                    if (expenses.isEmpty && cards.isEmpty)
                       _emptyHint(
                         context,
-                        'Nenhuma despesa fixa registrada ainda.',
+                        'Peça à sua IA para cadastrar suas despesas fixas e cartões.',
                       ),
                   ],
                 ),
@@ -198,34 +193,22 @@ class BaseScreen extends StatelessWidget {
     );
   }
 
-  Widget _cardTile(BuildContext context, BaseStore store, CreditCard card) {
+  Widget _cardsSummaryTile(
+    BuildContext context, {
+    required int count,
+    required int totalCents,
+  }) {
     final colors = context.appColors;
-    final shown = card.currentOrNext(store.today);
-    final activeNow = card.at(store.today) != null;
-    final nextChange = activeNow ? card.nextChangeAfter(store.today) : null;
-    final parts = [
-      if (!activeNow && shown.validFrom != null)
-        'só soma a partir de ${shown.validFrom!.label}',
-      if (nextChange != null)
-        'muda em ${nextChange.validFrom!.label} '
-            '(meta ${formatCents(nextChange.goalCents)})',
-    ];
     return ListTile(
-      leading: const AppIconBadge(
-        Icons.credit_card_rounded,
-        tone: AppBadgeTone.gold,
+      title: const Text('Cartões de crédito'),
+      subtitle: Text(
+        count == 1 ? 'Meta de 1 cartão' : 'Soma das metas de $count cartões',
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: colors.textSecondary,
+        ),
       ),
-      title: Text(shown.label),
-      subtitle: parts.isEmpty
-          ? null
-          : Text(
-              parts.join(' · '),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: colors.textSecondary,
-              ),
-            ),
       trailing: Text(
-        formatCents(shown.goalCents),
+        formatCents(totalCents),
         style: AppTypography.moneyMedium(colors.textPrimary),
       ),
     );
