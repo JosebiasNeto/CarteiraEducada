@@ -1,6 +1,6 @@
 # Pagamentos do plano (Stripe)
 
-Estado: **implementado no código, desligado** (D38). Sem as variáveis abaixo, `/billing/config` responde `enabled: false`, as páginas dizem que a cobrança não começou e nada é bloqueado.
+Estado (2026-12-23): **publicado, com a contagem de uso ligada e a cobrança desligada** (D38). As variáveis de produção sem segredo ficam em `mcp-server/.env.carteiraeducada`. Sem as chaves da Stripe, `/billing/config` responde `enabled: false`, as páginas dizem que a cobrança não começou e nada é bloqueado.
 
 ## Como funciona
 

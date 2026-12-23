@@ -17,7 +17,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
   - `assinar.html` mostra até quando o plano vale e só confirma o pagamento quando a validade aumenta.
   - Com `PLAN_ENFORCEMENT=true`, gravar pela IA a partir do 3º período exige plano, e a IA avisa ao abrir o último período grátis. Leitura, Desfazer e app seguem livres.
   - Novas páginas `planos.html`, `assinar.html` e `termos.html`; privacidade e exclusão de conta citam os pagamentos. Ativação em `docs/PAGAMENTOS.md`.
-- **Contagem de uso do MCP (D38), desligada por padrão:** com `USAGE_METERING=true`, a gravação de dados financeiros pela IA abre um período de 30 dias em `users/{uid}/billing/status`. Não bloqueia ninguém, não conta consultas nem o Desfazer e só o servidor acessa. A política de privacidade passa a citar o registro.
+- **Contagem de uso do MCP (D38), ligada em produção em 2026-12-23:** com `USAGE_METERING=true`, a gravação de dados financeiros pela IA abre um período de 30 dias em `users/{uid}/billing/status`. Não bloqueia ninguém, não conta consultas nem o Desfazer e só o servidor acessa. A política de privacidade passa a citar o registro.
 - **Esperado × realizado e valor investido informado (D36):**
   - **Mês base:** itens anuais saem da tela; continuam entrando no mês em que ocorrem. As metas dos cartões aparecem somadas, como uma só despesa.
   - **Mês atual:** cards de Receitas e Despesas com realizado e esperado. O que falta receber ou pagar aparece sem check, os cartões aparecem somados numa só despesa (cada um pela meta, ou pelo gasto atual se passar dela), e a tela termina com o **Saldo atual**. Corrige a despesa fixa pendente que não aparecia.
