@@ -468,7 +468,16 @@ class FirestoreFinanceDataSource implements FinanceDataSource {
       note: d['note'] as String?,
       category: d['category'] as String?,
       categoryTotals: _parseCategoryTotals(d['categoryTotals']),
+      paidOn: parsePaidOn(d['paidOn'], d['note']),
     );
+  }
+
+  /// Dia do pagamento. Importações antigas só o trazem na nota.
+  static DateTime? parsePaidOn(Object? paidOn, Object? note) {
+    if (paidOn is String) return DateTime.tryParse(paidOn);
+    final imported = RegExp(r'^Importado do extrato \((\d{4}-\d{2}-\d{2})\)$')
+        .firstMatch(note is String ? note : '');
+    return imported == null ? null : DateTime.tryParse(imported.group(1)!);
   }
 
   Map<String, int> _parseCategoryTotals(Object? raw) {

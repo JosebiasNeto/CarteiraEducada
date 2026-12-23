@@ -141,6 +141,19 @@ export function formatMonth(monthKey: number): string {
   return `${year}-${String(month).padStart(2, '0')}`;
 }
 
+/** Valida o dia do pagamento ("AAAA-MM-DD"): data real e nunca futura. */
+export function parsePaidOn(input: string, nowIso: string): string {
+  const value = input.trim();
+  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00.000Z`) : null;
+  if (!parsed || Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+    throw new Error(`Dia do pagamento inválido "${input}". Use uma data real no formato AAAA-MM-DD.`);
+  }
+  if (value > nowIso.slice(0, 10)) {
+    throw new Error(`Dia do pagamento no futuro: "${input}". Informe paidOn só do que já foi pago.`);
+  }
+  return value;
+}
+
 export function currentMonthKey(now: Date = new Date()): number {
   return now.getFullYear() * 100 + (now.getMonth() + 1);
 }
@@ -290,6 +303,8 @@ export interface MonthEntryDoc {
   note: string | null;
   category?: string | null;
   categoryTotals?: Record<string, number> | null;
+  /** Dia em que foi pago ou recebido (AAAA-MM-DD). Só informativo: não entra em cálculo. */
+  paidOn?: string | null;
   updatedAt: string;
 }
 

@@ -160,6 +160,7 @@ class DemoFinanceDataSource implements FinanceDataSource {
         plannedCents: 240000,
         actualCents: 240000,
         status: EntryStatus.done,
+        paidOn: DateTime(prev.year, prev.month, 5),
       ),
       MonthEntry(
         id: 3,
@@ -185,6 +186,7 @@ class DemoFinanceDataSource implements FinanceDataSource {
         actualCents: 229000,
         goalCents: 250000,
         status: EntryStatus.done,
+        paidOn: DateTime(prev.year, prev.month, 12),
         note: 'Assinaturas R\$ 140 + mercado + farmácia',
       ),
       MonthEntry(
@@ -199,6 +201,20 @@ class DemoFinanceDataSource implements FinanceDataSource {
         actualCents: 118000,
         goalCents: 150000,
         status: EntryStatus.done,
+        paidOn: DateTime(prev.year, prev.month, 15),
+      ),
+      MonthEntry(
+        id: 11,
+        monthKey: prev,
+        kind: EntryKind.expense,
+        source: EntrySource.oneOff,
+        name: 'Presente de aniversário',
+        baseCents: 12000,
+        plannedCents: 12000,
+        actualCents: 12000,
+        status: EntryStatus.done,
+        category: 'Lazer',
+        paidOn: DateTime(prev.year, prev.month, 18),
       ),
       // Mês atual
       MonthEntry(
@@ -224,6 +240,7 @@ class DemoFinanceDataSource implements FinanceDataSource {
         plannedCents: 240000,
         actualCents: 240000,
         status: EntryStatus.done,
+        paidOn: DateTime(cur.year, cur.month, 5),
         category: 'Moradia',
       ),
       MonthEntry(
@@ -274,6 +291,19 @@ class DemoFinanceDataSource implements FinanceDataSource {
           'Transporte': 32000,
           'Lazer': 30000,
         },
+      ),
+      MonthEntry(
+        id: 12,
+        monthKey: cur,
+        kind: EntryKind.expense,
+        source: EntrySource.oneOff,
+        name: 'Conserto do chuveiro',
+        baseCents: 18000,
+        plannedCents: 18000,
+        actualCents: 18000,
+        status: EntryStatus.done,
+        category: 'Moradia',
+        paidOn: DateTime(cur.year, cur.month, 8),
       ),
     ];
 

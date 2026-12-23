@@ -442,7 +442,7 @@ class _MonthSummaryCard extends StatelessWidget {
             ValueRow('Despesas anuais do mês', -summary.annualExpensesCents),
           if (summary.unplannedExpensesCents > 0)
             ValueRow(
-              'Despesas não previstas',
+              'Despesas avulsas',
               -summary.unplannedExpensesCents,
             ),
           Padding(

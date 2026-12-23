@@ -3,11 +3,15 @@ import 'package:signals/signals_flutter.dart';
 
 import '../../../app/setup.dart';
 import '../../../design_system/design_system.dart';
+import '../../../domain/models/models.dart';
+import '../../../domain/rules/one_off_expenses.dart';
 import '../../home/store/month_store.dart';
 import '../../shared/widgets/entry_section.dart';
+import 'expense_detail_screen.dart';
 
-/// Despesas do mês na aba Mês atual: as pagas e as que faltam pagar, com os
-/// cartões consolidados numa única linha. O que é pago no cartão já está na
+/// Despesas do mês na aba Mês atual: as pagas e as que faltam pagar, com as
+/// avulsas numa única linha e os cartões em outra. Cada linha abre o seu
+/// detalhamento. O que é pago no cartão já está na
 /// fatura.
 class ExpensesSections extends StatelessWidget {
   const ExpensesSections({super.key});
@@ -18,16 +22,23 @@ class ExpensesSections extends StatelessWidget {
     return SignalBuilder(
       builder: (context) {
         final summary = store.summary.value;
+        bool isFixed(MonthEntry e) => !isOneOffExpense(e);
         return EntrySection(
           title: 'Despesas',
           icon: Icons.arrow_downward_rounded,
           tone: AppBadgeTone.negative,
           realizedCents: summary.realizedExpensesCents,
           expectedCents: summary.expectedExpensesCents,
-          realized: store.realizedExpenses.value,
-          pending: store.pendingExpenses.value,
+          realized: store.realizedExpenses.value.where(isFixed).toList(),
+          pending: store.pendingExpenses.value.where(isFixed).toList(),
           emptyText: 'Nenhuma despesa prevista ou paga neste mês.',
           cards: summary,
+          oneOffs: store.entries.value.where(isOneOffExpense).toList(),
+          onOpen: (title, matches) => ExpenseDetailScreen.open(
+            context,
+            title: title,
+            matches: matches,
+          ),
         );
       },
     );

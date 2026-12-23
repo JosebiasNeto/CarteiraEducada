@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../design_system/design_system.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/rules/month_summary.dart';
+import '../../../domain/rules/one_off_expenses.dart';
 import 'entry_tile.dart';
 
 /// O que identifica um lançamento na lista, além do nome e do valor.
@@ -35,6 +36,8 @@ class EntrySection extends StatelessWidget {
     required this.pending,
     required this.emptyText,
     this.cards,
+    this.oneOffs = const [],
+    this.onOpen,
   });
 
   final String title;
@@ -47,6 +50,27 @@ class EntrySection extends StatelessWidget {
   final String emptyText;
   final MonthSummary? cards;
 
+  /// Despesas avulsas do mês, mostradas numa linha só.
+  final List<MonthEntry> oneOffs;
+
+  /// Abre o detalhamento de uma linha: título e quais lançamentos ela reúne.
+  final void Function(String title, bool Function(MonthEntry) matches)? onOpen;
+
+  Widget _entry(MonthEntry e) => EntryTile(
+    entry: e,
+    subtitle: entryTags(e),
+    onTap: onOpen == null
+        ? null
+        : () => onOpen!(
+            e.name,
+            (other) =>
+                other.kind == e.kind &&
+                other.source == e.source &&
+                other.sourceId == e.sourceId &&
+                (e.sourceId != null || other.name == e.name),
+          ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
@@ -54,11 +78,30 @@ class EntrySection extends StatelessWidget {
     final hasCards = cards != null && cards!.cards.isNotEmpty;
     final allCardsPaid =
         hasCards && cards!.cards.every((c) => c.entry.isDone);
+    final allOneOffsPaid = oneOffs.every((e) => e.isDone);
+    final oneOffsTile = OneOffExpensesTile(
+      key: const Key('one-off-expenses-tile'),
+      entries: oneOffs,
+      onTap: onOpen == null
+          ? null
+          : () => onOpen!('Despesas avulsas', isOneOffExpense),
+    );
+    Widget cardsRow() => CardsTile(
+      summary: cards!,
+      onTap: onOpen == null
+          ? null
+          : () => onOpen!(
+              'Cartões de crédito',
+              (e) => e.kind == EntryKind.card,
+            ),
+    );
     final rows = <Widget>[
-      for (final e in realized) EntryTile(entry: e, subtitle: entryTags(e)),
-      if (hasCards && allCardsPaid) CardsTile(summary: cards!),
-      for (final e in pending) EntryTile(entry: e, subtitle: entryTags(e)),
-      if (hasCards && !allCardsPaid) CardsTile(summary: cards!),
+      for (final e in realized) _entry(e),
+      if (oneOffs.isNotEmpty && allOneOffsPaid) oneOffsTile,
+      if (hasCards && allCardsPaid) cardsRow(),
+      for (final e in pending) _entry(e),
+      if (oneOffs.isNotEmpty && !allOneOffsPaid) oneOffsTile,
+      if (hasCards && !allCardsPaid) cardsRow(),
     ];
     return AppCard(
       margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),

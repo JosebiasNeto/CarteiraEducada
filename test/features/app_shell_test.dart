@@ -122,7 +122,7 @@ void main() {
 
     expect(find.text(r'R$ 7.150,00'), findsOneWidget); // esperadas
     expect(
-      inside('month-current-balance', find.text(r'R$ 7.100,00')),
+      inside('month-current-balance', find.text(r'R$ 6.920,00')),
       findsOneWidget,
     );
     expect(find.byType(Dismissible), findsNothing);
@@ -156,6 +156,68 @@ void main() {
       inside('month-current-balance', find.text(r'R$ 0,00')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('avulsas são uma linha só e cada despesa abre o detalhamento', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Mês atual'));
+    await tester.pumpAndSettle();
+
+    Future<void> open(String name) async {
+      await tester.ensureVisible(find.text(name));
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+    }
+
+    // No Mês atual só aparece a linha única, com a soma.
+    expect(find.text('Conserto do chuveiro'), findsNothing);
+    final tile = find.byKey(const Key('one-off-expenses-tile'));
+    expect(tile, findsOneWidget);
+    expect(
+      find.descendant(of: tile, matching: find.text('1 paga')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: tile, matching: find.text(r'R$ 180,00')),
+      findsOneWidget,
+    );
+
+    await open('Despesas avulsas');
+    expect(find.text('2 pagamentos feitos'), findsOneWidget);
+    expect(find.text(r'R$ 300,00'), findsOneWidget);
+    expect(find.text('Conserto do chuveiro'), findsOneWidget);
+    expect(find.text('Pago em 08/12/2026 · Moradia'), findsOneWidget);
+    expect(find.text('Presente de aniversário'), findsOneWidget);
+    expect(find.text('Pago em 18/11/2026 · Lazer'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await open('Aluguel');
+    expect(find.text('2 pagamentos feitos'), findsOneWidget);
+    expect(find.text('Pago em 05/12/2026 · Moradia'), findsOneWidget);
+    expect(find.text('Pago em 05/11/2026'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await open('Condomínio e Energia');
+    expect(find.text('1 pagamento feito'), findsOneWidget);
+    expect(find.text('A pagar · Moradia'), findsOneWidget);
+    expect(find.text('Pago · Dia não informado'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await open('Cartões de crédito');
+    expect(find.text('2 pagamentos feitos'), findsOneWidget);
+    expect(find.text('Pago em 12/11/2026'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    // Receita não abre.
+    await tester.tap(find.text('Salário'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('payment-history-summary')), findsNothing);
   });
 
   testWidgets('Mês base não mostra anuais e a Sobra para investir é verde', (
@@ -223,7 +285,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      inside('home-investment-forecast', find.text(r'R$ 2.350,00')),
+      inside('home-investment-forecast', find.text(r'R$ 2.170,00')),
       findsOneWidget,
     );
   });

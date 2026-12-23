@@ -38,6 +38,9 @@ class MonthStore {
   EffectCleanup? _cleanup;
   var _isDisposed = false;
 
+  /// A fonte de dados da conta atual (muda no login).
+  FinanceDataSource get dataSource => _dataSource;
+
   MonthKey get today => _dataSource.today;
   DateTime get now => _dataSource.now;
 

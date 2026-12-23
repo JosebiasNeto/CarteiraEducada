@@ -18,8 +18,8 @@ O aplicativo Flutter atua como painel visual **100% somente leitura** dos dados 
 
 ### As 5 abas
 
-1. **Início:** metas dos cartões, despesas gerais, receitas totais e, sempre por último, o **Resumo do mês**: receitas esperadas (mais as novas) − despesas fixas + cartões, já somados numa linha só (cada cartão pela meta ou pelo gasto, o maior) − despesas não previstas. O resultado diz se o mês prevê **depósito** ou **saque** dos investimentos.
-2. **Mês atual:** o status do mês, em dois cards: **Receitas** e **Despesas**, cada um com realizado e esperado. O esperado vem do Mês base e aparece mesmo sem ter acontecido (sem check e sem "Executado"). Os cartões entram nas despesas como **uma linha só**, somados (cada um pela meta ou pelo gasto, o maior; com todas as faturas pagas, o valor pago). No fim, o **Saldo atual** (receitas realizadas − despesas realizadas).
+1. **Início:** metas dos cartões, despesas gerais, receitas totais e, sempre por último, o **Resumo do mês**: receitas esperadas (mais as novas) − despesas fixas + cartões, já somados numa linha só (cada cartão pela meta ou pelo gasto, o maior) − despesas avulsas. O resultado diz se o mês prevê **depósito** ou **saque** dos investimentos.
+2. **Mês atual:** o status do mês, em dois cards: **Receitas** e **Despesas**, cada um com realizado e esperado. O esperado vem do Mês base e aparece mesmo sem ter acontecido (sem check e sem "Executado"). Os cartões entram nas despesas como **uma linha só**, somados (cada um pela meta ou pelo gasto, o maior; com todas as faturas pagas, o valor pago). As **despesas avulsas** também são **uma linha só**, somadas como se fossem uma despesa fixa. Cada linha de despesa abre o seu detalhamento, com os pagamentos já feitos. No fim, o **Saldo atual** (receitas realizadas − despesas realizadas).
 3. **Mês base:** o modelo de cada mês: receitas fixas e despesas, com a soma das metas dos cartões como **uma só despesa** (a meta de cada cartão aparece no Início). **Itens anuais não aparecem aqui**, só no mês em que ocorrem. A meta de investimento mensal não é digitada: é a "Sobra para investir" (receitas − cartões − despesas), calculada.
 4. **Investimentos:** o **valor atual investido**, total e por banco, o histórico (último valor informado em cada mês) e, bem separada, a **projeção**, que investe por mês a sobra do Mês base.
 5. **Configurações:** aparência, conexão com a IA, segurança e conta.
@@ -32,7 +32,7 @@ Em Mês atual e Mês base, cada seção mostra o total no cabeçalho e pode ser 
 
 - **Cartão não é despesa fixa.** Cartão tem meta (Mês base) e fatura (Início). A fatura soma no gasto do mês **como fatura**, nunca dentro de um total ou de uma lista de despesas (`MonthSummary`: `expensesCents` e `invoicesCents`). Cartão que chega como despesa fixa num arquivo vai para os cartões (`card_expenses.dart`).
 - A fatura do cartão é **um pagamento como qualquer outro**: paga 1 vez no mês e **conta no mês em que é paga**. Não há lógica de fechamento da fatura.
-- **Não existe dia nem data de pagamento.** Cada conta está amarrada ao mês, e o dia em que a pessoa paga não entra em nada (nem em cálculo, nem em ordem, nem em alerta de "data passada"). Quem quiser anota o vencimento no nome/descrição do item. As colunas `day` e `paymentDay` do banco ficam sem uso, e os arquivos antigos que trazem `dia` e `diaPagamento` são lidos e esses campos, ignorados.
+- **O dia do pagamento é só informativo (D39).** Cada conta está amarrada ao mês, e o dia em que a pessoa paga (`paidOn`, opcional, informado pela IA) só aparece no detalhamento da despesa: não entra em cálculo, em alerta de "data passada" nem na ordem do Mês atual. Sem dia gravado, o app mostra "Dia não informado"; a data nunca é presumida. Quem quiser anota o vencimento no nome/descrição do item. As colunas `day` e `paymentDay` do banco ficam sem uso, e os arquivos antigos que trazem `dia` e `diaPagamento` são lidos e esses campos, ignorados.
 - **Receita ou despesa fixa pode começar num mês que já passou** ("Aplicar a partir de" lista os meses desde o primeiro). Nos meses passados ela entra **removida do mês** e só vale depois que a pessoa a traz de volta e confirma. O que já estava previsto num mês passado continua contando no gasto previsto: **confirmar um previsto só muda "Receita − gasto até agora"**, nunca o previsto.
 - **Ajustar o valor de um item que vem do mês base** (fixo ou anual) pergunta se o mês base também muda, a partir do mês do lançamento.
 - A projeção mostra a **renda passiva nominal e em valores de hoje**, com inflação fixa de 4,5% ao ano.
@@ -52,7 +52,7 @@ Em Mês atual e Mês base, cada seção mostra o total no cabeçalho e pode ser 
 - Despesa marcada como **"paga no cartão X"** é detalhe da fatura e **não soma de novo** no caixa.
 - O total das faturas é calculado, não é um lançamento extra.
 - O conjunto de cartões (apelido e final) pode mudar durante o ano.
-- O mês aceita itens avulsos **sem alterar o mês base**.
+- O mês aceita itens avulsos **sem alterar o mês base**. **Toda despesa do caixa que não é fixa nem anual é avulsa** (D39); o servidor MCP garante isso ao gravar.
 
 Detalhes, decisões (D1–D31) e escopo: `docs/REORGANIZACAO_0_7.md`, `docs/ESTRATEGIA.md` e `docs/DECISOES.md`.
 

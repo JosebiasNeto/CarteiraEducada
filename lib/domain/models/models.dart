@@ -527,6 +527,7 @@ class MonthEntry {
     this.note,
     this.category,
     this.categoryTotals = const {},
+    this.paidOn,
   });
 
   /// `null` enquanto o mês é só projeção (não gravado).
@@ -564,6 +565,10 @@ class MonthEntry {
 
   /// Totais por categoria (centavos) dentro de uma fatura consolidada de cartão.
   final Map<String, int> categoryTotals;
+
+  /// Dia do pagamento, se a IA informou. Só aparece no detalhamento: não entra
+  /// em cálculo nem em alerta.
+  final DateTime? paidOn;
 
   /// Mês de referência efetivo (o próprio `monthKey` se não foi movido).
   MonthKey get effectiveReferenceMonth => referenceMonthKey ?? monthKey;
@@ -617,6 +622,7 @@ class MonthEntry {
     String? Function()? note,
     String? Function()? category,
     Map<String, int>? categoryTotals,
+    DateTime? Function()? paidOn,
   }) {
     return MonthEntry(
       id: id ?? this.id,
@@ -640,6 +646,7 @@ class MonthEntry {
       note: note != null ? note() : this.note,
       category: category != null ? category() : this.category,
       categoryTotals: categoryTotals ?? this.categoryTotals,
+      paidOn: paidOn != null ? paidOn() : this.paidOn,
     );
   }
 

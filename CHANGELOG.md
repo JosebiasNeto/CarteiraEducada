@@ -12,6 +12,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ### Adicionado
 
+- **Despesas avulsas numa linha só, com detalhamento (D39):**
+  - **MCP:** toda despesa do caixa que não é fixa nem anual é gravada como avulsa, e `get_month_details` devolve o grupo somado em `oneOffExpenses`. Lançar de novo uma despesa fixa que já está no mês é recusado, com a orientação de usar `mark_entry_status`. Novo campo opcional `paidOn` (dia do pagamento) em `mark_entry_status`, `upsert_month_entry`, `update_card_invoice` e `batch_update_card_invoices`; `import_transactions` grava a data do extrato e ignora datas inexistentes ou futuras.
+  - **Mês atual:** as avulsas aparecem somadas numa única linha, "Despesas avulsas". Ela, as fixas, as anuais e os cartões abrem o detalhamento: quantos pagamentos já foram feitos, total pago, dia, categoria e nota de cada um, por mês. Pagamento sem dia gravado mostra "Dia não informado".
+  - **Início:** "Despesas não previstas" passa a se chamar "Despesas avulsas".
 - **Planos e pagamento pela Stripe (D38), desligados por padrão:**
   - Pagamento avulso no Stripe Checkout (R$ 9,90 por 30 dias ou R$ 99 por ano); o servidor define o valor, confirma pelo webhook assinado, não soma o mesmo pagamento duas vezes e desconta os dias no reembolso total e na contestação (devolvidos se ela for ganha).
   - `assinar.html` mostra até quando o plano vale e só confirma o pagamento quando a validade aumenta.

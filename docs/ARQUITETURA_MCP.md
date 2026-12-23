@@ -196,7 +196,7 @@ Quando o usuário toca em **Desfazer** numa mutação `M` dentro do app:
 | `get_onboarding_status` | Verifica se já existe valor investido informado, mês base, cartões, faturas recentes e orientação Open Finance. |
 | `get_financial_overview` | Retorna resumo consolidado de um mês (receitas, despesas, faturas vs. metas, valor investido informado e, à parte, a projeção). |
 | `list_base_month` | Lista cartões, receitas fixas, despesas fixas e itens anuais vigentes. |
-| `get_month_details` | Lista lançamentos, faturas e observações de um mês (`AAAA-MM`). |
+| `get_month_details` | Lista lançamentos, faturas e observações de um mês (`AAAA-MM`). `oneOffExpenses` soma as despesas avulsas como uma só (elas também estão em `expenses`). |
 | `list_recent_mutations` | Lista as últimas mutações aplicadas/desfeitas no relatório. |
 
 ### Tools de escrita transacional (todas gravam em `mutations/`)
@@ -210,8 +210,8 @@ Quando o usuário toca em **Desfazer** numa mutação `M` dentro do app:
 | `archive_recurring_item` | `recurring:{itemId}` | Encerra item fixo sem perder histórico. |
 | `upsert_annual_item` | `annual:{itemId}` | Cria/atualiza item anual (`mesDoAno` 1..12, valor inteiro). |
 | `archive_annual_item` | `annual:{itemId}` | Encerra item anual. |
-| `upsert_month_entry` | `entry:{yyyymm}:{entryId}` → `["recurring:{id}" \| "annual:{id}"]` (se derivado) | Cria lançamento avulso ou ajusta previsto/real de um mês. |
-| `mark_entry_status` | `entry:{yyyymm}:{entryId}` → `["entry:{yyyymm}:{entryId}"]` | Marca lançamento/fatura como `executado`, `previsto` ou `removido`. |
+| `upsert_month_entry` | `entry:{yyyymm}:{entryId}` → `["recurring:{id}" \| "annual:{id}"]` (se derivado) | Cria lançamento avulso ou ajusta previsto/real de um mês. Despesa nova é sempre gravada como avulsa (`oneOff`). Aceita `paidOn` (D39). |
+| `mark_entry_status` | `entry:{yyyymm}:{entryId}` → `["entry:{yyyymm}:{entryId}"]` | Marca lançamento/fatura como `executado`, `previsto` ou `removido`. Aceita `paidOn`, o dia do pagamento (`AAAA-MM-DD`), só em lançamento executado (D39). |
 | `publish_insight` | `insight:{insightId}` | Publica card de diagnóstico/alerta para o usuário ver no app. |
 | `switch_or_create_report` | `report:{reportId}` | Cria novo relatório isolado ou troca o relatório ativo. |
 

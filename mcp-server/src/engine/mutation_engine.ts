@@ -13,6 +13,7 @@ import {
   computeMonthSummary,
   effectiveInvestmentSnapshots,
   generateMonthEntries,
+  groupOneOffExpenses,
   investedAt,
 } from '../domain/calculations.js';
 import {
@@ -42,6 +43,7 @@ import {
   OnboardingState,
   OpenFinanceGuidanceStatus,
   parseMonth,
+  parsePaidOn,
   previousMonthKey,
   RecurringDoc,
   ReportDoc,
@@ -59,6 +61,21 @@ export interface MutationContext {
   uid: string;
   reportId?: string;
   clientName?: string;
+}
+
+/** Dia do pagamento a gravar: só existe em lançamento feito e nunca é presumido. */
+function resolvePaidOn(
+  input: string | null | undefined,
+  status: EntryStatus,
+  current: string | null | undefined,
+  nowIso: string,
+): string | null {
+  if (input && status !== 'done') {
+    throw new Error('paidOn só vale para lançamento pago ou recebido (status "done").');
+  }
+  if (status !== 'done') return null;
+  if (input === undefined) return current ?? null;
+  return input === null ? null : parsePaidOn(input, nowIso);
 }
 
 class TxOpRecorder {
@@ -675,6 +692,7 @@ export class MutationEngine {
       status?: EntryStatus;
       note?: string | null;
       categoryTotals?: Record<string, number> | null;
+      paidOn?: string | null;
     },
   ) {
     const monthKey = parseMonth(input.month);
@@ -709,6 +727,7 @@ export class MutationEngine {
                 input.categoryTotals !== undefined
                   ? input.categoryTotals
                   : (current.categoryTotals ?? null),
+              paidOn: resolvePaidOn(input.paidOn, status, current.paidOn, now),
               updatedAt: now,
             }
           : {
@@ -727,6 +746,7 @@ export class MutationEngine {
               status,
               note: input.note ?? null,
               categoryTotals: input.categoryTotals ?? null,
+              paidOn: resolvePaidOn(input.paidOn, status, null, now),
               updatedAt: now,
             };
 
@@ -746,6 +766,7 @@ export class MutationEngine {
         status?: EntryStatus;
         note?: string | null;
         categoryTotals?: Record<string, number> | null;
+        paidOn?: string | null;
       }>;
     },
   ) {
@@ -800,6 +821,7 @@ export class MutationEngine {
                   item.categoryTotals !== undefined
                     ? item.categoryTotals
                     : (current.categoryTotals ?? null),
+                paidOn: resolvePaidOn(item.paidOn, item.status, current.paidOn, now),
                 updatedAt: now,
               }
             : {
@@ -818,6 +840,7 @@ export class MutationEngine {
                 status: item.status,
                 note: item.note ?? null,
                 categoryTotals: item.categoryTotals ?? null,
+                paidOn: resolvePaidOn(item.paidOn, item.status, null, now),
                 updatedAt: now,
               };
           await rec.set(ePath, next as unknown as DocRecord);
@@ -900,6 +923,7 @@ export class MutationEngine {
                 actualCents: input.amountCents,
                 status,
                 note: note !== undefined ? note : current.note,
+                paidOn: resolvePaidOn(undefined, status, current.paidOn, now),
                 updatedAt: now,
               }
             : {
@@ -1196,6 +1220,7 @@ export class MutationEngine {
       category?: string | null;
       sourceId?: string | null;
       source?: 'oneOff' | 'adjustment' | 'recurring' | 'annual';
+      paidOn?: string | null;
     },
   ) {
     const monthKey = parseMonth(input.month);
@@ -1215,22 +1240,41 @@ export class MutationEngine {
         await this.reconcileMonthInTx(tx, rec, ctx.uid, reportId, monthKey, now);
         const ePath = `${this.entriesCol(ctx.uid, reportId, monthKey)}/${id}`;
         const existing = (await rec.readBefore(ePath)) as MonthEntryDoc | null;
+        if (!existing && /^(recurring|annual|card)_/.test(input.entryId?.trim() ?? '')) {
+          throw new Error(`Lançamento "${id}" não encontrado em ${formatMonth(monthKey)}.`);
+        }
+        // Despesa nova do caixa é sempre avulsa: as fixas e anuais já vêm do Mês Base.
+        const newOneOffExpense = !existing && input.kind === 'expense';
+        if (newOneOffExpense && dependsOn.length > 0) {
+          const rows = await tx.listCollection(this.entriesCol(ctx.uid, reportId, monthKey));
+          const fixed = rows
+            .map((r) => r.data as unknown as MonthEntryDoc)
+            .find((e) => e.source === input.source && e.sourceId === input.sourceId);
+          if (fixed) {
+            throw new Error(
+              `"${fixed.name}" já está em ${formatMonth(monthKey)} (entryId "${fixed.id}"). ` +
+                'Use mark_entry_status nesse lançamento para não contar duas vezes.',
+            );
+          }
+        }
+        const status = input.status ?? existing?.status ?? 'pending';
         const next: MonthEntryDoc = {
           id,
           monthKey,
           referenceMonthKey: existing?.referenceMonthKey ?? null,
           kind: input.kind,
-          source: existing?.source ?? input.source ?? 'oneOff',
-          sourceId: existing?.sourceId ?? input.sourceId ?? null,
+          source: existing?.source ?? (newOneOffExpense ? 'oneOff' : (input.source ?? 'oneOff')),
+          sourceId: existing?.sourceId ?? (newOneOffExpense ? null : (input.sourceId ?? null)),
           name: input.name,
           baseCents: existing?.baseCents ?? input.plannedCents,
           plannedCents: input.plannedCents,
           actualCents: input.actualCents !== undefined ? input.actualCents : existing?.actualCents ?? null,
           goalCents: null,
           isInvestmentMove: existing?.isInvestmentMove ?? false,
-          status: input.status ?? existing?.status ?? 'pending',
+          status,
           note: input.note !== undefined ? input.note : existing?.note ?? null,
           category: input.category !== undefined ? input.category : (existing?.category ?? null),
+          paidOn: resolvePaidOn(input.paidOn, status, existing?.paidOn, now),
           updatedAt: now,
         };
         await rec.set(ePath, next as unknown as DocRecord);
@@ -1286,6 +1330,12 @@ export class MutationEngine {
           description,
           reason: 'Mês futuro: import_transactions aceita apenas lançamentos já realizados (passado ou mês atual).',
         });
+        return;
+      }
+      try {
+        parsePaidOn(item.date, this.nowIso());
+      } catch (err) {
+        skipped.push({ index, description, reason: (err as Error).message });
         return;
       }
       if (!description) {
@@ -1383,6 +1433,7 @@ export class MutationEngine {
             status: 'done',
             note: `Importado do extrato (${p.date})`,
             category: p.category,
+            paidOn: p.date,
             updatedAt: now,
           };
           await rec.set(`${this.entriesCol(ctx.uid, reportId, p.monthKey)}/${p.id}`, entry as unknown as DocRecord);
@@ -1400,6 +1451,7 @@ export class MutationEngine {
       status: EntryStatus;
       actualCents?: number | null;
       note?: string | null;
+      paidOn?: string | null;
     },
   ) {
     const monthKey = parseMonth(input.month);
@@ -1439,6 +1491,7 @@ export class MutationEngine {
           status: input.status,
           actualCents: nextActual,
           note: input.note !== undefined ? input.note : existing.note,
+          paidOn: resolvePaidOn(input.paidOn, input.status, existing.paidOn, now),
           updatedAt: now,
         };
         await rec.set(ePath, next as unknown as DocRecord);
@@ -1609,7 +1662,9 @@ export class MutationEngine {
           'Projeção é separada e nunca deve ser dita como valor investido. O último valor informado em cada mês vira o histórico.',
         fixedExpenseVsVariable:
           'Despesa fixa é conta mensal do caixa (aluguel, luz, internet, Pix/boleto/débito). ' +
-          'Gastos avulsos, anuais (IPVA/IPTU) e TUDO que cai no cartão de crédito NÃO são despesas fixas do caixa.',
+          'Gastos avulsos, anuais (IPVA/IPTU) e TUDO que cai no cartão de crédito NÃO são despesas fixas do caixa. ' +
+          'Toda despesa do caixa que não for fixa nem anual do Mês base é DESPESA AVULSA (import_transactions ou upsert_month_entry): o app soma todas as avulsas do mês numa única linha, como se fosse uma despesa fixa, com detalhamento. Nunca crie despesa fixa para um gasto avulso nem uma despesa fixa "Avulsas". ' +
+          'Informe paidOn (AAAA-MM-DD) sempre que souber o dia do pagamento; nunca invente a data.',
         cardGoal:
           'Cada cartão tem uma meta mensal de gasto. Todas as compras, parcelas e assinaturas da fatura ficam ' +
           'consolidadas em upsert_card + update_card_invoice (ou batch_update_card_invoices / schedule_card_series). ' +
@@ -1893,6 +1948,7 @@ export class MutationEngine {
       cardInvoices: entries.filter((e) => e.kind === 'card'),
       incomes: entries.filter((e) => e.kind === 'income'),
       expenses: entries.filter((e) => e.kind === 'expense'),
+      oneOffExpenses: groupOneOffExpenses(entries),
     };
   }
 

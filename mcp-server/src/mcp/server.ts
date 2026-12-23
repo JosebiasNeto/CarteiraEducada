@@ -36,7 +36,8 @@ export function createCarteiraMcpServer(params: {
         'Investimentos = sempre o valor atual informado pelo usuário, total e por banco (`update_investment_balance`), nunca calculado a partir de receitas e despesas. Projeção é separada e nunca deve ser dita como valor investido. O último valor informado em cada mês vira o histórico. ' +
         'Despesa fixa é conta mensal do CAIXA (aluguel, luz, internet, Pix/boleto/débito). Gastos avulsos, anuais (IPVA/IPTU) e TUDO que cai no cartão de crédito ' +
         '(compras, parcelas e assinaturas como Netflix/Spotify) NUNCA são despesas fixas do caixa — ficam 100% em upsert_card + update_card_invoice ' +
-        '(ou em lote via batch_update_card_invoices / schedule_card_series).\n' +
+        '(ou em lote via batch_update_card_invoices / schedule_card_series). ' +
+        'Toda despesa do caixa que não for fixa nem anual do Mês Base é DESPESA AVULSA (`import_transactions` ou `upsert_month_entry`): o app soma todas as avulsas do mês numa única linha, como se fosse uma despesa fixa, com detalhamento. Nunca crie despesa fixa para um gasto avulso nem uma despesa fixa "Avulsas". Informe `paidOn` (AAAA-MM-DD) sempre que souber o dia do pagamento; nunca invente a data.\n' +
         '3. PARCELAS/ASSINATURAS FUTURAS E NOTAS: Para lançar vários meses ou cartões futuros, prefira `batch_update_card_invoices` ou `schedule_card_series` ' +
         'em 1 única chamada (com `archiveAfterLastMonth` quando o cartão acabar após a última parcela). Sempre preencha `note` curta e clara — o app exibe essa nota diretamente nos cartões e lançamentos.\n' +
         '4. FUNIL OPEN FINANCE / EXTRATOS: (a) Verifique se o usuário já tem Open Finance conectado aqui na IA. ' +
@@ -98,7 +99,7 @@ export function createCarteiraMcpServer(params: {
     'get_month_details',
     {
       description:
-        'Lista todas as receitas, despesas do caixa e faturas de cartões de um mês específico (gravado ou projeção).',
+        'Lista todas as receitas, despesas do caixa e faturas de cartões de um mês específico (gravado ou projeção). `oneOffExpenses` traz as despesas avulsas somadas como uma só, como no app; elas também estão em `expenses`, então não some as duas.',
       inputSchema: {
         month: z.string().optional().describe('Mês AAAA-MM (padrão: mês atual).'),
         reportId: z.string().optional(),
@@ -248,6 +249,7 @@ export function createCarteiraMcpServer(params: {
         status: z.enum(['pending', 'done', 'skipped']).optional().describe('pending = aberta, done = paga, skipped = removida do mês.'),
         note: z.string().nullable().optional().describe('Resumo curto opcional (ex.: assinaturas + parcelas).'),
         categoryTotals: z.record(z.number().int().min(0)).nullable().optional().describe('Opcional: totais por categoria dentro da fatura em centavos (ex.: {"Alimentação": 80000, "Assinaturas": 15000}) quando o usuário gostar de categorizar. Nunca duplique em despesas.'),
+        paidOn: z.string().nullable().optional().describe('Dia em que foi pago ou recebido (AAAA-MM-DD), só com status done. Nunca invente; omita se não souber.'),
         reportId: z.string().optional(),
       },
     },
@@ -269,6 +271,7 @@ export function createCarteiraMcpServer(params: {
               status: z.enum(['pending', 'done', 'skipped']).optional(),
               note: z.string().nullable().optional().describe('Nota curta exibida no app (ex.: "Parcelas já lançadas na fatura C6").'),
               categoryTotals: z.record(z.number().int().min(0)).nullable().optional(),
+              paidOn: z.string().nullable().optional().describe('Dia em que foi pago ou recebido (AAAA-MM-DD), só com status done. Nunca invente; omita se não souber.'),
             }),
           )
           .min(1)
@@ -369,7 +372,7 @@ export function createCarteiraMcpServer(params: {
     'upsert_month_entry',
     {
       description:
-        'Cria lançamento avulso não previsto ou ajusta uma receita/despesa do caixa em um mês específico (AAAA-MM). Se uma receita/despesa fixa do Mês Base aconteceu, NÃO crie avulso: use `mark_entry_status` no lançamento existente para não contar duas vezes. Nunca lance compras de cartão ou pagamento de fatura aqui.',
+        'Cria lançamento avulso não previsto (toda despesa nova do caixa entra como despesa avulsa) ou ajusta uma receita/despesa do caixa em um mês específico (AAAA-MM). Se uma receita/despesa fixa do Mês Base aconteceu, NÃO crie avulso: use `mark_entry_status` no lançamento existente para não contar duas vezes. Nunca lance compras de cartão ou pagamento de fatura aqui.',
       inputSchema: {
         entryId: z.string().optional(),
         month: z.string().describe('AAAA-MM'),
@@ -381,7 +384,8 @@ export function createCarteiraMcpServer(params: {
         note: z.string().nullable().optional(),
         category: z.string().nullable().optional().describe('Categoria opcional (ex.: "Transporte", "Lazer", "Saúde").'),
         sourceId: z.string().nullable().optional(),
-        source: z.enum(['oneOff', 'adjustment', 'recurring', 'annual']).optional(),
+        source: z.enum(['oneOff', 'adjustment', 'recurring', 'annual']).optional().describe('Despesa nova é sempre gravada como avulsa (oneOff).'),
+        paidOn: z.string().nullable().optional().describe('Dia em que foi pago ou recebido (AAAA-MM-DD), só com status done. Nunca invente; omita se não souber.'),
         reportId: z.string().optional(),
       },
     },
@@ -399,6 +403,7 @@ export function createCarteiraMcpServer(params: {
         status: z.enum(['pending', 'done', 'skipped']),
         actualCents: z.number().int().min(0).nullable().optional(),
         note: z.string().nullable().optional(),
+        paidOn: z.string().nullable().optional().describe('Dia em que foi pago ou recebido (AAAA-MM-DD), só com status done. Nunca invente; omita se não souber.'),
         reportId: z.string().optional(),
       },
     },
@@ -490,7 +495,9 @@ export function createCarteiraMcpServer(params: {
             '- **Início:** gasto dos cartões × meta, e a previsão do mês: receitas − despesas fixas − cartões (meta ou atual, se maior) − imprevistos. O resultado diz se o mês prevê depósito ou saque dos investimentos.\n' +
             '- **Investimentos:** sempre o valor atual informado pelo usuário, total e por banco (`update_investment_balance`), nunca calculado a partir de receitas e despesas. Projeção é separada e nunca deve ser dita como valor investido. O último valor informado em cada mês vira o histórico.\n' +
             '- **Despesa fixa do caixa:** boleto, Pix ou débito recorrente (aluguel, luz, internet, condomínio).\n' +
-            '- **NÃO é despesa fixa:** gastos avulsos, anuais (IPVA/IPTU) e tudo que cai no **cartão de crédito** (fica consolidado em `upsert_card` + `update_card_invoice`, ou em lote via `batch_update_card_invoices` / `schedule_card_series`).\n\n' +
+            '- **NÃO é despesa fixa:** gastos avulsos, anuais (IPVA/IPTU) e tudo que cai no **cartão de crédito** (fica consolidado em `upsert_card` + `update_card_invoice`, ou em lote via `batch_update_card_invoices` / `schedule_card_series`).\n' +
+            '- **Despesa avulsa:** Toda despesa do caixa que não for fixa nem anual do Mês Base é DESPESA AVULSA (`import_transactions` ou `upsert_month_entry`): o app soma todas as avulsas do mês numa única linha, como se fosse uma despesa fixa, com detalhamento. Nunca crie despesa fixa para um gasto avulso nem uma despesa fixa "Avulsas".\n' +
+            '- **Dia do pagamento:** Informe `paidOn` (AAAA-MM-DD) sempre que souber o dia do pagamento; nunca invente a data.\n\n' +
             '## Parcelas Futuras e Notas no App\n' +
             '- Para lançar vários meses ou cartões futuros, use **`batch_update_card_invoices`** ou **`schedule_card_series`** (1 chamada atômica, com `archiveAfterLastMonth: true` quando a última parcela encerrar o cartão).\n' +
             '- Sempre preencha o campo `note` com um resumo curto e útil (ex.: `"App Coders 7/12"`, `"Fatura C6 parcial até 20/12"`): ele aparece diretamente nos cartões e lançamentos do app.\n\n' +
@@ -620,7 +627,8 @@ export function createCarteiraMcpServer(params: {
             text:
               'Vou te enviar os extratos bancários dos últimos 3 meses (ou dados de conectores de Open Finance como Cumbuca, Belvo ou UPX).\n' +
               '- Analise padrões recorrentes (receitas fixas e despesas fixas do caixa), avulsos e pagamentos de fatura de cartão.\n' +
-              '- Receita ou despesa fixa do Mês Base que já aconteceu NÃO vira lançamento avulso nem entra em `import_transactions`: marque o lançamento que já existe no mês com `mark_entry_status` (`entryId` de `get_month_details`, com `actualCents`), senão conta duas vezes.\n' +
+              '- Receita ou despesa fixa do Mês Base que já aconteceu NÃO vira lançamento avulso nem entra em `import_transactions`: marque o lançamento que já existe no mês com `mark_entry_status` (`entryId` de `get_month_details`, com `actualCents`), senão conta duas vezes. Toda outra despesa do caixa é despesa avulsa.\n' +
+              '- Informe `paidOn` com o dia de cada pagamento que o extrato mostrar.\n' +
               '- Pagamento de fatura NUNCA vira despesa fixa nem avulsa: atualize a fatura correspondente via `update_card_invoice` com `status: "done"`.\n' +
               '- OBRIGATÓRIO: apresente primeiro a lista proposta para eu confirmar cada item fixo e a meta de cada cartão, e só grave depois do meu OK.',
           },

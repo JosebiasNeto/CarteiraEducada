@@ -153,6 +153,30 @@ export function entryForecastCents(e: MonthEntryDoc): number {
   return val;
 }
 
+/**
+ * Despesas avulsas do mês: tudo que saiu (ou vai sair) do caixa sem ser fixo
+ * nem anual do Mês Base. O app mostra o grupo como uma única despesa.
+ */
+export function groupOneOffExpenses(entries: MonthEntryDoc[]) {
+  const list = entries.filter(
+    (e) =>
+      e.kind === 'expense' &&
+      (e.source === 'oneOff' || e.source === 'adjustment') &&
+      e.status !== 'skipped' &&
+      !e.isInvestmentMove,
+  );
+  const paid = list.filter((e) => e.status === 'done');
+  const sum = (items: MonthEntryDoc[]) => items.reduce((acc, e) => acc + entryForecastCents(e), 0);
+  return {
+    label: 'Despesas avulsas',
+    totalCents: sum(list),
+    paidCents: sum(paid),
+    paidCount: paid.length,
+    pendingCount: list.length - paid.length,
+    entries: list,
+  };
+}
+
 export interface MonthSummary {
   incomesCents: number;
   expensesCents: number;

@@ -15,6 +15,7 @@ class FlowTile extends StatelessWidget {
     required this.amountCents,
     required this.done,
     this.note,
+    this.onTap,
   });
 
   final String title;
@@ -23,6 +24,9 @@ class FlowTile extends StatelessWidget {
   final bool done;
   final String? note;
 
+  /// Abre o detalhamento da linha. Sem ele, a linha não é tocável.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
@@ -30,6 +34,7 @@ class FlowTile extends StatelessWidget {
     final trimmedNote = note?.trim() ?? '';
 
     return ListTile(
+      onTap: onTap,
       contentPadding: const EdgeInsets.only(
         left: AppSpacing.xs,
         right: AppSpacing.lg,
@@ -73,9 +78,20 @@ class FlowTile extends StatelessWidget {
           ],
         ],
       ),
-      trailing: Text(
-        formatCents(amountCents),
-        style: AppTypography.moneyMedium(colors.textPrimary),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            formatCents(amountCents),
+            style: AppTypography.moneyMedium(colors.textPrimary),
+          ),
+          if (onTap != null)
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: colors.textMuted,
+            ),
+        ],
       ),
     );
   }
@@ -84,10 +100,11 @@ class FlowTile extends StatelessWidget {
 /// Linha somente leitura de um lançamento. O que já aconteceu leva o check e
 /// "Executado"; o que falta, um círculo vazio e "A receber" ou "A pagar".
 class EntryTile extends StatelessWidget {
-  const EntryTile({super.key, required this.entry, this.subtitle});
+  const EntryTile({super.key, required this.entry, this.subtitle, this.onTap});
 
   final MonthEntry entry;
   final String? subtitle;
+  final VoidCallback? onTap;
 
   String get _statusLabel {
     if (entry.isDone) return 'Executado';
@@ -107,15 +124,41 @@ class EntryTile extends StatelessWidget {
       amountCents: entry.forecastCents,
       done: entry.isDone,
       note: entry.note,
+      onTap: onTap,
+    );
+  }
+}
+
+/// Linha única das despesas avulsas do mês, como se fossem uma só despesa.
+class OneOffExpensesTile extends StatelessWidget {
+  const OneOffExpensesTile({super.key, required this.entries, this.onTap});
+
+  final List<MonthEntry> entries;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final paid = entries.where((e) => e.isDone).length;
+    final pending = entries.length - paid;
+    return FlowTile(
+      title: 'Despesas avulsas',
+      status: [
+        if (paid > 0) paid == 1 ? '1 paga' : '$paid pagas',
+        if (pending > 0) '$pending a pagar',
+      ].join(' · '),
+      amountCents: totalOf(entries),
+      done: pending == 0,
+      onTap: onTap,
     );
   }
 }
 
 /// Linha consolidada dos cartões de crédito do mês.
 class CardsTile extends StatelessWidget {
-  const CardsTile({super.key, required this.summary});
+  const CardsTile({super.key, required this.summary, this.onTap});
 
   final MonthSummary summary;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -128,6 +171,7 @@ class CardsTile extends StatelessWidget {
         status: 'Executado',
         amountCents: summary.paidInvoicesCents,
         done: true,
+        onTap: onTap,
       );
     }
 
@@ -144,6 +188,7 @@ class CardsTile extends StatelessWidget {
       status: status,
       amountCents: summary.invoicesCents,
       done: false,
+      onTap: onTap,
     );
   }
 }

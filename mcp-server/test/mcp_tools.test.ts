@@ -545,3 +545,101 @@ describe('Investimentos — snapshots informados, compatibilidade, travas, undo 
     expect(future.investments.projection?.note.length).toBeGreaterThan(0);
   });
 });
+
+describe('Despesas avulsas e dia do pagamento (D39)', () => {
+  const fixedNow = () => new Date('2026-12-17T15:00:00.000Z');
+
+  async function setup(uid: string) {
+    const engine = new MutationEngine(new InMemoryDataStore(), fixedNow);
+    const ctx = { uid, clientName: 'Claude' };
+    const rent = await engine.upsertRecurringItem(ctx, { kind: 'expense', name: 'Aluguel', amountCents: 200000 });
+    return { engine, ctx, rentId: rent.result.id };
+  }
+
+  it('despesa nova do caixa vira avulsa e o mês devolve o grupo somado', async () => {
+    const { engine, ctx, rentId } = await setup('user_avulsa');
+
+    // O item fixo já está no mês: não pode entrar de novo.
+    await expect(
+      engine.upsertMonthEntry(ctx, {
+        month: '2026-12', kind: 'expense', name: 'Aluguel', plannedCents: 200000, source: 'recurring', sourceId: rentId,
+      }),
+    ).rejects.toThrow('mark_entry_status');
+    await expect(
+      engine.upsertMonthEntry(ctx, {
+        month: '2026-12', kind: 'expense', name: 'Luz', plannedCents: 1000, entryId: 'recurring_nao-existe',
+      }),
+    ).rejects.toThrow('não encontrado');
+
+    const forced = await engine.upsertMonthEntry(ctx, {
+      month: '2026-12', kind: 'expense', name: 'Conserto', plannedCents: 30000, source: 'recurring', sourceId: 'outro',
+      status: 'done', paidOn: '2026-12-05',
+    });
+    expect(forced.result).toMatchObject({ source: 'oneOff', sourceId: null, paidOn: '2026-12-05' });
+    await engine.upsertMonthEntry(ctx, { month: '2026-12', kind: 'expense', name: 'Presente', plannedCents: 5000 });
+
+    // Ajustar o fixo que já existe não o transforma em avulsa.
+    const adjusted = await engine.upsertMonthEntry(ctx, {
+      month: '2026-12', kind: 'expense', name: 'Aluguel', plannedCents: 210000, entryId: `recurring_${rentId}`,
+    });
+    expect(adjusted.result).toMatchObject({ source: 'recurring', sourceId: rentId });
+
+    const month = await engine.getMonthDetails(ctx.uid, '2026-12');
+    expect(month.expenses).toHaveLength(3);
+    expect(month.oneOffExpenses).toMatchObject({
+      label: 'Despesas avulsas', totalCents: 35000, paidCents: 30000, paidCount: 1, pendingCount: 1,
+    });
+    expect(month.summary.expensesCents).toBe(245000);
+  });
+
+  it('guarda o dia do pagamento, valida a data e o Desfazer restaura o anterior', async () => {
+    const { engine, ctx, rentId } = await setup('user_dia');
+    const entryId = `recurring_${rentId}`;
+    const mark = (extra: object) =>
+      engine.markEntryStatus(ctx, { month: '2026-12', entryId, status: 'done', ...extra });
+
+    expect((await mark({})).result.paidOn).toBeNull();
+    await mark({ paidOn: '2026-12-05' });
+    expect((await mark({ note: 'ok' })).result.paidOn).toBe('2026-12-05');
+    await expect(mark({ paidOn: '2026-02-30' })).rejects.toThrow('inválido');
+    await expect(mark({ paidOn: '05/12/2026' })).rejects.toThrow('inválido');
+    await expect(mark({ paidOn: '2026-12-25' })).rejects.toThrow('futuro');
+    await expect(mark({ status: 'pending', paidOn: '2026-12-05' })).rejects.toThrow('paidOn');
+
+    const reopened = await mark({ status: 'pending' });
+    expect(reopened.result.paidOn).toBeNull();
+    await engine.undoMutation(ctx.uid, undefined, reopened.mutation.id);
+    const month = await engine.getMonthDetails(ctx.uid, '2026-12');
+    expect(month.expenses.find((e) => e.id === entryId)?.paidOn).toBe('2026-12-05');
+  });
+
+  it('fatura e importação também guardam o dia', async () => {
+    const { engine, ctx } = await setup('user_fatura_dia');
+    const card = await engine.upsertCard(ctx, { nickname: 'Nubank', goalCents: 100000 });
+    const cardId = card.result.id;
+    const paid = await engine.updateCardInvoice(ctx, {
+      cardId, month: '2026-12', actualCents: 90000, status: 'done', paidOn: '2026-12-10',
+    });
+    expect(paid.result.paidOn).toBe('2026-12-10');
+    const batch = await engine.batchUpdateCardInvoices(ctx, {
+      items: [{ cardId, month: '2026-12', actualCents: 95000, status: 'done', paidOn: '2026-12-11' }],
+    });
+    expect(batch.result.entries[0].paidOn).toBe('2026-12-11');
+    const series = await engine.scheduleCardSeries(ctx, {
+      cardId, startMonth: '2026-12', monthsCount: 1, amountCents: 95000,
+    });
+    expect(series.result.entries[0].paidOn).toBeNull();
+
+    const imported = await engine.importTransactions(ctx, {
+      items: [
+        { date: '2026-12-03', description: 'Farmácia', amountCents: 4000, kind: 'expense' },
+        { date: '2026-11-31', description: 'Data que não existe', amountCents: 1000, kind: 'expense' },
+        { date: '2026-12-30', description: 'Dia futuro', amountCents: 1000, kind: 'expense' },
+      ],
+    });
+    expect(imported.result).toMatchObject({ importedCount: 1, skippedCount: 2 });
+    const month = await engine.getMonthDetails(ctx.uid, '2026-12');
+    expect(month.oneOffExpenses.entries).toHaveLength(1);
+    expect(month.oneOffExpenses.entries[0]).toMatchObject({ name: 'Farmácia', paidOn: '2026-12-03' });
+  });
+});

@@ -53,7 +53,10 @@ void main() {
     // Mês atual (dez): Salário e Aluguel feitos; o resto ainda é esperado.
     expect(names(month.realizedIncomes.value), ['Salário']);
     expect(month.pendingIncomes.value, isEmpty);
-    expect(names(month.realizedExpenses.value), ['Aluguel']);
+    expect(names(month.realizedExpenses.value), [
+      'Aluguel',
+      'Conserto do chuveiro',
+    ]);
     expect(names(month.pendingExpenses.value), ['Condomínio e Energia']);
     expect(month.summary.value.cards.length, 2);
 
@@ -63,6 +66,7 @@ void main() {
     expect(names(month.realizedExpenses.value), [
       'Aluguel',
       'Condomínio e Energia',
+      'Presente de aniversário',
     ]);
     expect(month.pendingExpenses.value, isEmpty);
     expect(month.summary.value.paidInvoicesCents, 347000);
