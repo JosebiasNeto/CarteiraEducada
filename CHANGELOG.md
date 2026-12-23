@@ -6,7 +6,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ### Segurança
 
-- **Criptografia por usuário (D37), ainda não ativada em produção:** o servidor passa a saber gravar cada conta com uma chave própria (AES-256-GCM, trancada pelo Cloud KMS), e o app lê os dois formatos, em claro e criptografado. Inclui a função `getDataKey`, o script de migração com simulação e as regras de `userKeys`. Formato e ativação em `docs/CRIPTOGRAFIA.md`.
+- **Criptografia por usuário (D37), servidor publicado com a gravação criptografada ainda desligada:** o servidor passa a saber gravar cada conta com uma chave própria (AES-256-GCM, trancada pelo Cloud KMS), e o app lê os dois formatos, em claro e criptografado. Inclui a função `getDataKey`, o script de migração com simulação e as regras de `userKeys`. Formato e ativação em `docs/CRIPTOGRAFIA.md`.
 - **Saída e exclusão da conta** apagam do aparelho a cópia local dos dados e a chave, com nova tentativa se a limpeza falhar. A exclusão no servidor remove primeiro as conexões de IA.
 - **Autorização da IA:** o servidor recusa pedidos de aplicativos não registrados ou com endereço de retorno diferente do registrado, e a tela mostra o nome do aplicativo e o destino, avisa quando o destino não é conhecido e pede confirmação depois do login.
 
