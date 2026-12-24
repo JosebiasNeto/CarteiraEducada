@@ -92,6 +92,13 @@ Parâmetros úteis extras nas lanes:
 
 Além do botão **"Atualizar Selic"** (que consulta o Banco Central quando tocado pelo usuário), a engine do **Shorebird** faz consultas a `api.shorebird.dev` para verificar e baixar atualizações OTA do código Dart. Nenhuma dessas duas comunicações envia dados pessoais ou financeiros do usuário.
 
+## Versão 1.0.2+21
+
+- Gerada em 2026-12-24 da tag `release-1.0.2-21`, com Flutter 3.50.3. Arquivos em `.worktrees/release-1.0.2/` (`.aab` e `.ipa`), ainda não enviados às lojas.
+- Compilada **sem** o `integration_test` no `pubspec.yaml`, com o `ios/Podfile` em iOS 15.0. Faça igual nos patches dela: o plugin acrescenta código nativo no iPhone e o Shorebird recusa o patch.
+- A branch `release/1.0.2` só entra na `main` quando a 1.0.1 deixar de receber patches, porque muda o `AndroidManifest.xml` (`allowBackup="false"`).
+- `latest` no Shorebird agora é a 1.0.2. Patch para quem está na loja usa `--release-version=1.0.1+20`.
+
 ## Origem de cada patch
 
 Um patch pode sair de um commit separado da `main` quando ela já tem algo reservado para a próxima versão da loja. A tag na `origin` guarda o commit exato.
