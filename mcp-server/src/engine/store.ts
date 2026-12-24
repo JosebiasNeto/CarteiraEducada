@@ -155,6 +155,7 @@ export class FirestoreDataStore implements DataStore {
     return this.db.runTransaction(async (fsTx) => {
       const readsCache = new Map<string, DocRecord | null>();
       const pendingWrites: Array<() => void> = [];
+      const written = new Set<string>();
 
       const tx: StoreTransaction = {
         get: async (path: string) => {
@@ -173,21 +174,31 @@ export class FirestoreDataStore implements DataStore {
           const snap = await fsTx.get(this.db.collection(clean));
           const items: Array<{ id: string; data: DocRecord }> = [];
           for (const d of snap.docs) {
+            const path = `${clean}/${d.id}`;
+            if (written.has(path)) continue;
             const data = d.data() as DocRecord;
-            readsCache.set(`${clean}/${d.id}`, data);
+            readsCache.set(path, data);
             items.push({ id: d.id, data: clone(data) });
           }
-          return items;
+          // A consulta não enxerga o que esta transação ainda vai gravar: sem isto, o mês seria
+          // recalculado sem o item recém-criado ou alterado.
+          for (const path of written) {
+            const data = readsCache.get(path);
+            if (data && parentCollection(path) === clean) items.push({ id: docId(path), data: clone(data) });
+          }
+          return items.sort(byDocId);
         },
         set: (path: string, data: DocRecord) => {
           const clean = normalizePath(path);
           const copy = clone(data);
           readsCache.set(clean, copy);
+          written.add(clean);
           pendingWrites.push(() => fsTx.set(this.db.doc(clean), copy));
         },
         delete: (path: string) => {
           const clean = normalizePath(path);
           readsCache.set(clean, null);
+          written.add(clean);
           pendingWrites.push(() => fsTx.delete(this.db.doc(clean)));
         },
       };

@@ -10,8 +10,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 - **Saída e exclusão da conta** apagam do aparelho a cópia local dos dados e a chave, com nova tentativa se a limpeza falhar. A exclusão no servidor remove primeiro as conexões de IA.
 - **Autorização da IA:** o servidor recusa pedidos de aplicativos não registrados ou com endereço de retorno diferente do registrado, e a tela mostra o nome do aplicativo e o destino, avisa quando o destino não é conhecido e pede confirmação depois do login.
 
+### Corrigido
+
+- **Conta fixa, anual ou cartão novo entra no mês na hora:** ao cadastrar ou alterar um item pela IA, o servidor recalculava o mês sem enxergar a mudança que ainda ia gravar, e o item só aparecia na alteração seguinte. A transação do Firestore agora considera as próprias gravações.
+- **Senha errada** mostra "E-mail ou senha inválidos." também quando o Firebase responde `wrong-password`.
+
 ### Adicionado
 
+- **Testes E2E locais:** 11 fluxos do app, do MCP e do site em emuladores, com Stripe simulada (`scripts/e2e-local.sh`, `docs/testes-e2e.md`).
 - **Despesas avulsas numa linha só, com detalhamento (D39):**
   - **MCP:** toda despesa do caixa que não é fixa nem anual é gravada como avulsa, e `get_month_details` devolve o grupo somado em `oneOffExpenses`. Lançar de novo uma despesa fixa que já está no mês é recusado, com a orientação de usar `mark_entry_status`. Novo campo opcional `paidOn` (dia do pagamento) em `mark_entry_status`, `upsert_month_entry`, `update_card_invoice` e `batch_update_card_invoices`; `import_transactions` grava a data do extrato e ignora datas inexistentes ou futuras.
   - **Mês atual:** as avulsas aparecem somadas numa única linha, "Despesas avulsas". Ela, as fixas, as anuais e os cartões abrem o detalhamento: quantos pagamentos já foram feitos, total pago, dia, categoria e nota de cada um, por mês. Pagamento sem dia gravado mostra "Dia não informado".

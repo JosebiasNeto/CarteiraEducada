@@ -12,6 +12,10 @@ import '../../firebase_options.dart';
 abstract final class FirebaseBootstrap {
   static const useEmulator = bool.fromEnvironment('USE_FIREBASE_EMULATOR');
   static const _emulatorHostOverride = String.fromEnvironment('EMULATOR_HOST');
+  static const _functionsPort = int.fromEnvironment(
+    'EMULATOR_FUNCTIONS_PORT',
+    defaultValue: 5001,
+  );
 
   static String get emulatorHost {
     if (_emulatorHostOverride.isNotEmpty) return _emulatorHostOverride;
@@ -32,7 +36,7 @@ abstract final class FirebaseBootstrap {
         FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
         FirebaseFunctions.instanceFor(
           region: 'southamerica-east1',
-        ).useFunctionsEmulator(host, 5001);
+        ).useFunctionsEmulator(host, _functionsPort);
       }
       return true;
     } catch (_) {

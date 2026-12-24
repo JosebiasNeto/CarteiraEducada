@@ -71,3 +71,7 @@ android/build/
 # Servidor MCP remoto
 mcp-server/node_modules/
 mcp-server/dist/
+
+# Testes E2E locais
+e2e/node_modules
+e2e/test-results

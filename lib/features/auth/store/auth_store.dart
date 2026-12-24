@@ -95,7 +95,9 @@ class AuthStore {
 
   String _friendlyError(Object e) {
     final text = e.toString();
-    if (text.contains('user-not-found') || text.contains('invalid-credential')) {
+    if (text.contains('user-not-found') ||
+        text.contains('wrong-password') ||
+        text.contains('invalid-credential')) {
       return 'E-mail ou senha inválidos.';
     }
     if (text.contains('email-already-in-use')) {

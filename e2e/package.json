@@ -1,0 +1,15 @@
+{
+  "name": "carteira-educada-e2e",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "list": "playwright test --list",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.60.0",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.7.2"
+  }
+}
