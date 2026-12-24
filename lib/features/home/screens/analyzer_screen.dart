@@ -449,8 +449,17 @@ class _AnalyzerScreenState extends State<AnalyzerScreen> {
 
   Widget _entry(MonthEntry e, [String? extra]) {
     final day = e.paidOn;
+    final depositDays = [
+      for (final p in e.parts)
+        if (p.paidOn case final on?) e.monthKey.dayLabel(on.day),
+    ];
     final parts = [
-      if (e.isDone && day != null) 'dia ${e.monthKey.dayLabel(day.day)}',
+      if (depositDays.length > 1)
+        'depósitos nos dias ${depositDays.join(', ')}'
+      else if (e.isDone && day != null)
+        'dia ${e.monthKey.dayLabel(day.day)}'
+      else if (e.isPartial && depositDays.isNotEmpty)
+        'dia ${depositDays.single}',
       ?extra,
       if (e.category?.trim().isNotEmpty ?? false) e.category!.trim(),
     ];

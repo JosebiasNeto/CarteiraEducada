@@ -285,6 +285,7 @@ describe('MutationEngine — ciclo completo MCP + Undo em cascata', () => {
     const tools = Object.keys(server._registeredTools ?? {});
     expect(tools).toContain('import_transactions');
     expect(tools).toContain('get_data_import_guide');
+    expect(tools).toContain('answer_question');
     const guide = buildDataImportGuide();
     expect(guide).toContain('https://mcp.cumbuca.com/mcp');
     expect(guide).toContain('https://panorama-mcp.belvo.com/mcp');
@@ -680,11 +681,13 @@ describe('Despesas avulsas e dia do pagamento (D39)', () => {
       engine.markEntryStatus(ctx, { month: '2026-12', entryId, status: 'done', ...extra });
 
     expect((await mark({})).result.paidOn).toBeNull();
-    // Conta já paga: mudar o dia só com correção confirmada.
-    expect(await mark({ paidOn: '2026-12-05' })).toMatchObject({
-      mutation: null, result: { needsDecision: true, reason: 'already_paid' },
+    // Gravada sem data e mesmo valor: só completa a data.
+    expect((await mark({ paidOn: '2026-12-05' })).result).toMatchObject({ paidOn: '2026-12-05' });
+    // Já paga com outro valor e sem novo paidOn: devolve guidance sem gravar.
+    expect(await mark({ actualCents: 210000 })).toMatchObject({
+      mutation: null, result: { written: false, reason: 'already_paid' }, questions: [],
     });
-    await mark({ paidOn: '2026-12-05', correction: true });
+    await mark({ actualCents: 210000, correction: true });
     expect((await mark({ note: 'ok' })).result.paidOn).toBe('2026-12-05');
     await expect(mark({ paidOn: '2026-02-30' })).rejects.toThrow('inválido');
     await expect(mark({ paidOn: '05/12/2026' })).rejects.toThrow('inválido');

@@ -1,6 +1,8 @@
 /// Contas dos analisadores do Início. Dart puro.
 library;
 
+import 'dart:math';
+
 import '../../core/month/month_key.dart';
 import '../../core/money/money.dart';
 import '../models/models.dart';
@@ -157,6 +159,11 @@ List<MonthEntry> extraIncomes(List<MonthEntry> entries) => [
       e,
 ];
 
+/// A partir de quanto uma receita não prevista merece pergunta: o mesmo limite
+/// do servidor MCP (D48), o maior entre R$ 100 e 5% das receitas previstas.
+int _relevantIncomeCents(List<MonthEntry> entries) =>
+    max(10000, MonthSummary.of(entries).expectedIncomesCents ~/ 20);
+
 /// A dúvida mais importante do momento.
 class MomentQuestion {
   const MomentQuestion({
@@ -186,6 +193,7 @@ MomentQuestion? momentQuestion(
   String id(String kind, MonthEntry e) =>
       '$kind-${e.monthKey.value}-${_stableHash('${e.name}|${e.plannedCents}')}';
   final seen = <int>{};
+  final relevant = _relevantIncomeCents(entries);
   final questions = [
     for (final c in goalCovers(MonthSummary.of(entries).cards))
       if (seen.add(identityHashCode(c.over)))
@@ -201,7 +209,10 @@ MomentQuestion? momentQuestion(
               'os dois e me ajude a decidir se ajusto as metas.',
         ),
     for (final e in extraIncomes(entries))
-      if (e.isDone && !e.isMoved && e.incomeReference == null)
+      if (e.isDone &&
+          !e.isMoved &&
+          e.incomeReference == null &&
+          e.realCents >= relevant)
         MomentQuestion(
           id: id('income', e),
           title: 'Entrou ${formatCents(e.realCents)} fora do Mês base',

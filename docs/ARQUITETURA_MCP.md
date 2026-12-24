@@ -126,6 +126,8 @@ O **Carteira Educada v2** separa radicalmente **entrada/edição de dados** e **
    - `referenceMonthKey: int | null` (mês da conta paga adiantado neste, D41)
    - `paidInMonthKey: int | null` (no mês de referência: onde a conta já foi paga, D41)
    - `incomeReference: { monthKey, description } | null` (só etiqueta, em receitas, D44)
+   - `parts: [{ id, cents, paidOn, externalId }] | null` (depósitos de um item fixo, D47; enquanto não completa o previsto, `status` segue `pending` e `actualCents`, `null`)
+   - `externalId: string | null` (ID da transação na origem, D49)
    - `kind: "income" | "expense" | "card"`
    - `source: "recurring" | "annual" | "card" | "oneOff" | "adjustment"`
    - `sourceId: string | null` (id do cartão/recorrente/anual)
@@ -162,12 +164,18 @@ O **Carteira Educada v2** separa radicalmente **entrada/edição de dados** e **
     - `summary: string` (texto curto em pt-BR exibido no app)
     - `entityKey: string` (ex.: `"card:nubank"`, `"entry:202612:card:nubank"`)
     - `dependsOnEntities: Array<string>` (ex.: `["card:nubank"]`)
+    - `touches: Array<string>` (opcional; lançamentos e perguntas que a mutação criou ou alterou, para o Desfazer em cascata)
     - `ops: Array<{ path: string, before: map | null, after: map | null }>`
     - `status: "applied" | "undone"`
     - `undoneAt: timestamp | null`
     - `undoneByRootId: string | null`
 
-13. **Coleções internas do OAuth 2.1 (`oauthClients/{id}`, `oauthCodes/{id}`, `oauthTokens/{id}`)**
+13. **`users/{uid}/reports/{reportId}/questions/{questionId}`** *(lista fechada de perguntas, D48; só o servidor lê e grava)*
+    - `reason: "fixed_paid_again" | "due_day" | "income_reference"`, `status: "open" | "answered" | "dismissed"`
+    - `monthKey`, `entryId`, `itemId`, `question`, `options: [{ id, label, needs? }]`, `suggestion`, `answer`, `createdAt`, `answeredAt`
+    - O `id` vem do lançamento ou do item, então a mesma pergunta nunca é criada duas vezes.
+
+14. **Coleções internas do OAuth 2.1 (`oauthClients/{id}`, `oauthCodes/{id}`, `oauthTokens/{id}`)**
     - Acesso totalmente bloqueado para clientes (`allow read, write: if false`). Apenas Admin SDK no servidor MCP.
 
 ---
@@ -216,8 +224,10 @@ Quando o usuário toca em **Desfazer** numa mutação `M` dentro do app:
 | `upsert_annual_item` | `annual:{itemId}` | Cria/atualiza item anual (`mesDoAno` 1..12, valor inteiro). |
 | `archive_annual_item` | `annual:{itemId}` | Encerra item anual. |
 | `upsert_month_entry` | `entry:{yyyymm}:{entryId}` → `["recurring:{id}" \| "annual:{id}"]` (se derivado) | Cria lançamento avulso ou ajusta previsto/real de um mês. Despesa nova é sempre gravada como avulsa (`oneOff`). Aceita `paidOn` (D39). |
-| `mark_entry_status` | `entry:{yyyymm}:{entryId}` → `["entry:{yyyymm}:{entryId}"]` | Marca lançamento/fatura como `executado`, `previsto` ou `removido`. Aceita `paidOn`, o dia do pagamento (`AAAA-MM-DD`), só em lançamento executado (D39). Conta fixa já executada com outro valor ou dia não é gravada: volta a pergunta para a pessoa (D40). |
+| `mark_entry_status` | `entry:{yyyymm}:{entryId}` → `["entry:{yyyymm}:{entryId}"]` | Marca lançamento/fatura como `executado`, `previsto` ou `removido`. Aceita `paidOn`, o dia do pagamento (`AAAA-MM-DD`), só em lançamento executado (D39). Conta fixa paga de novo em outro dia entra como avulsa e gera uma pergunta; só outro valor exige `correction`. Receita fixa com `paidOn` é um depósito e soma no item (D47). |
 | `register_early_payment` | `entry:{yyyymm}:{entryId}` → `["recurring:{id}"]` | Registra a conta fixa paga antes do mês dela, no mês em que foi paga (D41). |
+| `import_transactions` | `import:{id}` → itens fixos casados | Recebe todo o caixa do extrato e aplica as regras de lançamento (D47, D49). Devolve `questions`. |
+| `answer_question` | `question:{id}` ou `recurring:{id}` | Grava a resposta de uma pergunta da lista fechada (D48). |
 | `publish_insight` | `insight:{insightId}` | Publica card de diagnóstico/alerta para o usuário ver no app. |
 | `switch_or_create_report` | `report:{reportId}` | Cria novo relatório isolado ou troca o relatório ativo. |
 

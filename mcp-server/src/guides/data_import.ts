@@ -1,3 +1,5 @@
+import { CONFIRMATION_RULE_PT, CONTROL_RULES_PT } from './assistant_rules.js';
+
 /**
  * Guia de coleta de dados do usuário (conectores de Open Finance e extratos/faturas manuais).
  * Texto único reutilizado pela tool `get_data_import_guide`, pelo resource
@@ -65,12 +67,12 @@ export const MANUAL_EXPORT_TIPS_PT = [
 
 export const IMPORT_WORKFLOW_PT = [
   'a) Colete os dados (conectores de Open Finance ou extratos) dos últimos 3 meses. Com mais de um conector, junte as contas de todos antes de resumir.',
-  'b) Separe: receitas/despesas do CAIXA (Pix, boleto, débito, salário), pagamentos de fatura e compras de cartão.',
-  'c) Receitas e despesas recorrentes viram itens fixos (`upsert_recurring_item`) depois da confirmação do usuário. Itens anuais entram só no mês em que ocorrem (não aparecem na aba Mês Base do app nem no total). Quando uma receita/despesa fixa já tiver acontecido no mês, marque o lançamento que já existe com `mark_entry_status` (`entryId` de `get_month_details`, com `actualCents` e `paidOn`, o dia do pagamento) — NUNCA crie lançamento avulso nem passe em `import_transactions`, senão conta duas vezes.',
-  'd) Toda despesa do caixa que não for fixa nem anual é DESPESA AVULSA; o app soma todas numa única linha do mês, com detalhamento. Apenas lançamentos AVULSOS NÃO PREVISTOS do caixa entram em lote com `import_transactions`. Rode primeiro com `dryRun: true`, mostre o resumo (importadas, duplicadas, ignoradas) e só grave depois do OK. O que parecer conta fixa volta em `needsDecision` sem ser gravado: pergunte à pessoa e siga `howToResolve`. Passe `externalId` com o ID da transação no conector, prefixado pelo nome dele (ex.: `cumbuca:123`).',
-  'e) Pagamento de fatura e compras no cartão NÃO entram em `import_transactions`: use `update_card_invoice` / `batch_update_card_invoices`.',
-  'f) Não importe a mesma conta por dois conectores ao mesmo tempo; se acontecer, a deduplicação por data, nome e valor evita lançamentos repetidos, mas confira o resumo.',
-  'g) Feche com o resumo do que foi importado e publique 1 ou 2 insights.',
+  'b) Separe: transações do CAIXA (Pix, boleto, débito, salário, inclusive contas fixas) e pagamentos de fatura / compras de cartão.',
+  'c) Na configuração inicial ou ao criar/alterar itens do Mês base / metas de cartão, siga a confirmação: ' + CONFIRMATION_RULE_PT,
+  'd) Envie TODAS as transações do CAIXA (fixas inclusive) direto em `import_transactions`, sem `dryRun` no dia a dia: o servidor casa automaticamente com o Mês base, deduplica e soma todas as avulsas do mês numa única linha. Passe `externalId` com o ID da transação no conector, prefixado pelo nome dele (ex.: `cumbuca:123`). Use `mark_entry_status` apenas para o que a pessoa contar na conversa.',
+  'e) Pagamento de fatura e compras no cartão NÃO entram em `import_transactions`: use `update_card_invoice` / `batch_update_card_invoices` (ou marque `isCard: true` se vier misturado, para ser ignorado).',
+  'f) Não importe a mesma conta por dois conectores ao mesmo tempo; se acontecer, a deduplicação evita lançamentos repetidos, mas confira o resumo.',
+  'g) Se a resposta trouxer `questions`, pergunte tudo junto no fim com as opções dadas e registre com `answer_question` (conforme as regras: ' + CONTROL_RULES_PT[3] + '). Feche com o resumo do que foi lançado e, no setup inicial, publique 1 ou 2 insights.',
 ];
 
 function connectorLines(): string[] {

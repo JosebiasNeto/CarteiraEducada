@@ -215,10 +215,11 @@ void main() {
         final entries = [
           card(1, 100, 150),
           card(2, 100, 0),
-          cash('Venda', 500, kind: EntryKind.income),
+          cash('Venda', 50000, kind: EntryKind.income),
+          cash('Troco', 9999, kind: EntryKind.income),
           cash(
             'Freela',
-            500,
+            50000,
             kind: EntryKind.income,
             incomeReference: const IncomeReference(month: nov),
           ),
@@ -237,12 +238,43 @@ void main() {
         }
         expect(titles, [
           'Cartão 1 passou da meta',
-          r'Entrou R$ 5,00 fora do Mês base',
+          r'Entrou R$ 500,00 fora do Mês base',
           'Conta 3 já foi paga?',
         ]);
       },
     );
   });
+
+  test(
+    'receita em partes: só o que entrou é realizado, o resto é esperado',
+    () {
+      MonthEntry salary(List<int> parts) => MonthEntry(
+        monthKey: dec,
+        kind: EntryKind.income,
+        source: EntrySource.recurring,
+        sourceId: 1,
+        name: 'Salário',
+        baseCents: 1000,
+        plannedCents: 1000,
+        parts: [for (final cents in parts) EntryPart(cents: cents)],
+      );
+      final partial = salary([300, 200]);
+      final s = MonthSummary.of([partial]);
+      expect(s.receivedIncomesCents, 500);
+      expect(s.expectedIncomesCents, 1000);
+      expect(s.forecastIncomesCents, 1000);
+      expect(s.unplannedIncomesCents, 0);
+      expect((partial.isDone, partial.isPartial), (false, true));
+      expect(partial.isUntouched, isFalse);
+      expect(salary([]).realizedCents, 0);
+      expect(salary([900, 300]).forecastCents, 1200);
+      final done = partial.copyWith(
+        status: EntryStatus.done,
+        actualCents: () => 1000,
+      );
+      expect(MonthSummary.of([done]).receivedIncomesCents, 1000);
+    },
+  );
 
   test('avulsas com o mesmo nome em dois meses se repetem', () {
     final list = recurringSpends({

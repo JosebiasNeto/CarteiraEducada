@@ -49,9 +49,16 @@ Future<void> esperar(
     if (condicao()) return;
   }
   if (condicao()) return;
+  final naTela = find
+      .byType(Text)
+      .evaluate()
+      .map((e) => (e.widget as Text).data)
+      .nonNulls
+      .take(12)
+      .join(' | ');
   fail(
     'Tempo esgotado (${prazo.inSeconds}s) esperando: '
-    '${descricao ?? 'condição'}.',
+    '${descricao ?? 'condição'}. Na tela: $naTela',
   );
 }
 

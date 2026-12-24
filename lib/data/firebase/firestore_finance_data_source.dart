@@ -473,8 +473,19 @@ class FirestoreFinanceDataSource implements FinanceDataSource {
       paidOn: parsePaidOn(d['paidOn'], d['note']),
       paidInMonthKey: _parseMonth(d['paidInMonthKey']),
       incomeReference: _parseIncomeReference(d['incomeReference']),
+      parts: _parseParts(d['parts']),
     );
   }
+
+  List<EntryPart> _parseParts(Object? raw) => [
+    if (raw is List)
+      for (final part in raw)
+        if (part is Map && part['cents'] is num)
+          EntryPart(
+            cents: (part['cents'] as num).toInt(),
+            paidOn: parsePaidOn(part['paidOn'], null),
+          ),
+  ];
 
   IncomeReference? _parseIncomeReference(Object? raw) {
     if (raw is! Map) return null;

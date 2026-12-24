@@ -146,7 +146,19 @@ export function entryValueCents(e: MonthEntryDoc): number {
   return e.actualCents ?? e.plannedCents;
 }
 
+/** Valor já recebido/pago: soma das partes quando ainda pendente em partes. */
+export function receivedCents(e: MonthEntryDoc): number {
+  if (e.status === 'done') return e.actualCents ?? e.plannedCents;
+  if (e.status === 'pending' && Array.isArray(e.parts) && e.parts.length > 0) {
+    return e.parts.reduce((acc, p) => acc + p.cents, 0);
+  }
+  return 0;
+}
+
 export function entryForecastCents(e: MonthEntryDoc): number {
+  if (e.status === 'pending' && Array.isArray(e.parts) && e.parts.length > 0) {
+    return Math.max(e.plannedCents, receivedCents(e));
+  }
   const val = entryValueCents(e);
   if (e.kind === 'card' && e.status !== 'done' && val < e.plannedCents) {
     return e.plannedCents;
@@ -228,9 +240,7 @@ export function computeMonthSummary(entries: MonthEntryDoc[]): MonthSummary {
       if (isPlanned) {
         expectedIncomesCents += e.plannedCents;
       }
-      if (e.status === 'done') {
-        realizedIncomesCents += value;
-      }
+      realizedIncomesCents += receivedCents(e);
       if (isUnplanned && !e.isInvestmentMove) {
         unplannedIncomesCents += forecast;
       }
@@ -364,6 +374,15 @@ export function groupInvoicesByBank(
 /** Diferença máxima para um nome parecido ainda ser tratado como a conta fixa. */
 const NEAR_VALUE_RATIO = 0.1;
 
+/** Compara dois nomes ignorando acentos/pontuação ou se um contém o outro por palavras inteiras. */
+export function namesMatchFixed(aName: string, bName: string): boolean {
+  const a = slugId(aName);
+  const b = slugId(bName);
+  if (a === b) return true;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return short.length >= 3 && `-${long}-`.includes(`-${short}-`);
+}
+
 /**
  * A transação do extrato parece um item fixo do mês? Mesmo nome ou, com valor
  * igual ou próximo, um nome contido no outro (por palavras inteiras).
@@ -375,8 +394,52 @@ export function looksLikeFixedEntry(
   const a = slugId(transaction.name);
   const b = slugId(entry.name);
   if (a === b) return true;
-  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
-  if (short.length < 3 || !`-${long}-`.includes(`-${short}-`)) return false;
+  if (!namesMatchFixed(transaction.name, entry.name)) return false;
   const expected = entryValueCents(entry);
   return Math.abs(transaction.cents - expected) <= expected * NEAR_VALUE_RATIO;
+}
+
+function normalizeWords(input: string): string {
+  return input
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/**
+ * Detecta descrição de pagamento de fatura/cartão de crédito.
+ * Evita falsos positivos como compra no débito ou fatura de telefone.
+ */
+export function isCardPaymentDescription(description: string, cards: CardDoc[]): boolean {
+  const text = normalizeWords(description);
+  if (!text) return false;
+
+  if (
+    /\bcartao\b/.test(text) &&
+    !/\bdebito\b/.test(text) &&
+    /\b(fatura|pagamento|pagto|pgto|pag)\b/.test(text)
+  ) {
+    return true;
+  }
+
+  const faturaMatch = /\b(?:pagamento|pagto|pgto|pag)\s+(?:(?:de|da|do)\s+)?fatura\b(.*)$/.exec(text);
+  if (!faturaMatch) return false;
+  const rest = faturaMatch[1].trim();
+  if (rest === '') return true;
+
+  const candidates = new Set<string>();
+  for (const card of cards) {
+    for (const raw of [card.nickname, card.bank, ...card.versions.map((v) => v.nickname)]) {
+      if (!raw) continue;
+      const norm = normalizeWords(raw);
+      if (norm.length >= 2) candidates.add(norm);
+    }
+  }
+  const restPadded = ` ${rest} `;
+  for (const cand of candidates) {
+    if (restPadded.includes(` ${cand} `)) return true;
+  }
+  return false;
 }
