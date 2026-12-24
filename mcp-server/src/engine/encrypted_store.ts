@@ -29,7 +29,7 @@ const CLEAR_FIELDS: Record<string, readonly string[]> = {
 };
 
 /** Coleções cujo ID é feito com o nome do item. */
-const SCRAMBLED_IDS = new Set(['cards', 'recurring', 'annual', 'entries']);
+const SCRAMBLED_IDS = new Set(['cards', 'recurring', 'annual', 'entries', 'questions']);
 
 const normalize = (path: string) => path.replace(/^\/+|\/+$/g, '');
 

@@ -19,7 +19,7 @@ Continuam legíveis no banco: o identificador da conta, quais meses existem, os 
 | Documento | campo `enc` = `0x01` + nonce de 12 bytes + texto cifrado + tag de 16 bytes. AES-256-GCM, AAD `ce1\|<caminho físico do documento>` |
 | Conteúdo | JSON `{"id": <ID lógico>, "data": {...}}` |
 | Campos em claro | `sortOrder` (cartões, fixas), `monthKey` (lançamentos), `dismissed` e `createdAt` (insights), `seq` (ações) |
-| ID embaralhado | cartões, fixas, anuais e lançamentos: `x` + HMAC-SHA256(`idKey`, `<coleção>\|<ID>`) em base64url, 32 caracteres |
+| ID embaralhado | cartões, fixas, anuais, lançamentos e perguntas: `x` + HMAC-SHA256(`idKey`, `<coleção>\|<ID>`) em base64url, 32 caracteres |
 | `preferences/ui` | só os nomes usados como chave em `cardColors` e `categoryColors`: `enc1:` + base64url, AAD `ce1\|pref\|<mapa>` |
 
 Documentos em claro continuam aceitos pelo servidor e pelo app. Se o mesmo item existir nos dois formatos, vale o criptografado. Servidor e app usam os mesmos vetores de teste, com dados fictícios: `test/fixtures/crypto_vectors.json`.

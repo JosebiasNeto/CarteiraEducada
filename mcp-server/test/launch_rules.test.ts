@@ -794,8 +794,8 @@ describe('validTo e reopen em card, recurring e annual (Seção E)', () => {
   });
 });
 
-describe('Criptografia de questions', () => {
-  it('não deixa texto de pergunta em claro no store bruto', async () => {
+describe('Criptografia dos campos das regras de lançamento', () => {
+  it('grava parts, externalId, touches e perguntas sem nada legível, e lê tudo de volta', async () => {
     const raw = new InMemoryDataStore();
     const enc = new EncryptedDataStore({
       inner: raw,
@@ -803,18 +803,34 @@ describe('Criptografia de questions', () => {
       writeEncrypted: true,
     });
     const engine = new MutationEngine(enc, fixedNow);
-    const inc = await engine.upsertMonthEntry(ctx, {
-      month: '2026-12',
-      kind: 'income',
-      name: 'Bônus Secreto',
-      plannedCents: 25000,
-      status: 'done',
+    await engine.upsertRecurringItem(ctx, {
+      itemId: 'aluguelsecreto', kind: 'expense', name: 'Aluguelsecreto', amountCents: 100000, applyFromMonth: '2026-12',
     });
-    expect(inc.questions).toHaveLength(1);
+    await engine.upsertRecurringItem(ctx, {
+      itemId: 'salariosecreto', kind: 'income', name: 'Salariosecreto', amountCents: 500000, applyFromMonth: '2026-12',
+    });
+    const items = [
+      { date: '2026-12-05', description: 'Aluguelsecreto', amountCents: 100000, kind: 'expense' as const, externalId: 'conectorsecreto:1' },
+      { date: '2026-12-06', description: 'Salariosecreto', amountCents: 200000, kind: 'income' as const, externalId: 'conectorsecreto:2' },
+      { date: '2026-12-07', description: 'Bonussecreto', amountCents: 90000, kind: 'income' as const },
+      { date: '2026-12-08', description: 'Aluguelsecreto', amountCents: 100000, kind: 'expense' as const },
+    ];
+    const res = await engine.importTransactions(ctx, { items });
+    expect(res.questions.map((q) => q.reason).sort()).toEqual(['due_day', 'fixed_paid_again', 'income_reference']);
+
     const dump = JSON.stringify(
       [...((raw as unknown as { docs: Map<string, unknown> }).docs)],
       (_k, v: unknown) => (v instanceof Uint8Array ? Buffer.from(v).toString('latin1') : v),
-    ).toLowerCase();
-    expect(dump).not.toContain('bonus secreto');
+    );
+    expect(dump).not.toMatch(/secreto|parts|externalId|touches|paid_again|due_|income_/i);
+
+    const details = await engine.getMonthDetails(ctx.uid, '2026-12');
+    expect(details.openQuestions).toHaveLength(3);
+    expect(details.incomes.find((e) => e.id === 'recurring_salariosecreto')?.parts).toMatchObject([
+      { cents: 200000, paidOn: '2026-12-06', externalId: 'conectorsecreto:2' },
+    ]);
+    expect((await engine.importTransactions(ctx, { items })).mutation).toBeNull();
+    await engine.answerQuestion(ctx, { questionId: 'due_aluguelsecreto', answer: 'accept_suggestion' });
+    expect((await engine.getMonthDetails(ctx.uid, '2026-12')).openQuestions).toHaveLength(2);
   });
 });
