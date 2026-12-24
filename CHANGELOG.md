@@ -30,6 +30,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
   - Nova tool `register_early_payment` para conta paga adiantado (D41).
   - Campos opcionais: dia de vencimento em item fixo (D42), banco do cartão (D43) e a que a receita se refere (D44).
   - `get_ui_preferences` e `update_ui_preferences` leem e gravam os analisadores do Início.
+- **Política de privacidade reescrita para a LGPD** (`site/privacidade.html`): responsável, dados tratados e finalidade, proteção, compartilhamento, dados fora do Brasil, prazo e direitos. Diz com clareza que a proteção não é de ponta a ponta; a chave por pessoa só entra no texto depois de ativada.
 - **Testes E2E locais:** 14 fluxos do app, do MCP e do site em emuladores, com Stripe simulada (`scripts/e2e-local.sh`, `docs/testes-e2e.md`).
 - **Despesas avulsas numa linha só, com detalhamento (D39):**
   - **MCP:** toda despesa do caixa que não é fixa nem anual é gravada como avulsa, e `get_month_details` devolve o grupo somado em `oneOffExpenses`. Lançar de novo uma despesa fixa que já está no mês é recusado, com a orientação de usar `mark_entry_status`. Novo campo opcional `paidOn` (dia do pagamento) em `mark_entry_status`, `upsert_month_entry`, `update_card_invoice` e `batch_update_card_invoices`; `import_transactions` grava a data do extrato e ignora datas inexistentes ou futuras.
