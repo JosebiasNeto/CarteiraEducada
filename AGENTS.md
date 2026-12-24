@@ -4,8 +4,9 @@ Vale para qualquer IA (Claude Code, Antigravity, Cursor). **Responda sempre em p
 
 ## Regras obrigatórias
 
-- **Não faça sem aprovação do Neto:** `git push`, criação de repositório remoto, deploy, publicação (lojas, TestFlight, faixas de teste, OTA) ou exclusões (arquivos, branches, dados, recursos).
-- Estas regras prevalecem sobre a regra de "entrega completa" do workspace (`../AGENTS.md`), que manda fazer push e deploy automaticamente.
+- **Pode fazer sem pedir ok** (pedido do Neto em 2026-12-24): merge na main, `git push` e deploy do servidor, do site e das regras. Valide antes, confira no ar, avise e registre como voltar.
+- **Não faça sem aprovação do Neto:** criação de repositório remoto, publicação em lojas (TestFlight, faixas de teste, OTA), ligar cobrança ou criptografia por usuário (KMS), migração de dados ou exclusões (arquivos, branches, dados, recursos).
+- Estas regras prevalecem sobre a regra de "entrega completa" do workspace (`../AGENTS.md`).
 - Commit local só com os arquivos que você mudou na entrega. WIP de outra sessão, IA ou do Neto fica de fora.
 
 ## Visão do projeto
