@@ -156,8 +156,8 @@ export function createCarteiraMcpServer(params: {
         variancePositiveHex: z.string().nullable().optional().describe('Cor hex (#RRGGBB) para saldo positivo/sobra, ou null para restaurar padrão.'),
         varianceWarningHex: z.string().nullable().optional().describe('Cor hex (#RRGGBB) para atenção/perto da meta, ou null para restaurar padrão.'),
         varianceNegativeHex: z.string().nullable().optional().describe('Cor hex (#RRGGBB) para saldo negativo/estouro, ou null para restaurar padrão.'),
-        cardColors: z.record(z.string().nullable()).optional().describe('Mapa { "Nubank •1234": "#820AD1" } (ou null para remover).'),
-        categoryColors: z.record(z.string().nullable()).optional().describe('Mapa { "Alimentação": "#F59E0B" } (ou null para remover).'),
+        cardColors: z.record(z.string(), z.string().nullable()).optional().describe('Mapa { "Nubank •1234": "#820AD1" } (ou null para remover).'),
+        categoryColors: z.record(z.string(), z.string().nullable()).optional().describe('Mapa { "Alimentação": "#F59E0B" } (ou null para remover).'),
       },
     },
     async (input) => jsonResult(await engine.updateUiPreferences(ctx, input)),
@@ -185,6 +185,7 @@ export function createCarteiraMcpServer(params: {
               amountCents: z.number().int().min(0).describe('Valor atual em centavos neste banco (envie 0 se zerou).'),
             }),
           )
+          .max(100)
           .optional()
           .describe('Posição completa por banco. Bancos com 0 não são gravados, mas servem para confirmar encerramento.'),
         reportId: z.string().optional(),
@@ -248,7 +249,7 @@ export function createCarteiraMcpServer(params: {
         actualCents: z.number().int().min(0).nullable().describe('Total atual ou pago da fatura em centavos (null se sem valor).'),
         status: z.enum(['pending', 'done', 'skipped']).optional().describe('pending = aberta, done = paga, skipped = removida do mês.'),
         note: z.string().nullable().optional().describe('Resumo curto opcional (ex.: assinaturas + parcelas).'),
-        categoryTotals: z.record(z.number().int().min(0)).nullable().optional().describe('Opcional: totais por categoria dentro da fatura em centavos (ex.: {"Alimentação": 80000, "Assinaturas": 15000}) quando o usuário gostar de categorizar. Nunca duplique em despesas.'),
+        categoryTotals: z.record(z.string(), z.number().int().min(0)).nullable().optional().describe('Opcional: totais por categoria dentro da fatura em centavos (ex.: {"Alimentação": 80000, "Assinaturas": 15000}) quando o usuário gostar de categorizar. Nunca duplique em despesas.'),
         paidOn: z.string().nullable().optional().describe('Dia em que foi pago ou recebido (AAAA-MM-DD), só com status done. Nunca invente; omita se não souber.'),
         reportId: z.string().optional(),
       },
@@ -270,7 +271,7 @@ export function createCarteiraMcpServer(params: {
               actualCents: z.number().int().min(0).nullable(),
               status: z.enum(['pending', 'done', 'skipped']).optional(),
               note: z.string().nullable().optional().describe('Nota curta exibida no app (ex.: "Parcelas já lançadas na fatura C6").'),
-              categoryTotals: z.record(z.number().int().min(0)).nullable().optional(),
+              categoryTotals: z.record(z.string(), z.number().int().min(0)).nullable().optional(),
               paidOn: z.string().nullable().optional().describe('Dia em que foi pago ou recebido (AAAA-MM-DD), só com status done. Nunca invente; omita se não souber.'),
             }),
           )

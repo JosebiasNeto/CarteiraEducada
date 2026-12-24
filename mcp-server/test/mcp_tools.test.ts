@@ -1,3 +1,5 @@
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { describe, expect, it } from 'vitest';
 import {
   computeMonthSummary,
@@ -543,6 +545,66 @@ describe('Investimentos — snapshots informados, compatibilidade, travas, undo 
     expect(future.investments.projection?.addedCents).toBe(900000);
     expect(future.investments.projection?.projectedTotalCents).toBe(1900000);
     expect(future.investments.projection?.note.length).toBeGreaterThan(0);
+  });
+
+  it('recusa update_investment_balance pelo MCP com 101 bancos sem gravar e aceita 100 bancos', async () => {
+    const store = new InMemoryDataStore();
+    const engine = new MutationEngine(store, fixedNow);
+    const server = createCarteiraMcpServer({
+      engine,
+      uid: 'user_banks_limit',
+      clientName: 'Claude',
+    });
+    const client = new Client({ name: 'test-client', version: '1.0.0' });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+
+    const makeBanks = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({
+        name: `Banco ${i + 1}`,
+        amountCents: 1000,
+      }));
+
+    await server.connect(serverTransport);
+    await client.connect(clientTransport);
+    try {
+      // 101 bancos deve ser recusado pela validação do schema Zod antes de gravar
+      const rejected = await client.callTool({
+        name: 'update_investment_balance',
+        arguments: {
+          month: '2026-12',
+          banks: makeBanks(101),
+        },
+      });
+      expect(rejected.isError).toBe(true);
+      const errorText = (rejected.content as Array<{ type: string; text?: string }>)
+        .map((c) => c.text ?? '')
+        .join('\n');
+      expect(errorText).toContain('Input validation error');
+      expect(errorText).toContain('banks');
+
+      const overviewAfterReject = await engine.getFinancialOverview('user_banks_limit', '2026-12');
+      expect(overviewAfterReject.investments.currentTotalCents).toBeNull();
+      expect(overviewAfterReject.investments.history).toHaveLength(0);
+      expect(await engine.listRecentMutations('user_banks_limit')).toHaveLength(0);
+
+      // 100 bancos está no limite e deve ser aceito e gravado
+      const accepted = await client.callTool({
+        name: 'update_investment_balance',
+        arguments: {
+          month: '2026-12',
+          banks: makeBanks(100),
+        },
+      });
+      expect(accepted.isError).not.toBe(true);
+
+      const overviewAfterAccept = await engine.getFinancialOverview('user_banks_limit', '2026-12');
+      expect(overviewAfterAccept.investments.currentTotalCents).toBe(100000);
+      expect(overviewAfterAccept.investments.banks).toHaveLength(100);
+      expect(await engine.listRecentMutations('user_banks_limit')).toHaveLength(1);
+    } finally {
+      await client.close();
+      await server.close();
+    }
   });
 });
 
