@@ -68,7 +68,8 @@ O **Carteira Educada v2** separa radicalmente **entrada/edição de dados** e **
 2. **`users/{uid}/preferences/ui`** *(único documento gravável pelo cliente)*
    - `themeMode: "system" | "light" | "dark"`
    - `colorPreset: "gold" | "emerald" | "sapphire" | "terracotta" | "violet" | "slate"`
-   - `layoutPreset: "executive" | "detailed" | "visual"`
+   - `layoutPreset` e `showCategoryBreakdown`: aceitos por causa das versões antigas do app, sem efeito nas novas (D45)
+   - `homeAnalyzers: { order, hidden, dismissed } | null`: ordem e analisadores escondidos do Início, e os códigos das perguntas dispensadas
    - `density: "comfortable" | "compact"`
    - `updatedAt: timestamp` (`== request.time` nas rules)
 
@@ -88,6 +89,7 @@ O **Carteira Educada v2** separa radicalmente **entrada/edição de dados** e **
 5. **`users/{uid}/reports/{reportId}/cards/{cardId}`** *(somente leitura pelo cliente)*
    - `nickname: string`
    - `lastDigits: string | null` (máximo 4 dígitos; nunca número completo)
+   - `bank: string | null` (junta as faturas do mesmo banco, D43)
    - `goalCents: int`
    - `validFrom: int | null` (`yyyymm`)
    - `validTo: int | null` (`yyyymm`)
@@ -98,6 +100,7 @@ O **Carteira Educada v2** separa radicalmente **entrada/edição de dados** e **
    - `kind: "income" | "expense"`
    - `name: string`
    - `amountCents: int`
+   - `dueDay: int | null` (1 a 31; só para avisos, D42)
    - `isInvestmentMove: bool`
    - `validFrom: int | null`
    - `validTo: int | null`
@@ -120,7 +123,9 @@ O **Carteira Educada v2** separa radicalmente **entrada/edição de dados** e **
 
 9. **`users/{uid}/reports/{reportId}/months/{yyyymm}/entries/{entryId}`** *(somente leitura pelo cliente)*
    - `monthKey: int`
-   - `referenceMonthKey: int | null`
+   - `referenceMonthKey: int | null` (mês da conta paga adiantado neste, D41)
+   - `paidInMonthKey: int | null` (no mês de referência: onde a conta já foi paga, D41)
+   - `incomeReference: { monthKey, description } | null` (só etiqueta, em receitas, D44)
    - `kind: "income" | "expense" | "card"`
    - `source: "recurring" | "annual" | "card" | "oneOff" | "adjustment"`
    - `sourceId: string | null` (id do cartão/recorrente/anual)
@@ -211,7 +216,8 @@ Quando o usuário toca em **Desfazer** numa mutação `M` dentro do app:
 | `upsert_annual_item` | `annual:{itemId}` | Cria/atualiza item anual (`mesDoAno` 1..12, valor inteiro). |
 | `archive_annual_item` | `annual:{itemId}` | Encerra item anual. |
 | `upsert_month_entry` | `entry:{yyyymm}:{entryId}` → `["recurring:{id}" \| "annual:{id}"]` (se derivado) | Cria lançamento avulso ou ajusta previsto/real de um mês. Despesa nova é sempre gravada como avulsa (`oneOff`). Aceita `paidOn` (D39). |
-| `mark_entry_status` | `entry:{yyyymm}:{entryId}` → `["entry:{yyyymm}:{entryId}"]` | Marca lançamento/fatura como `executado`, `previsto` ou `removido`. Aceita `paidOn`, o dia do pagamento (`AAAA-MM-DD`), só em lançamento executado (D39). |
+| `mark_entry_status` | `entry:{yyyymm}:{entryId}` → `["entry:{yyyymm}:{entryId}"]` | Marca lançamento/fatura como `executado`, `previsto` ou `removido`. Aceita `paidOn`, o dia do pagamento (`AAAA-MM-DD`), só em lançamento executado (D39). Conta fixa já executada com outro valor ou dia não é gravada: volta a pergunta para a pessoa (D40). |
+| `register_early_payment` | `entry:{yyyymm}:{entryId}` → `["recurring:{id}"]` | Registra a conta fixa paga antes do mês dela, no mês em que foi paga (D41). |
 | `publish_insight` | `insight:{insightId}` | Publica card de diagnóstico/alerta para o usuário ver no app. |
 | `switch_or_create_report` | `report:{reportId}` | Cria novo relatório isolado ou troca o relatório ativo. |
 
@@ -228,9 +234,6 @@ Quando o usuário toca em **Desfazer** numa mutação `M` dentro do app:
 ## 5. App Flutter Read-Only e Customização de UI
 
 - **Autenticação:** Firebase Auth (Google, Apple, Email/Senha) com suporte opcional ao bloqueio local por PIN/biometria (`AppLockStore`).
-- **Múltiplas visualizações (somente leitura):**
-  - **Modo Executivo:** foco nas metas dos cartões, resumo do mês e saldo disponível/investido.
-  - **Modo Detalhado:** todas as seções expandidas com comparativo previsto × real e observações da IA.
-  - **Modo Visual / Gráficos:** gráficos de comprometimento de cartões, distribuição do mês base, evolução do patrimônio e projeção.
+- **Início com analisadores (D45, somente leitura):** cards com uma leitura curta; cada um abre a sua página, com o botão "Organizar com a IA". A pessoa esconde e muda a ordem. As contas ficam em `lib/domain/rules/home_analysis.dart`.
 - **Paletas e tema:** troca em tempo real entre `Ouro clássico` (`gold`), `Esmeralda` (`emerald`), `Safira` (`sapphire`), `Terracota` (`terracotta`), `Violeta` (`violet`) e `Grafite` (`slate`), além de tema `Sistema` / `Claro` / `Escuro` e densidade `Confortável` / `Compacta`.
 - **Histórico da IA & Conectar IA:** aba/painel mostrando cada mutação da IA com botão **Desfazer** (preview de cascata), mais tela **Conectar sua IA** com URL do endpoint MCP e instruções rápidas para ChatGPT, Claude e Gemini.

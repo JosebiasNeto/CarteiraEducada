@@ -10,9 +10,9 @@ import '../../home/store/month_store.dart';
 import '../store/base_store.dart';
 import '../store/ui_preferences_store.dart';
 
-/// Preferências visuais do app: tema, 6 paletas, 10 modos de visualização,
-/// categorizador opcional, densidade e cores granulares (variâncias, cartões
-/// e categorias) — sincronizadas com a IA via MCP em `preferences/ui`.
+/// Preferências visuais do app: tema, 6 paletas, densidade e cores granulares
+/// (variâncias, cartões e categorias) — sincronizadas com a IA via MCP em
+/// `preferences/ui`.
 class AppearanceScreen extends StatelessWidget {
   const AppearanceScreen({super.key});
 
@@ -69,7 +69,7 @@ class AppearanceScreen extends StatelessWidget {
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
-                        'Você também pode pedir à sua IA via MCP para escolher o melhor modo e cores conversando com ela.',
+                        'Você também pode pedir à sua IA para trocar o tema, as cores e a densidade na conversa.',
                         style: textTheme.bodySmall?.copyWith(
                           color: colors.textSecondary,
                         ),
@@ -103,49 +103,14 @@ class AppearanceScreen extends StatelessWidget {
                       _ColorPresetChip(
                         key: Key('color-preset-${preset.name}'),
                         preset: preset,
-                        swatch: AppColors.forPreset(preset, brightness).brandGold,
+                        swatch: AppColors.forPreset(
+                          preset,
+                          brightness,
+                        ).brandGold,
                         selected: prefs.colorPreset == preset,
                         onTap: () => unawaited(store.setColorPreset(preset)),
                       ),
                   ],
-                ),
-              ),
-              const SectionHeader('Estilo de interface (10 modos)'),
-              AppCard(
-                child: Column(
-                  children: [
-                    for (var i = 0; i < AppLayoutPreset.values.length; i++) ...[
-                      if (i > 0) Divider(height: 1, color: colors.border),
-                      _LayoutOptionTile(
-                        key: Key(
-                          'layout-preset-${AppLayoutPreset.values[i].name}',
-                        ),
-                        preset: AppLayoutPreset.values[i],
-                        selected:
-                            prefs.layoutPreset == AppLayoutPreset.values[i],
-                        onTap: () => unawaited(
-                          store.setLayoutPreset(AppLayoutPreset.values[i]),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SectionHeader('Categorizador de gastos'),
-              AppCard(
-                child: SwitchListTile.adaptive(
-                  key: const Key('toggle-category-breakdown'),
-                  secondary: const AppIconBadge(
-                    Icons.pie_chart_outline_rounded,
-                    tone: AppBadgeTone.gold,
-                  ),
-                  title: const Text('Mostrar categorizador de gastos'),
-                  subtitle: const Text(
-                    'Exibe despesas e faturas por categoria no Início (ativo automaticamente no modo Radar de Categorias).',
-                  ),
-                  value: prefs.showCategoryBreakdown,
-                  onChanged: (v) =>
-                      unawaited(store.setShowCategoryBreakdown(v)),
                 ),
               ),
               const SectionHeader('Cores das variâncias do mês'),
@@ -215,9 +180,8 @@ class AppearanceScreen extends StatelessWidget {
                           title: cardLabels[i],
                           selectedHex: prefs.cardColors[cardLabels[i]],
                           fallbackColor: colors.brandGold,
-                          onPick: (hex) => unawaited(
-                            store.setCardColor(cardLabels[i], hex),
-                          ),
+                          onPick: (hex) =>
+                              unawaited(store.setCardColor(cardLabels[i], hex)),
                         ),
                       ],
                     ],
@@ -232,7 +196,8 @@ class AppearanceScreen extends StatelessWidget {
                       if (i > 0) Divider(height: 1, color: colors.border),
                       _ColorRowTile(
                         title: detectedCategories[i],
-                        selectedHex: prefs.categoryColors[detectedCategories[i]],
+                        selectedHex:
+                            prefs.categoryColors[detectedCategories[i]],
                         fallbackColor: colors.brandGold,
                         onPick: (hex) => unawaited(
                           store.setCategoryColor(detectedCategories[i], hex),
@@ -307,9 +272,7 @@ class _ColorRowTile extends StatelessWidget {
       title: Text(title),
       subtitle: Text(
         selectedHex ?? 'Padrão do tema',
-        style: Theme.of(context)
-            .textTheme
-            .bodySmall
+        style: Theme.of(context).textTheme.bodySmall
             ?.copyWith(color: colors.textSecondary),
       ),
       trailing: Icon(Icons.chevron_right_rounded, color: colors.textMuted),
@@ -328,8 +291,7 @@ class _ColorRowTile extends StatelessWidget {
           children: [
             for (final hex in kSuggestedCustomHexColors)
               InkWell(
-                onTap: () =>
-                    Navigator.pop(context, (changed: true, hex: hex)),
+                onTap: () => Navigator.pop(context, (changed: true, hex: hex)),
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
                   width: 36,
@@ -350,8 +312,7 @@ class _ColorRowTile extends StatelessWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () =>
-                Navigator.pop(context, (changed: true, hex: null)),
+            onPressed: () => Navigator.pop(context, (changed: true, hex: null)),
             child: const Text('Usar padrão'),
           ),
           TextButton(
@@ -398,57 +359,6 @@ class _ColorPresetChip extends StatelessWidget {
         ),
       ),
       label: Text(preset.label),
-    );
-  }
-}
-
-class _LayoutOptionTile extends StatelessWidget {
-  const _LayoutOptionTile({
-    super.key,
-    required this.preset,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final AppLayoutPreset preset;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return ListTile(
-      selected: selected,
-      leading: AppIconBadge(
-        switch (preset) {
-          AppLayoutPreset.executive => Icons.space_dashboard_outlined,
-          AppLayoutPreset.cardFocus => Icons.credit_card_rounded,
-          AppLayoutPreset.categoryRadar => Icons.pie_chart_outline_rounded,
-          AppLayoutPreset.investorFirst => Icons.trending_up_rounded,
-          AppLayoutPreset.cashflowPulse => Icons.account_balance_wallet_outlined,
-          AppLayoutPreset.minimalZen => Icons.filter_center_focus_rounded,
-          AppLayoutPreset.detailed => Icons.view_agenda_outlined,
-          AppLayoutPreset.visual => Icons.bar_chart_rounded,
-          AppLayoutPreset.budgetEnvelope => Icons.inventory_2_outlined,
-          AppLayoutPreset.aiCoach => Icons.auto_awesome_rounded,
-        },
-        tone: selected ? AppBadgeTone.gold : AppBadgeTone.neutral,
-      ),
-      title: Text(preset.label),
-      subtitle: Text(
-        preset.description,
-        style: Theme.of(context)
-            .textTheme
-            .bodySmall
-            ?.copyWith(color: colors.textSecondary),
-      ),
-      trailing: Icon(
-        selected
-            ? Icons.radio_button_checked_rounded
-            : Icons.radio_button_unchecked_rounded,
-        color: selected ? colors.brandGoldText : colors.textMuted,
-      ),
-      onTap: onTap,
     );
   }
 }

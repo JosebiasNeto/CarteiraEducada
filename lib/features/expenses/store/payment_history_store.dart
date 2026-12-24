@@ -6,13 +6,16 @@ import '../../../core/month/month_key.dart';
 import '../../../data/repositories/finance_data_source.dart';
 import '../../../domain/models/models.dart';
 
-/// Lançamentos de todos os meses gravados, enquanto o detalhamento de uma
-/// despesa está aberto. Fica escutando: a primeira leitura pode vir incompleta
+/// Lançamentos dos meses gravados, para o detalhamento de uma despesa e os
+/// analisadores que comparam meses. Fica escutando: a primeira leitura pode vir incompleta
 /// da cópia local.
 class PaymentHistoryStore {
-  PaymentHistoryStore({required this._dataSource});
+  PaymentHistoryStore({required this._dataSource, this.lastMonths});
 
   final FinanceDataSource _dataSource;
+
+  /// Lê só os últimos meses até o atual. `null` lê todos os gravados.
+  final int? lastMonths;
   final _months = signal<List<MonthKey>?>(null);
   final _entriesByMonth = signal<Map<MonthKey, List<MonthEntry>>>(const {});
   final _hasError = signal(false);
@@ -32,11 +35,25 @@ class PaymentHistoryStore {
 
   void startListening() {
     if (_isDisposed) return;
-    _monthsSub ??= _dataSource.watchMonths().listen(_onMonths, onError: _onError);
+    _monthsSub ??= _dataSource.watchMonths().listen(
+      _onMonths,
+      onError: _onError,
+    );
   }
 
-  void _onMonths(List<MonthKey> months) {
+  List<MonthKey> _limited(List<MonthKey> stored) {
+    final limit = lastMonths;
+    if (limit == null) return stored;
+    final past = [
+      for (final m in stored)
+        if (!m.isAfter(_dataSource.today)) m,
+    ]..sort();
+    return past.length > limit ? past.sublist(past.length - limit) : past;
+  }
+
+  void _onMonths(List<MonthKey> stored) {
     if (_isDisposed) return;
+    final months = _limited(stored);
     for (final gone in _subs.keys.where((m) => !months.contains(m)).toList()) {
       unawaited(_subs.remove(gone)?.cancel());
     }

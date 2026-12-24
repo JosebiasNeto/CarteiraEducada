@@ -8,7 +8,7 @@ class MonthPayments {
   final MonthKey month;
   final List<MonthEntry> payments;
 
-  int get totalCents => payments.fold(0, (sum, e) => sum + e.valueCents);
+  int get totalCents => payments.fold(0, (sum, e) => sum + e.realCents);
 }
 
 /// O que já foi pago de uma despesa (ou de um grupo delas), por mês, do mais

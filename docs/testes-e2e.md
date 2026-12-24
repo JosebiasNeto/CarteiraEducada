@@ -1,6 +1,6 @@
 # Testes E2E locais
 
-Suíte com 11 fluxos do Carteira Educada (9 no app Flutter e 2 na web com Playwright).
+Suíte com 14 fluxos do Carteira Educada (12 no app Flutter e 2 na web com Playwright).
 
 ## Como rodar
 

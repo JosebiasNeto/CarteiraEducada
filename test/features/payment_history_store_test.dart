@@ -65,4 +65,19 @@ void main() {
     expect(source.months.hasListener, isFalse);
     expect(source.entries[dec]!.hasListener, isFalse);
   });
+
+  test('com limite, lê só os últimos meses e nunca os futuros', () async {
+    final source = _Source();
+    addTearDown(source.dispose);
+    addTearDown(source.close);
+    final store = PaymentHistoryStore(dataSource: source, lastMonths: 1)
+      ..startListening();
+    source.months.add([nov, dec, dec.next]);
+    await pumpEventQueue();
+    expect(source.entries[dec]!.hasListener, isTrue);
+    expect(source.entries[nov]!.hasListener, isFalse);
+    store.dispose();
+    // Sem ninguém escutando, o fechamento do controller não termina.
+    source.entries[nov]!.stream.listen((_) {});
+  });
 }

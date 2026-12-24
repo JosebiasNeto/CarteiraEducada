@@ -16,6 +16,7 @@ import '../data/security/local_data_wiper.dart';
 import '../data/selic/selic_client.dart';
 import '../features/ai/store/ai_history_store.dart';
 import '../features/auth/store/auth_store.dart';
+import '../features/home/store/home_store.dart';
 import '../features/home/store/month_store.dart';
 import '../features/investments/store/investment_store.dart';
 import '../features/security/store/app_lock_store.dart';
@@ -38,6 +39,7 @@ class _SessionCoordinator {
     required this.base,
     required this.investment,
     required this.month,
+    required this.home,
     required this.aiHistory,
   }) : _currentSource = initialDataSource {
     if (!pinnedDataSource) {
@@ -55,6 +57,7 @@ class _SessionCoordinator {
   final BaseStore base;
   final InvestmentStore investment;
   final MonthStore month;
+  final HomeStore home;
   final AiHistoryStore aiHistory;
 
   FinanceDataSource _currentSource;
@@ -87,6 +90,7 @@ class _SessionCoordinator {
     base.rebind(nextSource);
     investment.rebind(nextSource);
     month.rebind(nextSource);
+    home.rebind(nextSource);
     aiHistory.rebind(nextSource);
 
     previous.dispose();
@@ -184,6 +188,8 @@ Future<void> setupDependencies({
   )..startListening();
   final month = MonthStore(dataSource: resolvedSource, base: base)
     ..startListening();
+  final home = HomeStore(dataSource: resolvedSource, base: base)
+    ..startListening();
   final aiHistory = AiHistoryStore(dataSource: resolvedSource, base: base)
     ..startListening();
 
@@ -199,6 +205,7 @@ Future<void> setupDependencies({
     base: base,
     investment: investment,
     month: month,
+    home: home,
     aiHistory: aiHistory,
   );
 
@@ -218,6 +225,7 @@ Future<void> setupDependencies({
       dispose: (s) => s.dispose(),
     )
     ..registerSingleton<MonthStore>(month, dispose: (s) => s.dispose())
+    ..registerSingleton<HomeStore>(home, dispose: (s) => s.dispose())
     ..registerSingleton<AiHistoryStore>(aiHistory, dispose: (s) => s.dispose())
     ..registerSingleton<_SessionCoordinator>(
       coordinator,

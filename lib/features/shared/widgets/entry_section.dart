@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../design_system/design_system.dart';
 import '../../../domain/models/models.dart';
+import '../../../domain/rules/card_banks.dart';
 import '../../../domain/rules/month_summary.dart';
 import '../../../domain/rules/one_off_expenses.dart';
 import 'entry_tile.dart';
@@ -23,7 +24,8 @@ String? entryTags(MonthEntry e) {
 }
 
 /// Card da aba Mês atual (somente leitura): o realizado contra o esperado no
-/// cabeçalho e, dentro, o que já aconteceu seguido do que falta.
+/// cabeçalho e, dentro, os lançamentos agrupados entre previsto no Mês base,
+/// cartões por banco e fora do Mês base.
 class EntrySection extends StatelessWidget {
   const EntrySection({
     super.key,
@@ -35,7 +37,8 @@ class EntrySection extends StatelessWidget {
     required this.realized,
     required this.pending,
     required this.emptyText,
-    this.cards,
+    this.invoices = const [],
+    this.paidEarly = const [],
     this.oneOffs = const [],
     this.onOpen,
   });
@@ -48,7 +51,12 @@ class EntrySection extends StatelessWidget {
   final List<MonthEntry> realized;
   final List<MonthEntry> pending;
   final String emptyText;
-  final MonthSummary? cards;
+
+  /// Faturas de cartão do mês, uma linha por banco (sem meta).
+  final List<BankInvoice> invoices;
+
+  /// Lançamentos deste mês já pagos ou recebidos antes, em outro.
+  final List<MonthEntry> paidEarly;
 
   /// Despesas avulsas do mês, mostradas numa linha só.
   final List<MonthEntry> oneOffs;
@@ -75,33 +83,44 @@ class EntrySection extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
-    final hasCards = cards != null && cards!.cards.isNotEmpty;
-    final allCardsPaid =
-        hasCards && cards!.cards.every((c) => c.entry.isDone);
-    final allOneOffsPaid = oneOffs.every((e) => e.isDone);
-    final oneOffsTile = OneOffExpensesTile(
-      key: const Key('one-off-expenses-tile'),
-      entries: oneOffs,
-      onTap: onOpen == null
-          ? null
-          : () => onOpen!('Despesas avulsas', isOneOffExpense),
-    );
-    Widget cardsRow() => CardsTile(
-      summary: cards!,
-      onTap: onOpen == null
-          ? null
-          : () => onOpen!(
-              'Cartões de crédito',
-              (e) => e.kind == EntryKind.card,
-            ),
-    );
-    final rows = <Widget>[
-      for (final e in realized) _entry(e),
-      if (oneOffs.isNotEmpty && allOneOffsPaid) oneOffsTile,
-      if (hasCards && allCardsPaid) cardsRow(),
-      for (final e in pending) _entry(e),
-      if (oneOffs.isNotEmpty && !allOneOffsPaid) oneOffsTile,
-      if (hasCards && !allCardsPaid) cardsRow(),
+    final baseRows = <Widget>[
+      for (final e in realized)
+        if (!isOutsideBase(e)) _entry(e),
+      for (final e in pending)
+        if (!isOutsideBase(e)) _entry(e),
+      for (final e in paidEarly) _entry(e),
+    ];
+    final cardRows = <Widget>[
+      for (final invoice in invoices)
+        BankInvoiceTile(
+          invoice: invoice,
+          onTap: onOpen == null
+              ? null
+              : () => onOpen!(
+                  invoice.label,
+                  (e) =>
+                      e.kind == EntryKind.card && invoice.contains(e.sourceId),
+                ),
+        ),
+    ];
+    final outsideRows = <Widget>[
+      for (final e in realized)
+        if (isOutsideBase(e)) _entry(e),
+      for (final e in pending)
+        if (isOutsideBase(e)) _entry(e),
+      if (oneOffs.isNotEmpty)
+        OneOffExpensesTile(
+          key: const Key('one-off-expenses-tile'),
+          entries: oneOffs,
+          onTap: onOpen == null
+              ? null
+              : () => onOpen!('Despesas avulsas', isOneOffExpense),
+        ),
+    ];
+    final groups = [
+      if (baseRows.isNotEmpty) ('Previsto no Mês base', baseRows),
+      if (cardRows.isNotEmpty) ('Cartões', cardRows),
+      if (outsideRows.isNotEmpty) ('Fora do Mês base', outsideRows),
     ];
     return AppCard(
       margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
@@ -132,11 +151,31 @@ class EntrySection extends StatelessWidget {
         ),
         children: [
           Divider(height: 1, color: colors.border),
-          for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) Divider(height: 1, indent: 52, color: colors.border),
-            rows[i],
+          for (var g = 0; g < groups.length; g++) ...[
+            if (g > 0) Divider(height: 1, color: colors.border),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.lg,
+                AppSpacing.xs,
+              ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  groups[g].$1,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ),
+            ),
+            for (var i = 0; i < groups[g].$2.length; i++) ...[
+              if (i > 0) Divider(height: 1, indent: 52, color: colors.border),
+              groups[g].$2[i],
+            ],
           ],
-          if (rows.isEmpty)
+          if (groups.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.lg,

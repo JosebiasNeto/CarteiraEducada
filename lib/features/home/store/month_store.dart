@@ -5,21 +5,21 @@ import 'package:signals/signals_flutter.dart';
 import '../../../core/month/month_key.dart';
 import '../../../data/repositories/finance_data_source.dart';
 import '../../../domain/models/models.dart';
+import '../../../domain/rules/card_banks.dart';
 import '../../../domain/rules/month_generator.dart';
 import '../../../domain/rules/month_summary.dart';
 import '../../settings/store/base_store.dart';
 
-/// Mês selecionado (compartilhado por Início, Mês atual e Investimentos) e os
-/// seus lançamentos — 100% leitura.
+/// Mês selecionado e os seus lançamentos — 100% leitura. A instância do GetIt
+/// é compartilhada por Mês atual e Investimentos; o Início e as páginas dos
+/// analisadores usam as suas.
 ///
 /// Meses ainda não gravados pela IA são exibidos como projeção calculada na
 /// hora a partir do mês base.
 class MonthStore {
-  MonthStore({
-    required FinanceDataSource dataSource,
-    required this._base,
-  }) : _dataSource = dataSource,
-       _selectedMonth = signal<MonthKey>(dataSource.today);
+  MonthStore({required FinanceDataSource dataSource, required this._base})
+    : _dataSource = dataSource,
+      _selectedMonth = signal<MonthKey>(dataSource.today);
 
   FinanceDataSource _dataSource;
   final BaseStore _base;
@@ -66,6 +66,21 @@ class MonthStore {
   });
 
   late final summary = computed(() => MonthSummary.of(entries.value));
+
+  /// As faturas do mês, uma por banco.
+  late final bankInvoices = computed(
+    () => groupByBank(summary.value.cards, (cardId) {
+      for (final c in _base.cards.value) {
+        if (c.id == cardId) return c.bank;
+      }
+      return null;
+    }),
+  );
+
+  /// Contas deste mês que já foram pagas (ou recebidas) antes, em outro.
+  late final paidEarly = computed(
+    () => entries.value.where((e) => e.isPaidEarly).toList(),
+  );
 
   /// Receitas ou despesas do mês, já realizadas ou ainda esperadas. As faturas
   /// de cartão ficam fora (aparecem consolidadas no Mês atual), assim como o

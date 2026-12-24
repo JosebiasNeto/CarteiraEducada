@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:signals/signals_flutter.dart';
 
 import '../../../app/setup.dart';
-import '../../../core/money/money.dart';
 import '../../../design_system/design_system.dart';
 import '../../../domain/models/models.dart';
 import '../../../domain/rules/payment_history.dart';
@@ -63,7 +62,7 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
           final selected = _month.selectedMonth.value;
           final current = [
             for (final e in _month.entries.value)
-              if (!e.isSkipped && widget.matches(e)) e,
+              if ((!e.isSkipped || e.isPaidEarly) && widget.matches(e)) e,
           ];
           final hasError = _history.hasError.value;
           final ready = !_history.isLoading.value && !hasError;
@@ -166,14 +165,21 @@ class _PaymentTile extends StatelessWidget {
   final MonthEntry entry;
 
   String get _status {
+    if (entry.isPaidEarly) {
+      return 'Já paga em ${entry.paidInMonthKey!.label}';
+    }
     if (entry.isDone) {
       final day = entry.paidOn;
       return day == null
           ? 'Pago · Dia não informado'
           : 'Pago em ${_two(day.day)}/${_two(day.month)}/${day.year}';
     }
-    if (entry.kind != EntryKind.card) return 'A pagar';
-    return 'Em aberto · gasto atual ${formatCents(entry.actualCents ?? 0)}';
+    return entry.kind == EntryKind.card ? 'Em aberto' : 'A pagar';
+  }
+
+  int get _amountCents {
+    if (entry.isPaidEarly) return 0;
+    return entry.kind == EntryKind.card ? entry.realCents : entry.forecastCents;
   }
 
   static String _two(int n) => n.toString().padLeft(2, '0');
@@ -184,8 +190,8 @@ class _PaymentTile extends StatelessWidget {
     return FlowTile(
       title: entry.name,
       status: category.isEmpty ? _status : '$_status · $category',
-      amountCents: entry.forecastCents,
-      done: entry.isDone,
+      amountCents: _amountCents,
+      done: entry.isDone || entry.isPaidEarly,
       note: entry.note,
     );
   }
@@ -205,9 +211,8 @@ class _Message extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: context.appColors.textSecondary,
-        ),
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: context.appColors.textSecondary),
       ),
     );
   }

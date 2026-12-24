@@ -3,6 +3,7 @@ import 'package:signals/signals_flutter.dart';
 
 import '../../../app/setup.dart';
 import '../../../design_system/design_system.dart';
+import '../../../domain/models/models.dart';
 import '../../home/store/month_store.dart';
 import '../../shared/widgets/entry_section.dart';
 
@@ -22,6 +23,10 @@ class IncomesSections extends StatelessWidget {
         expectedCents: store.summary.value.expectedIncomesCents,
         realized: store.realizedIncomes.value,
         pending: store.pendingIncomes.value,
+        paidEarly: [
+          for (final e in store.paidEarly.value)
+            if (e.kind == EntryKind.income) e,
+        ],
         emptyText: 'Nenhuma receita prevista ou recebida neste mês.',
       ),
     );

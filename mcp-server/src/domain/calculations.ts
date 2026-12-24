@@ -10,6 +10,7 @@ import {
   RecurringDoc,
   RecurringVersionDoc,
   SettingsDoc,
+  slugId,
 } from './types.js';
 
 export function resolveCardAt(card: CardDoc, monthKey: number): CardVersionDoc | null {
@@ -211,11 +212,13 @@ export function computeMonthSummary(entries: MonthEntryDoc[]): MonthSummary {
 
   for (const e of entries) {
     if (e.status === 'skipped') continue;
+    // Conta de outro mês paga adiantada não era esperada neste.
     const isPlanned =
-      e.source === 'recurring' ||
-      e.source === 'annual' ||
-      e.source === 'card' ||
-      e.status === 'pending';
+      (e.referenceMonthKey === null || e.referenceMonthKey === e.monthKey) &&
+      (e.source === 'recurring' ||
+        e.source === 'annual' ||
+        e.source === 'card' ||
+        e.status === 'pending');
     const isUnplanned = e.source === 'oneOff' || e.source === 'adjustment';
     const forecast = entryForecastCents(e);
     const value = entryValueCents(e);
@@ -338,4 +341,42 @@ export function investedAt(
     }
   }
   return latest;
+}
+
+/** Faturas somadas por banco, só com o valor real. Cartões sem banco ficam juntos. */
+export function groupInvoicesByBank(
+  invoices: MonthEntryDoc[],
+  cards: CardDoc[],
+): Array<{ bank: string | null; actualCents: number; cards: string[] }> {
+  const groups = new Map<string, { bank: string | null; actualCents: number; cards: string[] }>();
+  for (const e of invoices) {
+    if (e.status === 'skipped') continue;
+    const bank = cards.find((c) => c.id === e.sourceId)?.bank ?? null;
+    const key = bank ? slugId(bank) : '';
+    const group = groups.get(key) ?? { bank, actualCents: 0, cards: [] };
+    group.actualCents += e.actualCents ?? 0;
+    group.cards.push(e.name);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
+/** Diferença máxima para um nome parecido ainda ser tratado como a conta fixa. */
+const NEAR_VALUE_RATIO = 0.1;
+
+/**
+ * A transação do extrato parece um item fixo do mês? Mesmo nome ou, com valor
+ * igual ou próximo, um nome contido no outro (por palavras inteiras).
+ */
+export function looksLikeFixedEntry(
+  transaction: { name: string; cents: number },
+  entry: MonthEntryDoc,
+): boolean {
+  const a = slugId(transaction.name);
+  const b = slugId(entry.name);
+  if (a === b) return true;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  if (short.length < 3 || !`-${long}-`.includes(`-${short}-`)) return false;
+  const expected = entryValueCents(entry);
+  return Math.abs(transaction.cents - expected) <= expected * NEAR_VALUE_RATIO;
 }

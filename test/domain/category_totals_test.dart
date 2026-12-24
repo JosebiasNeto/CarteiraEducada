@@ -16,6 +16,8 @@ void main() {
         name: 'Aluguel',
         baseCents: 200000,
         plannedCents: 200000,
+        actualCents: 200000,
+        status: EntryStatus.done,
         category: 'Moradia',
       ),
       const MonthEntry(
@@ -57,8 +59,8 @@ void main() {
     expect(breakdown.map((c) => (c.name, c.cents)).toList(), [
       ('Moradia', 200000),
       ('Alimentação', 80000),
-      ('Cartão (não categorizado)', 50000),
       ('Assinaturas', 20000),
+      ('Cartão (não categorizado)', 20000),
     ]);
   });
 
@@ -80,6 +82,6 @@ void main() {
 
     final breakdown = computeCategoryBreakdown(entries);
     expect(breakdown.single.name, 'Cartão (Itaú •8899)');
-    expect(breakdown.single.cents, 100000);
+    expect(breakdown.single.cents, 60000);
   });
 }

@@ -12,6 +12,7 @@ import '../../ai/store/ai_history_store.dart';
 import '../../auth/store/auth_store.dart';
 import '../../security/screens/pin_setup_screen.dart';
 import '../../security/store/app_lock_store.dart';
+import '../screens/analyzers_screen.dart';
 import '../screens/appearance_screen.dart';
 import '../store/ui_preferences_store.dart';
 
@@ -103,27 +104,54 @@ class SettingsScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                 child: AppCard(
-                  child: ListTile(
-                    key: const Key('settings-appearance'),
-                    leading: const AppIconBadge(
-                      Icons.palette_outlined,
-                      tone: AppBadgeTone.gold,
-                    ),
-                    title: const Text('Cores, tema e interface'),
-                    subtitle: Text(
-                      '${prefs.colorPreset.label} · ${prefs.layoutPreset.label} · ${prefs.themeMode.label}',
-                    ),
-                    trailing: Icon(
-                      Icons.chevron_right_rounded,
-                      color: colors.textMuted,
-                    ),
-                    onTap: () => unawaited(
-                      Navigator.of(context).push<void>(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const AppearanceScreen(),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        key: const Key('settings-appearance'),
+                        leading: const AppIconBadge(
+                          Icons.palette_outlined,
+                          tone: AppBadgeTone.gold,
+                        ),
+                        title: const Text('Cores, tema e interface'),
+                        subtitle: Text(
+                          '${prefs.colorPreset.label} · ${prefs.themeMode.label}',
+                        ),
+                        trailing: Icon(
+                          Icons.chevron_right_rounded,
+                          color: colors.textMuted,
+                        ),
+                        onTap: () => unawaited(
+                          Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const AppearanceScreen(),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      Divider(height: 1, indent: 68, color: colors.border),
+                      ListTile(
+                        key: const Key('settings-analyzers'),
+                        leading: const AppIconBadge(
+                          Icons.view_agenda_outlined,
+                          tone: AppBadgeTone.neutral,
+                        ),
+                        title: const Text('Analisadores do Início'),
+                        subtitle: const Text(
+                          'Mostrar, esconder e mudar a ordem',
+                        ),
+                        trailing: Icon(
+                          Icons.chevron_right_rounded,
+                          color: colors.textMuted,
+                        ),
+                        onTap: () => unawaited(
+                          Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const AnalyzersScreen(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

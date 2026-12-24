@@ -35,65 +35,71 @@ export const LAYOUT_PRESETS: readonly LayoutPreset[] = [
   'aiCoach',
 ];
 
-export const LAYOUT_PRESET_CATALOG: Record<
-  LayoutPreset,
-  { label: string; description: string; bestFor: string }
-> = {
-  executive: {
-    label: 'Executivo',
-    description: 'Foco equilibrado em metas dos cartões, totais do mês, sobra e alertas curtos.',
-    bestFor: 'Quem quer abrir o app e entender o mês em 10 segundos.',
-  },
-  cardFocus: {
-    label: 'Foco no Cartão',
-    description: 'Mostra o gasto fechado dos cartões e quanto ainda falta gastar na meta em destaque.',
-    bestFor: 'Quem não curte categorizar gastos e controla a vida pelo teto do cartão.',
-  },
-  categoryRadar: {
-    label: 'Radar de Categorias',
-    description: 'Coloca o categorizador de gastos no topo com barra proporcional e lista colorida.',
-    bestFor: 'Quem gosta de classificar e acompanhar cada categoria de gasto.',
-  },
-  investorFirst: {
-    label: 'Investidor',
-    description: 'Destaca valor investido, sobra para investir e curva de projeção.',
-    bestFor: 'Quem prioriza acompanhar patrimônio por banco, histórico de investimentos e projeção.',
-  },
-  cashflowPulse: {
-    label: 'Pulso do Caixa',
-    description: 'Contrasta o que já entrou/saiu até agora versus o saldo livre restante do mês.',
-    bestFor: 'Quem prefere acompanhar o dinheiro real que ainda sobra na conta.',
-  },
-  minimalZen: {
-    label: 'Minimalista',
-    description: 'Apenas os 3 números essenciais do mês, sem excesso de cards ou listas.',
-    bestFor: 'Quem busca zero ruído visual e leitura ultra rápida.',
-  },
-  detailed: {
-    label: 'Detalhado',
-    description: 'Resumo expandido, últimos lançamentos e até 5 leituras da IA na tela inicial.',
-    bestFor: 'Quem gosta de conferir linha por linha antes de tomar decisões.',
-  },
-  visual: {
-    label: 'Visual',
-    description: 'Gráfico/barra de alocação proporcional no topo combinando despesas, cartões e sobra.',
-    bestFor: 'Quem entende melhor finanças vendo proporções e barras visuais.',
-  },
-  budgetEnvelope: {
-    label: 'Envelopes / Orçamento',
-    description: 'Divide a renda em blocos claros: Essenciais do caixa, Cartões e Sobra p/ investir.',
-    bestFor: 'Quem gosta de pensar em tetos por bloco de orçamento.',
-  },
-  aiCoach: {
-    label: 'Copiloto IA',
-    description: 'Coloca os insights, alertas e sugestões da sua IA no topo junto com o resumo.',
-    bestFor: 'Quem quer o app funcionando como um painel de acompanhamento guiado pela IA.',
-  },
-};
+/** Analisadores da aba Início, na ordem padrão. */
+export const HOME_ANALYZERS = [
+  { id: 'momentQuestion', label: 'Pergunta do momento', description: 'A dúvida mais importante para resolver com a IA.' },
+  { id: 'spendable', label: 'Quanto ainda posso gastar', description: 'Metas dos cartões menos o gasto atual e as despesas avulsas.' },
+  { id: 'dailySpendable', label: 'Quanto por dia', description: 'O que ainda dá para gastar, dividido pelos dias que faltam.' },
+  { id: 'incomes', label: 'Receitas', description: 'O que entrou, quando, se estava previsto e a que se refere.' },
+  { id: 'cards', label: 'Cartões', description: 'Gasto contra a meta de cada cartão, por banco.' },
+  { id: 'bills', label: 'Contas', description: 'Contas a vencer, atrasadas e já pagas adiantado.' },
+  { id: 'oneOffs', label: 'Despesas avulsas', description: 'Débito, Pix e tudo que saiu da conta fora das contas fixas.' },
+  { id: 'categories', label: 'Categorias', description: 'Gastos somados por categoria.' },
+  { id: 'extraIncome', label: 'Dinheiro a mais', description: 'Receitas que não estavam no Mês base.' },
+  { id: 'toInvest', label: 'Para investir', description: 'Sobra esperada, depósito ou saque previsto e valor investido.' },
+  { id: 'monthComparison', label: 'Comparação entre meses', description: 'O gasto real dos últimos meses, lado a lado.' },
+  { id: 'recurringSpends', label: 'Gastos que se repetem', description: 'Despesas avulsas com o mesmo nome em dois ou mais meses.' },
+  { id: 'monthPace', label: 'Como o mês deve fechar', description: 'Estimativa do gasto do mês mantendo o ritmo atual.' },
+  { id: 'aiInsights', label: 'Recados da IA', description: 'O que a IA publicou com publish_insight.' },
+] as const;
+
+const HOME_ANALYZER_IDS: readonly string[] = HOME_ANALYZERS.map((a) => a.id);
+
+export interface HomeAnalyzersPrefs {
+  order: string[];
+  hidden: string[];
+  /** Perguntas do momento dispensadas no app. A IA só as preserva. */
+  dismissed?: string[];
+}
+
+/** Ordem completa: a guardada, com os analisadores novos perto do vizinho padrão. */
+export function normalizeHomeAnalyzers(
+  stored: { order?: unknown; hidden?: unknown; dismissed?: unknown } | null | undefined,
+): HomeAnalyzersPrefs {
+  const known = (raw: unknown): string[] =>
+    Array.isArray(raw)
+      ? [...new Set(raw.filter((id): id is string => HOME_ANALYZER_IDS.includes(id as string)))]
+      : [];
+  const order = known(stored?.order);
+  HOME_ANALYZER_IDS.forEach((id, index) => {
+    if (order.includes(id)) return;
+    const previous = HOME_ANALYZER_IDS.slice(0, index).reverse().find((p) => order.includes(p));
+    order.splice(previous ? order.indexOf(previous) + 1 : 0, 0, id);
+  });
+  const dismissed = Array.isArray(stored?.dismissed)
+    ? stored.dismissed.filter((id): id is string => typeof id === 'string').slice(-20)
+    : [];
+  return {
+    order,
+    hidden: known(stored?.hidden),
+    ...(dismissed.length > 0 ? { dismissed } : {}),
+  };
+}
+
+/** Recusa id que não existe, em vez de ignorar em silêncio. */
+export function assertHomeAnalyzerIds(ids: string[]): void {
+  const unknown = ids.filter((id) => !HOME_ANALYZER_IDS.includes(id));
+  if (unknown.length > 0) {
+    throw new Error(
+      `Analisador desconhecido: ${unknown.join(', ')}. Use: ${HOME_ANALYZER_IDS.join(', ')}.`,
+    );
+  }
+}
 
 export interface UiPreferencesDoc {
   themeMode: ThemeMode;
   colorPreset: ColorPreset;
+  /** Sem efeito desde a D45. Continua gravado porque apps antigos o exigem. */
   layoutPreset: LayoutPreset;
   density: UiDensity;
   showCategoryBreakdown?: boolean;
@@ -102,6 +108,8 @@ export interface UiPreferencesDoc {
   varianceNegativeHex?: string | null;
   cardColors?: Record<string, string>;
   categoryColors?: Record<string, string>;
+  /** Ordem e analisadores escondidos no Início. Ausente = padrão. */
+  homeAnalyzers?: HomeAnalyzersPrefs | null;
   updatedAt?: string;
 }
 
@@ -152,6 +160,14 @@ export function parsePaidOn(input: string, nowIso: string): string {
     throw new Error(`Dia do pagamento no futuro: "${input}". Informe paidOn só do que já foi pago.`);
   }
   return value;
+}
+
+/** Data de vencimento no mês ("AAAA-MM-DD"). Dia que não existe vira o último. */
+export function dueDateIn(monthKey: number, dueDay: number): string {
+  const year = Math.floor(monthKey / 100);
+  const month = monthKey % 100;
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return `${formatMonth(monthKey)}-${String(Math.min(dueDay, lastDay)).padStart(2, '0')}`;
 }
 
 export function currentMonthKey(now: Date = new Date()): number {
@@ -233,6 +249,8 @@ export interface CardDoc {
   goalCents: number;
   validFrom: number | null;
   validTo: number | null;
+  /** Banco da fatura: cartões do mesmo banco são uma fatura só. */
+  bank?: string | null;
   sortOrder: number;
   versions: CardVersionDoc[];
 }
@@ -255,6 +273,8 @@ export interface RecurringDoc {
   category?: string | null;
   validFrom: number | null;
   validTo: number | null;
+  /** Dia do vencimento (1 a 31; em mês curto, o último dia). Ausente = sem vencimento. */
+  dueDay?: number | null;
   sortOrder: number;
   versions: RecurringVersionDoc[];
 }
@@ -286,6 +306,12 @@ export interface MonthDoc {
   generatedAt: string;
 }
 
+/** A que se refere uma receita. Só rótulo: o dinheiro conta no mês em que entrou. */
+export interface IncomeReference {
+  monthKey: number | null;
+  description: string | null;
+}
+
 export interface MonthEntryDoc {
   id: string;
   monthKey: number;
@@ -305,6 +331,9 @@ export interface MonthEntryDoc {
   categoryTotals?: Record<string, number> | null;
   /** Dia em que foi pago ou recebido (AAAA-MM-DD). Só informativo: não entra em cálculo. */
   paidOn?: string | null;
+  /** Mês em que foi paga adiantada. Só em lançamento `skipped`, que aqui vale zero. */
+  paidInMonthKey?: number | null;
+  incomeReference?: IncomeReference | null;
   updatedAt: string;
 }
 

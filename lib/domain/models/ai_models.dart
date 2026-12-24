@@ -1,4 +1,5 @@
 import '../../core/month/month_key.dart';
+import 'home_analyzers.dart';
 
 /// Paleta de cores escolhida pelo usuário dentro do aplicativo.
 enum AppColorPreset {
@@ -14,7 +15,8 @@ enum AppColorPreset {
   final String label;
 }
 
-/// 10 modos de visualização/interface do aplicativo (selecionáveis no app ou via IA/MCP).
+/// Os 10 modos antigos do Início. Não têm mais efeito (D45): o campo só é
+/// mantido no documento porque as versões anteriores do app ainda o leem.
 enum AppLayoutPreset {
   executive(
     'Executivo',
@@ -132,6 +134,7 @@ class UiPreferences {
     this.varianceNegativeHex,
     this.cardColors = const {},
     this.categoryColors = const {},
+    this.homeAnalyzers = const HomeAnalyzersPrefs(),
   });
 
   final AppThemePreference themeMode;
@@ -139,7 +142,7 @@ class UiPreferences {
   final AppLayoutPreset layoutPreset;
   final AppDensity density;
 
-  /// Quando true, exibe o categorizador de gastos mesmo fora do modo `categoryRadar`.
+  /// Sem efeito desde a D45; mantido para as versões anteriores do app.
   final bool showCategoryBreakdown;
 
   /// Cores opcionais (#RRGGBB) para as variâncias do mês.
@@ -152,6 +155,9 @@ class UiPreferences {
 
   /// Cores opcionais (#RRGGBB) por categoria (ex.: `{"Alimentação": "#F97316"}`).
   final Map<String, String> categoryColors;
+
+  /// Ordem e visibilidade dos analisadores do Início.
+  final HomeAnalyzersPrefs homeAnalyzers;
 
   UiPreferences copyWith({
     AppThemePreference? themeMode,
@@ -167,6 +173,7 @@ class UiPreferences {
     bool clearVarianceNegative = false,
     Map<String, String>? cardColors,
     Map<String, String>? categoryColors,
+    HomeAnalyzersPrefs? homeAnalyzers,
   }) => UiPreferences(
     themeMode: themeMode ?? this.themeMode,
     colorPreset: colorPreset ?? this.colorPreset,
@@ -184,6 +191,7 @@ class UiPreferences {
         : (varianceNegativeHex ?? this.varianceNegativeHex),
     cardColors: cardColors ?? this.cardColors,
     categoryColors: categoryColors ?? this.categoryColors,
+    homeAnalyzers: homeAnalyzers ?? this.homeAnalyzers,
   );
 
   Map<String, Object?> toFirestoreMap(Object serverTimestamp) => {
@@ -197,6 +205,7 @@ class UiPreferences {
     'varianceNegativeHex': sanitizeHexColor(varianceNegativeHex),
     'cardColors': _parseColorMap(cardColors, maxEntries: 30),
     'categoryColors': _parseColorMap(categoryColors, maxEntries: 40),
+    'homeAnalyzers': homeAnalyzers.toMap(),
     'updatedAt': serverTimestamp,
   };
 
@@ -237,6 +246,7 @@ class UiPreferences {
       varianceNegativeHex: sanitizeHexColor(map['varianceNegativeHex']),
       cardColors: _parseColorMap(map['cardColors'], maxEntries: 30),
       categoryColors: _parseColorMap(map['categoryColors'], maxEntries: 40),
+      homeAnalyzers: HomeAnalyzersPrefs.fromMap(map['homeAnalyzers']),
     );
   }
 }

@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { MutationContext, MutationEngine } from '../engine/mutation_engine.js';
+import { CONTROL_RULES_PT, PERSONALIZATION_RULES_PT, TAB_RULES_PT } from '../guides/assistant_rules.js';
 import { buildDataImportGuide } from '../guides/data_import.js';
 
 function jsonResult(data: unknown) {
@@ -8,6 +9,15 @@ function jsonResult(data: unknown) {
     content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
   };
 }
+
+const incomeReferenceSchema = z
+  .object({
+    month: z.string().nullable().optional().describe('Mês a que a receita se refere (AAAA-MM).'),
+    description: z.string().max(120).nullable().optional().describe('Origem em poucas palavras (ex.: "Adiantamento do 13º").'),
+  })
+  .nullable()
+  .optional()
+  .describe('Só receita: a que ela se refere. É um rótulo, o dinheiro conta no mês em que entrou. null apaga.');
 
 export function createCarteiraMcpServer(params: {
   engine: MutationEngine;
@@ -29,11 +39,7 @@ export function createCarteiraMcpServer(params: {
         'acontece pelas suas tools MCP. REGRAS OBRIGATÓRIAS:\n' +
         '1. Valores monetários SEMPRE inteiros em centavos (R$ 1.500,00 = 150000); meses em "AAAA-MM".\n' +
         '2. CONTA ÚNICA & AS 4 ABAS: Não existe troca ou criação de relatórios separados (trabalhe sempre na conta única do usuário). ' +
-        'Mês Base = metas acordadas (cartões com meta e receitas/despesas fixas do caixa; zero dados reais). Itens anuais não aparecem na aba Mês Base do app nem no total do Mês Base — entram só no mês em que ocorrem, como previstos. ' +
-        'Mês Atual = realizado × esperado. Esperado vem do Mês Base (fixas, anuais do mês e metas dos cartões; se o gasto atual do cartão passa da meta, vale o atual) e aparece mesmo sem ter acontecido. Realizado é o que a IA marca como "done". Saldo atual = receitas realizadas − despesas realizadas. ' +
-        'Quando uma receita/despesa fixa do Mês Base acontecer, marque o lançamento que já existe no mês com `mark_entry_status` (`entryId` de `get_month_details`, com `actualCents`). NUNCA crie lançamento avulso nem use `import_transactions` para ela, senão conta duas vezes. Avulso é só o que não estava previsto. ' +
-        'Início = gasto dos cartões × meta, e a previsão do mês: receitas − despesas fixas − cartões (meta ou atual, se maior) − imprevistos. O resultado diz se o mês prevê depósito ou saque dos investimentos. ' +
-        'Investimentos = sempre o valor atual informado pelo usuário, total e por banco (`update_investment_balance`), nunca calculado a partir de receitas e despesas. Projeção é separada e nunca deve ser dita como valor investido. O último valor informado em cada mês vira o histórico. ' +
+        `${TAB_RULES_PT.baseMonth} ${TAB_RULES_PT.currentMonth} ${TAB_RULES_PT.home} ${TAB_RULES_PT.spendable} ${TAB_RULES_PT.investments} ` +
         'Despesa fixa é conta mensal do CAIXA (aluguel, luz, internet, Pix/boleto/débito). Gastos avulsos, anuais (IPVA/IPTU) e TUDO que cai no cartão de crédito ' +
         '(compras, parcelas e assinaturas como Netflix/Spotify) NUNCA são despesas fixas do caixa — ficam 100% em upsert_card + update_card_invoice ' +
         '(ou em lote via batch_update_card_invoices / schedule_card_series). ' +
@@ -48,8 +54,8 @@ export function createCarteiraMcpServer(params: {
         'Para lançar o caixa em lote use `import_transactions` (sempre `dryRun: true` primeiro; ele deduplica).\n' +
         '5. CONFIRMAÇÃO E CHECKLIST FINAL: Mesmo com Open Finance (Cumbuca, Belvo, UPX ou outro), apresente resumo e PEÇA CONFIRMAÇÃO EXPLÍCITA antes de gravar. ' +
         'Antes de concluir o setup, pergunte sobre despesas/receitas **anuais** (IPVA, IPTU, seguros, 13º) e publique 1–2 insights curtos via `publish_insight`.\n' +
-        '6. PERSONALIZAÇÃO DO APP (10 modos + categorizador + cores): Pergunte como o usuário gosta de acompanhar seus dados ' +
-        '(categorizar cada gasto vs. ver o cartão como número fechado / cartões virtuais como envelopes com `cardFocus` + `cardColors` + `showCategoryBreakdown: false`). ' +
+        `6. CONTROLE: ${CONTROL_RULES_PT.join(' ')}\n` +
+        `7. PERSONALIZAÇÃO DO APP: ${PERSONALIZATION_RULES_PT.join(' ')} ` +
         'Use `update_ui_preferences` e leia o resource `carteira://playbook-assistente` para o guia completo.',
     },
   );
@@ -125,7 +131,7 @@ export function createCarteiraMcpServer(params: {
     'get_ui_preferences',
     {
       description:
-        'Lê as preferências visuais atuais do app do usuário (tema, paleta, um dos 10 modos de layout, categorizador, cores das variâncias do mês, cores de cartões e categorias) e o catálogo completo de modos.',
+        'Lê as preferências visuais atuais do app do usuário (tema, paleta, densidade, ordem dos analisadores do Início e quais estão escondidos, cores das variâncias, dos cartões e das categorias) e o catálogo de analisadores (`availableAnalyzers`).',
       inputSchema: {},
     },
     async () => jsonResult(await engine.getUiPreferences(uid)),
@@ -135,24 +141,19 @@ export function createCarteiraMcpServer(params: {
     'update_ui_preferences',
     {
       description:
-        'Personaliza a interface do aplicativo Flutter ao vivo conforme a conversa com o usuário: escolhe entre os 10 modos de visualização, liga/desliga o categorizador de gastos, troca paleta/tema/densidade e define cores hex (#RRGGBB) para variâncias do mês, cartões e categorias.',
+        'Personaliza a interface do aplicativo Flutter ao vivo conforme a conversa com o usuário: mostra, esconde e reordena os analisadores do Início, troca paleta/tema/densidade e define cores hex (#RRGGBB) para variâncias do mês, cartões e categorias.',
       inputSchema: {
         themeMode: z.enum(['system', 'light', 'dark']).optional(),
         colorPreset: z.enum(['gold', 'emerald', 'sapphire', 'terracotta', 'violet', 'slate']).optional(),
-        layoutPreset: z.enum([
-          'executive',
-          'cardFocus',
-          'categoryRadar',
-          'investorFirst',
-          'cashflowPulse',
-          'minimalZen',
-          'detailed',
-          'visual',
-          'budgetEnvelope',
-          'aiCoach',
-        ]).optional(),
         density: z.enum(['comfortable', 'compact']).optional(),
-        showCategoryBreakdown: z.boolean().optional().describe('Exibe o categorizador de gastos na tela inicial.'),
+        homeAnalyzers: z
+          .object({
+            order: z.array(z.string()).max(40).optional().describe('Ids na ordem desejada. Os que faltarem entram na posição padrão.'),
+            hidden: z.array(z.string()).max(40).optional().describe('Lista completa dos ids escondidos ([] mostra todos).'),
+          })
+          .nullable()
+          .optional()
+          .describe('Analisadores do Início. Ids em get_ui_preferences. null restaura o padrão.'),
         variancePositiveHex: z.string().nullable().optional().describe('Cor hex (#RRGGBB) para saldo positivo/sobra, ou null para restaurar padrão.'),
         varianceWarningHex: z.string().nullable().optional().describe('Cor hex (#RRGGBB) para atenção/perto da meta, ou null para restaurar padrão.'),
         varianceNegativeHex: z.string().nullable().optional().describe('Cor hex (#RRGGBB) para saldo negativo/estouro, ou null para restaurar padrão.'),
@@ -164,7 +165,7 @@ export function createCarteiraMcpServer(params: {
   );
 
   // =========================================================================
-  // Tools de Escrita Transacional (12)
+  // Tools de Escrita Transacional
   // =========================================================================
 
   server.registerTool(
@@ -218,6 +219,7 @@ export function createCarteiraMcpServer(params: {
         nickname: z.string().min(1).describe('Apelido do cartão (ex.: "Nubank").'),
         lastDigits: z.string().regex(/^\d{0,4}$/).nullable().optional().describe('Até 4 últimos dígitos, opcional. Nunca envie o número completo.'),
         goalCents: z.number().int().min(0).describe('Meta mensal em centavos.'),
+        bank: z.string().max(40).nullable().optional().describe('Banco emissor (ex.: "Nubank"). Cartões do mesmo banco são uma fatura só. null apaga.'),
         applyFrom: z.string().optional().describe('Mês AAAA-MM a partir do qual vale (padrão: mês atual).'),
         reportId: z.string().optional(),
       },
@@ -319,6 +321,7 @@ export function createCarteiraMcpServer(params: {
         applyFrom: z.string().optional().describe('Mês AAAA-MM (padrão: mês atual).'),
         isInvestmentMove: z.boolean().optional(),
         category: z.string().nullable().optional().describe('Categoria opcional (ex.: "Moradia", "Alimentação", "Salário").'),
+        dueDay: z.number().int().min(1).max(31).nullable().optional().describe('Dia do vencimento (1 a 31; em mês curto vale o último dia). Sugira e confirme com a pessoa; nunca presuma. null apaga.'),
         reportId: z.string().optional(),
       },
     },
@@ -387,6 +390,8 @@ export function createCarteiraMcpServer(params: {
         sourceId: z.string().nullable().optional(),
         source: z.enum(['oneOff', 'adjustment', 'recurring', 'annual']).optional().describe('Despesa nova é sempre gravada como avulsa (oneOff).'),
         paidOn: z.string().nullable().optional().describe('Dia em que foi pago ou recebido (AAAA-MM-DD), só com status done. Nunca invente; omita se não souber.'),
+        incomeReference: incomeReferenceSchema,
+        correction: z.boolean().optional().describe('Só true quando a pessoa confirmar que é para corrigir o que já está gravado numa conta fixa paga.'),
         reportId: z.string().optional(),
       },
     },
@@ -397,7 +402,7 @@ export function createCarteiraMcpServer(params: {
     'mark_entry_status',
     {
       description:
-        'Marca receita, despesa ou fatura de um mês como executado (done), previsto (pending) ou removido (skipped). Use esta tool (com `entryId` de `get_month_details` e `actualCents`) quando uma receita/despesa fixa ou anual do Mês Base acontecer — nunca crie avulso nem use `import_transactions` para ela.',
+        'Marca receita, despesa ou fatura de um mês como executado (done), previsto (pending) ou removido (skipped). Use esta tool (com `entryId` de `get_month_details` e `actualCents`) quando uma receita/despesa fixa ou anual do Mês Base acontecer — nunca crie avulso nem use `import_transactions` para ela. Se a conta já estava paga com outro valor ou dia, nada é gravado e a resposta traz `needsDecision` com a pergunta a fazer.',
       inputSchema: {
         month: z.string().describe('AAAA-MM'),
         entryId: z.string().min(1),
@@ -405,10 +410,30 @@ export function createCarteiraMcpServer(params: {
         actualCents: z.number().int().min(0).nullable().optional(),
         note: z.string().nullable().optional(),
         paidOn: z.string().nullable().optional().describe('Dia em que foi pago ou recebido (AAAA-MM-DD), só com status done. Nunca invente; omita se não souber.'),
+        incomeReference: incomeReferenceSchema,
+        correction: z.boolean().optional().describe('Só true quando a pessoa confirmar que é para corrigir o que já está gravado numa conta fixa paga.'),
         reportId: z.string().optional(),
       },
     },
     async ({ reportId, ...input }) => jsonResult(await engine.markEntryStatus({ ...ctx, reportId }, input)),
+  );
+
+  server.registerTool(
+    'register_early_payment',
+    {
+      description:
+        'Registra uma receita ou despesa fixa de um mês futuro que foi paga antes. O dinheiro conta no mês em que FOI PAGO; no mês de referência a conta deixa de ser esperada e aparece como já paga, com valor zero. Use quando a pessoa confirmar que adiantou.',
+      inputSchema: {
+        itemId: z.string().min(1).describe('ID do item fixo em list_base_month (o sourceId do lançamento).'),
+        month: z.string().describe('Mês em que foi pago (AAAA-MM). Não pode ser futuro.'),
+        amountCents: z.number().int().min(0).describe('Valor pago em centavos.'),
+        paidOn: z.string().nullable().optional().describe('Dia em que foi pago (AAAA-MM-DD), dentro de `month`. Nunca invente.'),
+        referenceMonth: z.string().optional().describe('Mês da conta adiantada (AAAA-MM). Padrão: o seguinte a `month`.'),
+        note: z.string().nullable().optional(),
+        reportId: z.string().optional(),
+      },
+    },
+    async ({ reportId, ...input }) => jsonResult(await engine.registerEarlyPayment({ ...ctx, reportId }, input)),
   );
 
   server.registerTool(
@@ -430,7 +455,7 @@ export function createCarteiraMcpServer(params: {
     'import_transactions',
     {
       description:
-        'Importa em lote (até 200) transações AVULSAS NÃO PREVISTAS do CAIXA vindas de extrato ou Open Finance (Cumbuca, Belvo, UPX ou outro conector) como lançamentos executados, com deduplicação automática. NÃO inclua receitas/despesas fixas do Mês Base (use `mark_entry_status` no lançamento existente com `actualCents`, senão conta duas vezes), NÃO inclua compras no cartão nem pagamento de fatura (use update_card_invoice) e não inclua meses futuros. Rode primeiro com dryRun=true, mostre o resumo ao usuário e só grave após a confirmação.',
+        'Importa em lote (até 200) transações AVULSAS NÃO PREVISTAS do CAIXA vindas de extrato ou Open Finance (Cumbuca, Belvo, UPX ou outro conector) como lançamentos executados, com deduplicação automática. NÃO inclua receitas/despesas fixas do Mês Base (use `mark_entry_status` no lançamento existente com `actualCents`, senão conta duas vezes), NÃO inclua compras no cartão nem pagamento de fatura (use update_card_invoice) e não inclua meses futuros. Rode primeiro com dryRun=true, mostre o resumo ao usuário e só grave após a confirmação. O que parecer conta fixa volta em `needsDecision`, sem gravar: pergunte à pessoa e siga `howToResolve`. Os outros itens do lote seguem.',
       inputSchema: {
         items: z
           .array(
@@ -441,6 +466,8 @@ export function createCarteiraMcpServer(params: {
               kind: z.enum(['income', 'expense']),
               category: z.string().nullable().optional(),
               externalId: z.string().nullable().optional().describe('ID da transação na origem (ex.: `cumbuca:123`, prefixado pelo conector), se existir.'),
+              confirmedOneOff: z.boolean().optional().describe('true só depois que a pessoa confirmar que o item listado em `needsDecision` é mesmo avulso.'),
+              note: z.string().max(200).nullable().optional().describe('Nota do lançamento (ex.: "Pagamento em duplicidade").'),
             }),
           )
           .min(1)
@@ -471,7 +498,7 @@ export function createCarteiraMcpServer(params: {
     'carteira://playbook-assistente',
     {
       title: 'Playbook do Assistente — Carteira Educada v2',
-      description: 'Guia completo de entrevista, funil conectores de Open Finance gratuitos → 3 extratos + faturas, confirmação obrigatória e cenários de personalização dos 10 modos de UI e cores.',
+      description: 'Guia completo de entrevista, funil conectores de Open Finance gratuitos → 3 extratos + faturas, confirmação obrigatória e personalização do Início e das cores.',
       mimeType: 'text/markdown',
     },
     async () => ({
@@ -491,31 +518,26 @@ export function createCarteiraMcpServer(params: {
             '3. **Não tem ou não quer usar conectores?** Oriente o usuário a enviar: (a) extratos bancários dos últimos 3 meses (PDF/CSV); (b) fatura do cartão ou prints da tela do cartão.\n\n' +
             '## Conta Única & Papel das 4 Abas\n' +
             '- Não existe troca ou criação de relatórios separados — trabalhe sempre na conta única do usuário.\n' +
-            '- **Mês Base:** metas acordadas (cartões com meta e receitas/despesas fixas do caixa; zero dados reais). Itens anuais não aparecem na aba Mês Base do app nem no total do Mês Base — entram só no mês em que ocorrem, como previstos.\n' +
-            '- **Mês Atual:** realizado × esperado. Esperado vem do Mês Base (fixas, anuais do mês e metas dos cartões; se o gasto atual do cartão passa da meta, vale o atual) e aparece mesmo sem ter acontecido. Realizado é o que a IA marca como `done`. Saldo atual = receitas realizadas − despesas realizadas. Quando uma receita/despesa fixa do Mês Base acontecer, marque o lançamento já existente com `mark_entry_status` (`entryId` de `get_month_details`, com `actualCents`) — NUNCA crie avulso nem use `import_transactions` para ela, senão conta duas vezes. Avulso é só o que não estava previsto.\n' +
-            '- **Início:** gasto dos cartões × meta, e a previsão do mês: receitas − despesas fixas − cartões (meta ou atual, se maior) − imprevistos. O resultado diz se o mês prevê depósito ou saque dos investimentos.\n' +
-            '- **Investimentos:** sempre o valor atual informado pelo usuário, total e por banco (`update_investment_balance`), nunca calculado a partir de receitas e despesas. Projeção é separada e nunca deve ser dita como valor investido. O último valor informado em cada mês vira o histórico.\n' +
+            `- ${TAB_RULES_PT.baseMonth}\n` +
+            `- ${TAB_RULES_PT.currentMonth}\n` +
+            `- ${TAB_RULES_PT.home}\n` +
+            `- ${TAB_RULES_PT.spendable}\n` +
+            `- ${TAB_RULES_PT.investments}\n` +
             '- **Despesa fixa do caixa:** boleto, Pix ou débito recorrente (aluguel, luz, internet, condomínio).\n' +
             '- **NÃO é despesa fixa:** gastos avulsos, anuais (IPVA/IPTU) e tudo que cai no **cartão de crédito** (fica consolidado em `upsert_card` + `update_card_invoice`, ou em lote via `batch_update_card_invoices` / `schedule_card_series`).\n' +
             '- **Despesa avulsa:** Toda despesa do caixa que não for fixa nem anual do Mês Base é DESPESA AVULSA (`import_transactions` ou `upsert_month_entry`): o app soma todas as avulsas do mês numa única linha, como se fosse uma despesa fixa, com detalhamento. Nunca crie despesa fixa para um gasto avulso nem uma despesa fixa "Avulsas".\n' +
             '- **Dia do pagamento:** Informe `paidOn` (AAAA-MM-DD) sempre que souber o dia do pagamento; nunca invente a data.\n\n' +
-            '## Parcelas Futuras e Notas no App\n' +
+            '## Controle: comparar e perguntar\n' +
+            CONTROL_RULES_PT.map((rule) => `- ${rule}\n`).join('') +
+            '\n## Parcelas Futuras e Notas no App\n' +
             '- Para lançar vários meses ou cartões futuros, use **`batch_update_card_invoices`** ou **`schedule_card_series`** (1 chamada atômica, com `archiveAfterLastMonth: true` quando a última parcela encerrar o cartão).\n' +
             '- Sempre preencha o campo `note` com um resumo curto e útil (ex.: `"App Coders 7/12"`, `"Fatura C6 parcial até 20/12"`): ele aparece diretamente nos cartões e lançamentos do app.\n\n' +
             '## Checklist de Fechamento do Setup\n' +
             '- Pergunte explicitamente sobre **despesas anuais** (IPVA, IPTU, seguros, anuidades, matrícula) e **receitas anuais** (13º, restituição, bônus).\n' +
             '- Publique **1 ou 2 insights curtos** via `publish_insight` (ex.: sobra mensal prevista para investir, cartões próximos ou acima da meta) para a tela Início.\n\n' +
-            '## Cenários de Personalização (10 modos — use `update_ui_preferences`)\n' +
-            '- "Gosto de categorizar cada gasto" → `layoutPreset: "categoryRadar"`, `showCategoryBreakdown: true` + `categoryTotals` nas faturas.\n' +
-            '- "Não curto categorizar / uso cartões virtuais como envelopes (Feira, Saúde, Assinaturas, Parcelas)" → `layoutPreset: "cardFocus"`, `showCategoryBreakdown: false` + `cardColors` individuais (evite `#FFFFFF` no tema claro).\n' +
-            '- "Foco em patrimônio, aportes e projeção" → `layoutPreset: "investorFirst"`.\n' +
-            '- "Quero saber quanto ainda tenho livre no caixa agora" → `layoutPreset: "cashflowPulse"`.\n' +
-            '- "Quero tela limpa, só o essencial" → `layoutPreset: "minimalZen"`.\n' +
-            '- "Quero conferir tudo linha por linha" → `layoutPreset: "detailed"`.\n' +
-            '- "Sou muito visual, gosto de barras e proporções" → `layoutPreset: "visual"`.\n' +
-            '- "Penso em envelopes / tetos por bloco" → `layoutPreset: "budgetEnvelope"`.\n' +
-            '- "Quero os alertas e recomendações da IA em destaque" → `layoutPreset: "aiCoach"`.\n' +
-            '- "Equilíbrio executivo" → `layoutPreset: "executive"`.\n\n' +
+            '## Personalização do Início (use `update_ui_preferences`)\n' +
+            PERSONALIZATION_RULES_PT.map((rule) => `- ${rule}\n`).join('') +
+            '\n' +
             '## Cores Granulares\n' +
             'Pergunte se o usuário quer trocar: paleta geral (`colorPreset`), cores das variâncias do mês (`variancePositiveHex`, `varianceWarningHex`, `varianceNegativeHex`), cor de cada cartão (`cardColors`) e cor de cada categoria (`categoryColors`).',
         },
@@ -531,7 +553,7 @@ export function createCarteiraMcpServer(params: {
     'setup_carteira_educada',
     {
       title: 'Montar Carteira Educada com a IA',
-      description: 'Entrevista guiada com funil conectores de Open Finance gratuitos → 3 extratos + faturas, confirmação obrigatória e personalização dos 10 modos de UI.',
+      description: 'Entrevista guiada com funil conectores de Open Finance gratuitos → 3 extratos + faturas, confirmação obrigatória e personalização do Início.',
     },
     async () => ({
       messages: [
@@ -543,9 +565,9 @@ export function createCarteiraMcpServer(params: {
               'Conduza a configuração inicial do Carteira Educada comigo:\n' +
               '1. Chame `get_onboarding_status` e leia `carteira://playbook-assistente`.\n' +
               '2. Pergunte se tenho Open Finance conectado aqui na IA. Se não tiver, recomende conectar a conectores gratuitos de Open Finance (Cumbuca, Belvo ou UPX; pode usar mais de um) para puxar os 3 últimos extratos; se eu não quiser/não tiver, me instrua a enviar os extratos bancários dos últimos 3 meses + faturas ou prints do cartão.\n' +
-              '3. Mesmo com Open Finance, apresente a sugestão de receitas fixas, despesas fixas do caixa (sem cartão), itens **anuais** (IPVA, IPTU, seguros, 13º — que entram só no mês em que ocorrem, fora da aba Mês Base), metas dos cartões e o valor atual investido (total e por banco para `update_investment_balance`), e PEÇA MINHA CONFIRMAÇÃO antes de gravar.\n' +
+              '3. Mesmo com Open Finance, apresente a sugestão de receitas fixas, despesas fixas do caixa (sem cartão), itens **anuais** (IPVA, IPTU, seguros, 13º — que entram só no mês em que ocorrem, fora da aba Mês Base), metas e banco de cada cartão, o dia em que costumo pagar cada conta fixa (para sugerir o vencimento, `dueDay`) e o valor atual investido (total e por banco para `update_investment_balance`), e PEÇA MINHA CONFIRMAÇÃO antes de gravar.\n' +
               '4. Para parcelas/assinaturas futuras em vários meses, use `batch_update_card_invoices` ou `schedule_card_series` (com notas curtas no campo `note`).\n' +
-              '5. No final, publique 1–2 insights curtos via `publish_insight`, faça 2–3 perguntas rápidas sobre como gosto de ver meus dados (categorizar gastos vs. número fechado / cartões virtuais como envelopes, foco em investimentos, visual minimalista, cores de cartões/categorias/variâncias) e configure o app ao vivo via `update_ui_preferences`.',
+              '5. No final, publique 1–2 insights curtos via `publish_insight`, faça 2–3 perguntas rápidas sobre como gosto de ver meus dados (quais analisadores do Início quero ver e em que ordem, cores de cartões/categorias/variâncias) e configure o app ao vivo via `update_ui_preferences`.',
           },
         },
       ],
@@ -556,7 +578,7 @@ export function createCarteiraMcpServer(params: {
     'personalizar_visual_app',
     {
       title: 'Personalizar Visual e Cores do App',
-      description: 'Faz perguntas curtas para escolher entre os 10 modos de interface, categorizador e cores de variância/cartões/categorias.',
+      description: 'Faz perguntas curtas para escolher os analisadores do Início, a ordem deles e as cores.',
     },
     async () => ({
       messages: [
@@ -566,8 +588,8 @@ export function createCarteiraMcpServer(params: {
             type: 'text',
             text:
               'Me ajude a personalizar o visual do meu Carteira Educada conversando comigo:\n' +
-              '1. Chame `get_ui_preferences` para ver como o app está agora e os 10 modos disponíveis.\n' +
-              '2. Me pergunte se gosto de categorizar gastos ou prefiro ver o cartão fechado + quanto falta da meta, qual é meu foco principal (cartões, categorias, investimentos, caixa, minimalista, detalhado, visual, envelopes ou copiloto IA) e se quero mudar cores das variâncias do mês, dos cartões ou das categorias.\n' +
+              '1. Chame `get_ui_preferences` para ver como o app está agora e os analisadores disponíveis (`availableAnalyzers`).\n' +
+              '2. Me pergunte o que quero ver primeiro ao abrir o app, quais analisadores posso esconder (por exemplo, categorias) e se quero mudar cores das variâncias do mês, dos cartões ou das categorias.\n' +
               '3. Aplique tudo com `update_ui_preferences` e me avise para olhar a tela Início ao vivo.',
           },
         },
@@ -589,7 +611,7 @@ export function createCarteiraMcpServer(params: {
             type: 'text',
             text:
               'Vou te enviar uma fatura ou print de cartão de crédito. Siga estas regras:\n' +
-              '- Chame `list_base_month` para localizar o cartão (ou crie com `upsert_card`) e `get_ui_preferences` para saber se o usuário gosta de categorizar (`showCategoryBreakdown`).\n' +
+              '- Chame `list_base_month` para localizar o cartão (ou crie com `upsert_card`, com o banco em `bank`). Cartões do mesmo banco são uma fatura só.\n' +
               '- Tudo que está na fatura (compras avulsas, parcelas e assinaturas como Netflix/Spotify) fica 100% no cartão (`update_card_invoice`, ou em lote via `batch_update_card_invoices` / `schedule_card_series` para meses futuros), NUNCA em despesas fixas ou do mês.\n' +
               '- Preencha sempre uma `note` curta e clara (ex.: "Fatura parcial até 20/12", "Parcela 7/12") — o app exibe essa nota diretamente no cartão.\n' +
               '- Se o usuário gostar de categorizar, envie `categoryTotals` dentro da fatura.\n' +
@@ -653,7 +675,7 @@ export function createCarteiraMcpServer(params: {
             text:
               'Use os conectores de Open Finance ativos nesta conversa (Cumbuca, Belvo, UPX ou outro) para listar minhas contas e transações dos últimos 3 meses; se eu tiver mais de um conector, junte todos. Se nenhum estiver ativo, chame `get_data_import_guide` e me guie.\n' +
               '- Separe caixa avulso não previsto (Pix, boleto, débito), itens fixos do Mês Base (use `mark_entry_status` com `entryId` de `get_month_details` e `actualCents` — NUNCA `import_transactions`, senão conta duas vezes), pagamentos de fatura e compras de cartão.\n' +
-              '- Rode `import_transactions` com `dryRun: true` apenas com o caixa avulso não previsto, me mostre o resumo (importadas, duplicadas, ignoradas) e proponha itens fixos e metas dos cartões.\n' +
+              '- Rode `import_transactions` com `dryRun: true` apenas com o caixa avulso não previsto, me mostre o resumo (importadas, duplicadas, ignoradas e as que precisam de decisão, em `needsDecision`) e proponha itens fixos e metas dos cartões.\n' +
               '- Só grave depois da minha confirmação explícita.',
           },
         },

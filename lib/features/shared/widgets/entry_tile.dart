@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/money/money.dart';
 import '../../../design_system/design_system.dart';
 import '../../../domain/models/models.dart';
+import '../../../domain/rules/card_banks.dart';
 import '../../../domain/rules/month_summary.dart';
 
 /// Linha somente leitura do fluxo do mês. O que já aconteceu leva o check e
@@ -107,22 +108,33 @@ class EntryTile extends StatelessWidget {
   final VoidCallback? onTap;
 
   String get _statusLabel {
+    if (entry.isPaidEarly) {
+      final month = entry.paidInMonthKey!.label;
+      return entry.kind == EntryKind.income
+          ? 'Já recebida em $month'
+          : 'Já paga em $month';
+    }
     if (entry.isDone) return 'Executado';
     return entry.kind == EntryKind.income ? 'A receber' : 'A pagar';
   }
 
   @override
   Widget build(BuildContext context) {
+    final reference = entry.incomeReference?.label ?? '';
     final parts = [
       _statusLabel,
-      if (entry.isMoved) 'de ${entry.referenceMonthKey!.label}',
+      if (entry.isMoved)
+        entry.kind == EntryKind.expense
+            ? 'adiantada de ${entry.referenceMonthKey!.label}'
+            : 'de ${entry.referenceMonthKey!.label}',
+      if (reference.isNotEmpty) 'Referente a $reference',
       ?subtitle,
     ];
     return FlowTile(
       title: entry.name,
       status: parts.join(' · '),
-      amountCents: entry.forecastCents,
-      done: entry.isDone,
+      amountCents: entry.isPaidEarly ? 0 : entry.forecastCents,
+      done: entry.isDone || entry.isPaidEarly,
       note: entry.note,
       onTap: onTap,
     );
@@ -153,41 +165,31 @@ class OneOffExpensesTile extends StatelessWidget {
   }
 }
 
-/// Linha consolidada dos cartões de crédito do mês.
-class CardsTile extends StatelessWidget {
-  const CardsTile({super.key, required this.summary, this.onTap});
+/// Linha da fatura de um banco no Mês atual (valor real, sem meta).
+class BankInvoiceTile extends StatelessWidget {
+  const BankInvoiceTile({super.key, required this.invoice, this.onTap});
 
-  final MonthSummary summary;
+  final BankInvoice invoice;
   final VoidCallback? onTap;
+
+  String get _status {
+    if (invoice.isPaid) return 'Executado';
+    final total = invoice.cards.length;
+    final paid = invoice.cards.where((c) => c.entry.isDone).length;
+    return [
+      'Em aberto',
+      if (total > 1) '$total cartões',
+      if (paid > 0) '$paid de $total pagas',
+    ].join(' · ');
+  }
 
   @override
   Widget build(BuildContext context) {
-    final cards = summary.cards;
-    final paidCount = cards.where((c) => c.entry.isDone).length;
-    final allPaid = cards.isNotEmpty && paidCount == cards.length;
-    if (allPaid) {
-      return FlowTile(
-        title: 'Cartões de crédito',
-        status: 'Executado',
-        amountCents: summary.paidInvoicesCents,
-        done: true,
-        onTap: onTap,
-      );
-    }
-
-    final goalCents = summary.cardsProgress.goalCents;
-    final spent = formatCents(summary.cardsSpentCents);
-    final base = summary.invoicesCents > goalCents
-        ? 'Acima da meta de ${formatCents(goalCents)} · gasto atual $spent'
-        : 'Soma das metas · gasto atual $spent';
-    final status = paidCount > 0
-        ? '$base · $paidCount de ${cards.length} faturas pagas'
-        : base;
     return FlowTile(
-      title: 'Cartões de crédito',
-      status: status,
-      amountCents: summary.invoicesCents,
-      done: false,
+      title: invoice.label,
+      status: _status,
+      amountCents: invoice.spentCents,
+      done: invoice.isPaid,
       onTap: onTap,
     );
   }

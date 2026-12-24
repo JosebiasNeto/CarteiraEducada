@@ -42,6 +42,7 @@ export const USAGE_TOOLS: ReadonlySet<string> = new Set([
   'archive_annual_item',
   'upsert_month_entry',
   'mark_entry_status',
+  'register_early_payment',
   'import_transactions',
 ]);
 

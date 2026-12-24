@@ -7,6 +7,7 @@ import '../../../app/setup.dart';
 import '../../../data/platform/ai_launcher.dart';
 import '../../../design_system/design_system.dart';
 import '../../../domain/rules/ai_connect_links.dart';
+import '../widgets/ai_prompt_launcher.dart';
 
 /// Tela de conexão com Claude e ChatGPT: abre a IA escolhida já com um prompt
 /// guiado que orienta a própria IA a acompanhar o usuário na conexão do MCP.
@@ -21,8 +22,8 @@ class ConnectAiScreen extends StatelessWidget {
       'Conecte no meu Carteira Educada via MCP, chame `get_onboarding_status`, leia `carteira://playbook-assistente` e me guie passo a passo (confirmando cada item antes de gravar) para montar meu mês base, cartões com metas e despesas anuais.',
     ),
     (
-      'Personalizar visual e 10 modos do app',
-      'Chame `get_ui_preferences` no meu Carteira Educada, me faça perguntas curtas sobre como prefiro enxergar meus dados (categorizar gastos vs. número fechado do cartão, foco em investimentos, minimalista, cores de variância/cartões/categorias) e aplique ao vivo com `update_ui_preferences`.',
+      'Personalizar o Início e as cores',
+      'Chame `get_ui_preferences` no meu Carteira Educada, me faça perguntas curtas sobre o que quero ver primeiro no Início, quais analisadores posso esconder e quais cores prefiro (variâncias, cartões e categorias) e aplique ao vivo com `update_ui_preferences`.',
     ),
     (
       'Processar fatura ou print do cartão',
@@ -67,7 +68,7 @@ class ConnectAiScreen extends StatelessWidget {
                     foregroundColor: AppPalette.ink,
                   ),
                   onPressed: () => unawaited(
-                    _launchAi(
+                    launchAi(
                       context,
                       target: AiAppTarget.claude,
                       prompt: buildClaudeOnboardingPrompt(),
@@ -85,7 +86,7 @@ class ConnectAiScreen extends StatelessWidget {
                     side: BorderSide(color: colors.heroBorder),
                   ),
                   onPressed: () => unawaited(
-                    _launchAi(
+                    launchAi(
                       context,
                       target: AiAppTarget.chatGpt,
                       prompt: buildChatGptOnboardingPrompt(),
@@ -221,7 +222,7 @@ class ConnectAiScreen extends StatelessWidget {
                     OutlinedButton.icon(
                       key: const Key('connector-help-claude'),
                       onPressed: () => unawaited(
-                        _launchAi(
+                        launchAi(
                           context,
                           target: AiAppTarget.claude,
                           prompt: buildConnectorGuidePrompt(),
@@ -236,7 +237,7 @@ class ConnectAiScreen extends StatelessWidget {
                     OutlinedButton.icon(
                       key: const Key('connector-help-chatgpt'),
                       onPressed: () => unawaited(
-                        _launchAi(
+                        launchAi(
                           context,
                           target: AiAppTarget.chatGpt,
                           prompt: buildConnectorGuidePrompt(),
@@ -254,7 +255,7 @@ class ConnectAiScreen extends StatelessWidget {
                 FilledButton.icon(
                   key: const Key('connector-import-claude'),
                   onPressed: () => unawaited(
-                    _launchAi(
+                    launchAi(
                       context,
                       target: AiAppTarget.claude,
                       prompt: buildOpenFinanceImportPrompt(),
@@ -268,7 +269,7 @@ class ConnectAiScreen extends StatelessWidget {
                 OutlinedButton.icon(
                   key: const Key('connector-import-chatgpt'),
                   onPressed: () => unawaited(
-                    _launchAi(
+                    launchAi(
                       context,
                       target: AiAppTarget.chatGpt,
                       prompt: buildOpenFinanceImportPrompt(),
@@ -312,7 +313,7 @@ class ConnectAiScreen extends StatelessWidget {
                     OutlinedButton.icon(
                       key: const Key('statements-import-claude'),
                       onPressed: () => unawaited(
-                        _launchAi(
+                        launchAi(
                           context,
                           target: AiAppTarget.claude,
                           prompt: buildStatementsImportPrompt(),
@@ -327,7 +328,7 @@ class ConnectAiScreen extends StatelessWidget {
                     OutlinedButton.icon(
                       key: const Key('statements-import-chatgpt'),
                       onPressed: () => unawaited(
-                        _launchAi(
+                        launchAi(
                           context,
                           target: AiAppTarget.chatGpt,
                           prompt: buildStatementsImportPrompt(),
@@ -393,7 +394,7 @@ class ConnectAiScreen extends StatelessWidget {
                     children: [
                       OutlinedButton.icon(
                         onPressed: () => unawaited(
-                          _launchAi(
+                          launchAi(
                             context,
                             target: AiAppTarget.claude,
                             prompt: body,
@@ -405,7 +406,7 @@ class ConnectAiScreen extends StatelessWidget {
                       ),
                       OutlinedButton.icon(
                         onPressed: () => unawaited(
-                          _launchAi(
+                          launchAi(
                             context,
                             target: AiAppTarget.chatGpt,
                             prompt: body,
@@ -432,23 +433,6 @@ class ConnectAiScreen extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  Future<void> _launchAi(
-    BuildContext context, {
-    required AiAppTarget target,
-    required String prompt,
-    required Uri uri,
-  }) async {
-    await Clipboard.setData(ClipboardData(text: prompt));
-    final opened = await getIt<AiLauncher>().openUrl(uri, target: target);
-    if (!context.mounted) return;
-    final message = opened
-        ? 'Abrindo ${target.displayName} (prompt copiado — se não preencher, basta colar).'
-        : 'Prompt copiado. Abra o ${target.displayName} e cole na conversa.';
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _openLink(BuildContext context, Uri uri) async {

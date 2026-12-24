@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/money/money.dart';
 import '../../../design_system/design_system.dart';
+import '../../../domain/rules/card_banks.dart';
 import '../../../domain/rules/card_rules.dart';
 import '../../../domain/rules/month_summary.dart';
 
@@ -10,17 +11,20 @@ class CardGoalsCard extends StatelessWidget {
   const CardGoalsCard({
     super.key,
     required this.summary,
+    required this.invoices,
     this.cardColors = const {},
   });
 
   final MonthSummary summary;
+
+  /// Os mesmos cartões, juntos por banco.
+  final List<BankInvoice> invoices;
   final Map<String, String> cardColors;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
-    final cards = summary.cards;
     return AppCard(
       tone: AppCardTone.hero,
       child: ExpansionTile(
@@ -38,31 +42,58 @@ class CardGoalsCard extends StatelessWidget {
         title: _GoalBar(
           key: const Key('goals-total'),
           title: 'Metas dos cartões',
-          titleStyle: textTheme.titleLarge?.copyWith(color: colors.heroOnSurface),
+          titleStyle: textTheme.titleLarge?.copyWith(
+            color: colors.heroOnSurface,
+          ),
           progress: summary.cardsProgress,
           height: 12,
         ),
         children: [
-          for (final c in cards) ...[
+          for (final bank in invoices) ...[
             Divider(height: 1, color: colors.heroBorder),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.xl,
-                vertical: AppSpacing.md,
-              ),
-              child: _GoalBar(
-                title: c.entry.isDone
-                    ? '${c.entry.name} · paga'
-                    : c.entry.name,
-                titleStyle: textTheme.titleSmall?.copyWith(
-                  color: colors.heroOnSurface,
+            if (invoices.length > 1 || bank.cards.length > 1)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xl,
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                  0,
                 ),
-                progress: c.progress,
-                height: 7,
-                customColor: parseHexColor(cardColors[c.entry.name]),
-                note: c.entry.note,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        bank.label,
+                        style: AppTypography.eyebrow(colors.brandGold),
+                      ),
+                    ),
+                    Text(
+                      'Fatura ${formatCents(bank.spentCents)}',
+                      style: AppTypography.moneyRegular(colors.heroMuted)
+                          .copyWith(fontSize: 12.5),
+                    ),
+                  ],
+                ),
               ),
-            ),
+            for (final c in bank.cards)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.xl,
+                  vertical: AppSpacing.md,
+                ),
+                child: _GoalBar(
+                  title: c.entry.isDone
+                      ? '${c.entry.name} · paga'
+                      : c.entry.name,
+                  titleStyle: textTheme.titleSmall?.copyWith(
+                    color: colors.heroOnSurface,
+                  ),
+                  progress: c.progress,
+                  height: 7,
+                  customColor: parseHexColor(cardColors[c.entry.name]),
+                  note: c.entry.note,
+                ),
+              ),
           ],
         ],
       ),
@@ -146,9 +177,8 @@ class _GoalBar extends StatelessWidget {
             Text(
               '${formatCents(progress.spentCents)} de '
               '${formatCents(progress.goalCents)}',
-              style: AppTypography.moneyRegular(colors.heroMuted).copyWith(
-                fontSize: 12.5,
-              ),
+              style: AppTypography.moneyRegular(colors.heroMuted)
+                  .copyWith(fontSize: 12.5),
             ),
             Text(
               remaining < 0
@@ -166,10 +196,8 @@ class _GoalBar extends StatelessWidget {
             note!.trim(),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: colors.heroMuted,
-              fontSize: 12,
-            ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: colors.heroMuted, fontSize: 12),
           ),
         ],
       ],
@@ -177,9 +205,9 @@ class _GoalBar extends StatelessWidget {
   }
 }
 
-/// Estado vazio quando ainda não há cartões cadastrados via MCP.
-class CardGoalsEmpty extends StatelessWidget {
-  const CardGoalsEmpty({super.key, required this.onConnectAi});
+/// Início de quem ainda não tem dados: convida a conectar a IA.
+class HomeEmptyCard extends StatelessWidget {
+  const HomeEmptyCard({super.key, required this.onConnectAi});
 
   final VoidCallback onConnectAi;
 
@@ -193,20 +221,20 @@ class CardGoalsEmpty extends StatelessWidget {
       child: Column(
         children: [
           const AppIconBadge(
-            Icons.credit_card_rounded,
+            Icons.inventory_2_outlined,
             tone: AppBadgeTone.onHero,
             size: 48,
             iconSize: 24,
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
-            'Nenhum cartão cadastrado ainda',
+            'Seu Início começa com a sua IA',
             textAlign: TextAlign.center,
             style: textTheme.titleLarge?.copyWith(color: colors.heroOnSurface),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'Converse com sua IA via MCP (conector de Open Finance ou fatura em PDF/print) para criar seus cartões e metas.',
+            'Converse com ela (Open Finance, extrato ou fatura) para montar o Mês base e os cartões. Os analisadores aparecem conforme os dados chegam.',
             textAlign: TextAlign.center,
             style: textTheme.bodySmall?.copyWith(color: colors.heroMuted),
           ),

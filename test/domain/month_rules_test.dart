@@ -170,10 +170,10 @@ void main() {
       expect((s.forecastSpentCents, s.spentCents), (350000, 70000));
     });
 
-    test('fatura paga sem valor informado vale a meta', () {
+    test('fatura paga sem valor informado fica em zero, nunca na meta', () {
       final s = summary({card: (e) => e.copyWith(status: EntryStatus.done)});
-      expect(s.spentCents, 100000);
-      expect(s.cardsProgress.spentCents, 100000);
+      expect(s.spentCents, 0);
+      expect(s.cardsProgress.spentCents, 0);
     });
 
     test('receita prevista soma tudo; removido do mês fica fora', () {

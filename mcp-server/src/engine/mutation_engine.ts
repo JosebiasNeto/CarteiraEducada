@@ -13,11 +13,14 @@ import {
   computeMonthSummary,
   effectiveInvestmentSnapshots,
   generateMonthEntries,
+  groupInvoicesByBank,
   groupOneOffExpenses,
   investedAt,
+  looksLikeFixedEntry,
 } from '../domain/calculations.js';
 import {
   AnnualDoc,
+  assertHomeAnalyzerIds,
   CardDoc,
   ColorPreset,
   currentMonthKey,
@@ -25,14 +28,16 @@ import {
   DEFAULT_UI_PREFERENCES,
   EntryKind,
   EntryStatus,
+  dueDateIn,
   FlowKind,
   formatCents,
   formatMonth,
+  HOME_ANALYZERS,
+  IncomeReference,
   InsightDoc,
   InsightSeverity,
   InvestmentBankPosition,
   InvestmentSnapshotDoc,
-  LAYOUT_PRESET_CATALOG,
   LAYOUT_PRESETS,
   LayoutPreset,
   MonthDoc,
@@ -40,6 +45,7 @@ import {
   MutationDoc,
   MutationOp,
   nextMonthKey,
+  normalizeHomeAnalyzers,
   OnboardingState,
   OpenFinanceGuidanceStatus,
   parseMonth,
@@ -54,6 +60,7 @@ import {
   UiPreferencesDoc,
   UserProfileDoc,
 } from '../domain/types.js';
+import { CONTROL_RULES_PT, PERSONALIZATION_RULES_PT, TAB_RULES_PT } from '../guides/assistant_rules.js';
 import { DataStore, DocRecord, StoreTransaction } from './store.js';
 import { computeUndoCascade } from './undo_cascade.js';
 
@@ -78,6 +85,156 @@ function resolvePaidOn(
   return input === null ? null : parsePaidOn(input, nowIso);
 }
 
+/** Rótulo do que uma receita é. `undefined` mantém o que estava gravado. */
+export interface IncomeReferenceInput {
+  month?: string | null;
+  description?: string | null;
+}
+
+function resolveIncomeReference(
+  input: IncomeReferenceInput | null | undefined,
+  kind: EntryKind,
+  current: IncomeReference | null | undefined,
+): IncomeReference | null {
+  if (input === undefined) return current ?? null;
+  if (input === null) return null;
+  if (kind !== 'income') throw new Error('incomeReference só vale para receita.');
+  const monthKey = input.month ? parseMonth(input.month) : null;
+  const description = input.description?.trim().slice(0, 120) || null;
+  if (monthKey === null && description === null) {
+    throw new Error('Informe em incomeReference o mês de referência, a descrição ou os dois.');
+  }
+  return { monthKey, description };
+}
+
+/** Campo opcional: só entra no documento quando há o que gravar ou apagar. */
+function incomeReferenceField(
+  input: IncomeReferenceInput | null | undefined,
+  kind: EntryKind,
+  current: IncomeReference | null | undefined,
+): { incomeReference?: IncomeReference | null } {
+  const next = resolveIncomeReference(input, kind, current);
+  return next === null && current === undefined ? {} : { incomeReference: next };
+}
+
+/** O que a IA precisa perguntar antes de gravar. */
+export interface PaymentDecision {
+  needsDecision: true;
+  reason: 'already_paid' | 'paid_early';
+  month: string;
+  entryId: string;
+  name: string;
+  stored: { valueCents: number; paidOn: string | null; paidInMonth: string | null };
+  received: { valueCents: number | null; paidOn: string | null };
+  question: string;
+  options: Array<{ answer: string; action: string }>;
+}
+
+/** Interrompe a transação: nada é gravado e o resultado volta para a IA. */
+class NoWriteResult extends Error {
+  constructor(readonly result: unknown) {
+    super('Nada foi gravado.');
+  }
+}
+
+const DUPLICATE_NOTE = 'Pagamento em duplicidade';
+
+function isFixedEntry(e: MonthEntryDoc): boolean {
+  return e.kind !== 'card' && (e.source === 'recurring' || e.source === 'annual');
+}
+
+function buildPaymentDecision(
+  entry: MonthEntryDoc,
+  received: { valueCents: number | null; paidOn: string | null },
+): PaymentDecision {
+  const early = entry.paidInMonthKey ?? null;
+  const month = formatMonth(entry.monthKey);
+  const income = entry.kind === 'income';
+  const done = income ? 'recebida' : 'paga';
+  const question = early
+    ? `"${entry.name}" de ${month} já foi ${done} adiantada em ${formatMonth(early)}. ` +
+      `Este é um ${income ? 'recebimento' : 'pagamento'} em duplicidade ou uma correção?`
+    : `"${entry.name}" já está ${done} em ${month}. ` +
+      (income
+        ? 'Foi recebida em duplicidade ou é a do mês seguinte, adiantada?'
+        : 'Foi pago em duplicidade ou você adiantou o do mês seguinte?');
+  return {
+    needsDecision: true,
+    reason: early ? 'paid_early' : 'already_paid',
+    month,
+    entryId: entry.id,
+    name: entry.name,
+    stored: {
+      valueCents: entry.actualCents ?? entry.plannedCents,
+      paidOn: entry.paidOn ?? null,
+      paidInMonth: early ? formatMonth(early) : null,
+    },
+    received,
+    question,
+    options: [
+      {
+        answer: 'Duplicidade',
+        action:
+          `upsert_month_entry com kind "${entry.kind}", status "done", source "oneOff" ` +
+          `e note "${DUPLICATE_NOTE}", sem entryId.`,
+      },
+      ...(entry.source === 'recurring'
+        ? [
+            {
+              answer: 'Adiantou o de outro mês',
+              action: `register_early_payment com itemId "${entry.sourceId}" e o mês em que foi pago.`,
+            },
+          ]
+        : []),
+      {
+        answer: 'Era para corrigir ou completar o que já está gravado',
+        action: 'Repita a mesma chamada com correction: true.',
+      },
+    ],
+  };
+}
+
+/**
+ * Trava do pagamento repetido: conta fixa já paga só muda de valor ou de dia
+ * com `correction`. Fatura de cartão fica de fora.
+ */
+function guardRepeatedPayment(
+  existing: MonthEntryDoc,
+  input: {
+    status: EntryStatus;
+    actualCents?: number | null;
+    paidOn?: string | null;
+    correction?: boolean;
+  },
+  nowIso: string,
+): void {
+  // Dia inválido é erro, não dúvida.
+  resolvePaidOn(input.paidOn, input.status, existing.paidOn, nowIso);
+  if (input.correction || !isFixedEntry(existing)) return;
+  const received = { valueCents: input.actualCents ?? null, paidOn: input.paidOn ?? null };
+  if (existing.status === 'skipped' && existing.paidInMonthKey) {
+    if (input.status !== 'skipped') {
+      throw new NoWriteResult(buildPaymentDecision(existing, received));
+    }
+    return;
+  }
+  if (existing.status !== 'done' || input.status !== 'done') return;
+  const storedCents = existing.actualCents ?? existing.plannedCents;
+  const otherValue = typeof input.actualCents === 'number' && input.actualCents !== storedCents;
+  const otherDay = !!input.paidOn && input.paidOn !== (existing.paidOn ?? null);
+  if (otherValue || otherDay) throw new NoWriteResult(buildPaymentDecision(existing, received));
+}
+
+const earlyEntryId = (itemId: string, referenceKey: number) => `early_${itemId}_${referenceKey}`;
+
+/** De que itens depende um lançamento, para o Desfazer em cascata. */
+function entryDependencies(entryId: string): string[] {
+  const early = /^early_(.+)_(\d{6})$/.exec(entryId);
+  if (early) return [`recurring:${early[1]}`, `entry:${early[2]}:recurring_${early[1]}`];
+  const base = /^(card|recurring|annual)_(.+)$/.exec(entryId);
+  return base ? [`${base[1]}:${base[2]}`] : [];
+}
+
 class TxOpRecorder {
   private readonly ops: MutationOp[] = [];
   private readonly seenBefore = new Map<string, DocRecord | null>();
@@ -90,6 +247,12 @@ class TxOpRecorder {
       this.seenBefore.set(path, existing);
     }
     return this.seenBefore.get(path) ?? null;
+  }
+
+  /** O documento como está agora, já com o que esta transação gravou. */
+  async readNow(path: string): Promise<DocRecord | null> {
+    await this.readBefore(path);
+    return this.tx.get(path);
   }
 
   async set(path: string, data: DocRecord): Promise<void> {
@@ -234,7 +397,7 @@ export class MutationEngine {
   private async applyMutation<T>(params: {
     ctx: MutationContext;
     toolName: string;
-    summary: string;
+    summary: string | ((result: T) => string);
     entityKey: string;
     dependsOnEntities?: string[];
     mutate: (helpers: {
@@ -290,7 +453,7 @@ export class MutationEngine {
         createdAt: now,
         toolName: params.toolName,
         clientName,
-        summary: params.summary,
+        summary: typeof params.summary === 'function' ? params.summary(result) : params.summary,
         entityKey: params.entityKey,
         dependsOnEntities: params.dependsOnEntities ?? [],
         ops,
@@ -308,6 +471,22 @@ export class MutationEngine {
 
       return notice ? { reportId, mutation, result, notice } : { reportId, mutation, result };
     });
+  }
+
+  /**
+   * Como `applyMutation`, mas `mutate` pode desistir com `NoWriteResult`: aí a
+   * transação inteira é descartada (nem mutação, nem período de uso).
+   */
+  private async applyOrAsk<T, D>(
+    params: Parameters<typeof this.applyMutation<T>>[0],
+  ): Promise<{ reportId: string; mutation: MutationDoc | null; result: T | D; notice?: string }> {
+    try {
+      return await this.applyMutation<T>(params);
+    } catch (err) {
+      if (!(err instanceof NoWriteResult)) throw err;
+      const reportId = await this.resolveReportId(params.ctx.uid, params.ctx.reportId);
+      return { reportId, mutation: null, result: err.result as D };
+    }
   }
 
   /**
@@ -408,6 +587,23 @@ export class MutationEngine {
         await rec.delete(`${this.entriesCol(uid, reportId, monthKey)}/${e.id}`);
       }
     }
+  }
+
+  private async readBaseItems(
+    reader: { listCollection: (c: string) => Promise<Array<{ id: string; data: DocRecord }>> },
+    uid: string,
+    reportId: string,
+  ): Promise<{ cards: CardDoc[]; recurring: RecurringDoc[]; annual: AnnualDoc[] }> {
+    const [cards, recurring, annual] = await Promise.all([
+      reader.listCollection(this.cardsCol(uid, reportId)),
+      reader.listCollection(this.recurringCol(uid, reportId)),
+      reader.listCollection(this.annualCol(uid, reportId)),
+    ]);
+    return {
+      cards: cards.map((r) => r.data as unknown as CardDoc),
+      recurring: recurring.map((r) => r.data as unknown as RecurringDoc),
+      annual: annual.map((r) => r.data as unknown as AnnualDoc),
+    };
   }
 
   private async reconcileFromMonthInTx(
@@ -579,6 +775,7 @@ export class MutationEngine {
       goalCents: number;
       applyFrom?: string;
       sortOrder?: number;
+      bank?: string | null;
     },
   ) {
     const applyFrom = input.applyFrom ? parseMonth(input.applyFrom) : this.todayKey();
@@ -594,6 +791,8 @@ export class MutationEngine {
         const cPath = `${this.cardsCol(ctx.uid, reportId)}/${id}`;
         const existing = (await rec.readBefore(cPath)) as CardDoc | null;
         const lastDigits = input.lastDigits ?? existing?.lastDigits ?? null;
+        const bank =
+          input.bank !== undefined ? input.bank?.trim().slice(0, 40) || null : (existing?.bank ?? null);
 
         let nextCard: CardDoc;
         if (!existing) {
@@ -606,6 +805,7 @@ export class MutationEngine {
             validFrom: applyFrom,
             validTo: null,
             sortOrder: input.sortOrder ?? allCards.length,
+            bank,
             versions: [
               {
                 nickname: input.nickname,
@@ -642,6 +842,7 @@ export class MutationEngine {
             validFrom: versions[0]?.validFrom ?? existing.validFrom,
             validTo: null,
             sortOrder: input.sortOrder ?? existing.sortOrder,
+            bank,
             versions,
           };
         }
@@ -980,8 +1181,15 @@ export class MutationEngine {
       isInvestmentMove?: boolean;
       category?: string | null;
       sortOrder?: number;
+      dueDay?: number | null;
     },
   ) {
+    if (
+      typeof input.dueDay === 'number' &&
+      (!Number.isInteger(input.dueDay) || input.dueDay < 1 || input.dueDay > 31)
+    ) {
+      throw new Error('dueDay deve ser um dia de 1 a 31.');
+    }
     const applyFrom = input.applyFrom ? parseMonth(input.applyFrom) : this.todayKey();
     const id = input.itemId?.trim() || `${input.kind}-${slugId(input.name)}`;
 
@@ -997,6 +1205,7 @@ export class MutationEngine {
         const existing = (await rec.readBefore(rPath)) as RecurringDoc | null;
         const isInv = input.isInvestmentMove ?? existing?.isInvestmentMove ?? false;
         const category = input.category !== undefined ? input.category : (existing?.category ?? null);
+        const dueDay = input.dueDay !== undefined ? input.dueDay : (existing?.dueDay ?? null);
 
         let nextDoc: RecurringDoc;
         if (!existing) {
@@ -1011,6 +1220,7 @@ export class MutationEngine {
             validFrom: applyFrom,
             validTo: null,
             sortOrder: input.sortOrder ?? all.length,
+            dueDay,
             versions: [
               {
                 name: input.name,
@@ -1051,6 +1261,7 @@ export class MutationEngine {
             validFrom: versions[0]?.validFrom ?? existing.validFrom,
             validTo: null,
             sortOrder: input.sortOrder ?? existing.sortOrder,
+            dueDay,
             versions,
           };
         }
@@ -1221,16 +1432,19 @@ export class MutationEngine {
       sourceId?: string | null;
       source?: 'oneOff' | 'adjustment' | 'recurring' | 'annual';
       paidOn?: string | null;
+      incomeReference?: IncomeReferenceInput | null;
+      correction?: boolean;
     },
   ) {
     const monthKey = parseMonth(input.month);
     const id = input.entryId?.trim() || `${input.source ?? 'oneOff'}_${slugId(input.name)}_${randomUUID().slice(0, 4)}`;
-    const dependsOn: string[] = [];
+    const linked: string[] = [];
     if (input.sourceId && (input.source === 'recurring' || input.source === 'annual')) {
-      dependsOn.push(`${input.source}:${input.sourceId}`);
+      linked.push(`${input.source}:${input.sourceId}`);
     }
+    const dependsOn = [...new Set([...linked, ...entryDependencies(input.entryId?.trim() ?? '')])];
 
-    return this.applyMutation({
+    return this.applyOrAsk<MonthEntryDoc, PaymentDecision>({
       ctx,
       toolName: 'upsert_month_entry',
       summary: `Lançou ${input.kind === 'income' ? 'receita' : 'despesa'} "${input.name}" em ${formatMonth(monthKey)} (${formatCents(input.actualCents ?? input.plannedCents)})`,
@@ -1239,13 +1453,13 @@ export class MutationEngine {
       mutate: async ({ tx, rec, reportId, now }) => {
         await this.reconcileMonthInTx(tx, rec, ctx.uid, reportId, monthKey, now);
         const ePath = `${this.entriesCol(ctx.uid, reportId, monthKey)}/${id}`;
-        const existing = (await rec.readBefore(ePath)) as MonthEntryDoc | null;
-        if (!existing && /^(recurring|annual|card)_/.test(input.entryId?.trim() ?? '')) {
+        const existing = (await rec.readNow(ePath)) as MonthEntryDoc | null;
+        if (!existing && /^(recurring|annual|card|early)_/.test(input.entryId?.trim() ?? '')) {
           throw new Error(`Lançamento "${id}" não encontrado em ${formatMonth(monthKey)}.`);
         }
         // Despesa nova do caixa é sempre avulsa: as fixas e anuais já vêm do Mês Base.
         const newOneOffExpense = !existing && input.kind === 'expense';
-        if (newOneOffExpense && dependsOn.length > 0) {
+        if (newOneOffExpense && linked.length > 0) {
           const rows = await tx.listCollection(this.entriesCol(ctx.uid, reportId, monthKey));
           const fixed = rows
             .map((r) => r.data as unknown as MonthEntryDoc)
@@ -1258,7 +1472,9 @@ export class MutationEngine {
           }
         }
         const status = input.status ?? existing?.status ?? 'pending';
+        if (existing) guardRepeatedPayment(existing, { ...input, status }, now);
         const next: MonthEntryDoc = {
+          ...(existing ?? {}),
           id,
           monthKey,
           referenceMonthKey: existing?.referenceMonthKey ?? null,
@@ -1275,9 +1491,12 @@ export class MutationEngine {
           note: input.note !== undefined ? input.note : existing?.note ?? null,
           category: input.category !== undefined ? input.category : (existing?.category ?? null),
           paidOn: resolvePaidOn(input.paidOn, status, existing?.paidOn, now),
+          ...incomeReferenceField(input.incomeReference, input.kind, existing?.incomeReference),
+          ...(existing?.paidInMonthKey && status !== 'skipped' ? { paidInMonthKey: null } : {}),
           updatedAt: now,
         };
         await rec.set(ePath, next as unknown as DocRecord);
+        if (existing) await this.releaseEarlyReference(rec, ctx.uid, reportId, existing, status, now);
         return next;
       },
     });
@@ -1298,6 +1517,8 @@ export class MutationEngine {
         kind: FlowKind;
         category?: string | null;
         externalId?: string | null;
+        confirmedOneOff?: boolean;
+        note?: string | null;
       }>;
       dryRun?: boolean;
     },
@@ -1312,6 +1533,22 @@ export class MutationEngine {
       kind: FlowKind;
       cents: number;
       category: string | null;
+      index: number;
+      confirmedOneOff: boolean;
+      note: string | null;
+    };
+    type NeedsDecision = {
+      index: number;
+      date: string;
+      description: string;
+      amountCents: number;
+      kind: FlowKind;
+      entryId: string;
+      name: string;
+      expectedCents: number;
+      reason: 'pending' | PaymentDecision['reason'];
+      question: string;
+      howToResolve: string;
     };
     const planned: Planned[] = [];
     const skipped: Array<{ index: number; description: string; reason: string }> = [];
@@ -1356,45 +1593,116 @@ export class MutationEngine {
         kind: item.kind,
         cents: item.amountCents,
         category: item.category?.trim() || null,
+        index,
+        confirmedOneOff: item.confirmedOneOff === true,
+        note: item.note?.trim() || null,
       });
     });
+
+    const describeDecision = (p: Planned, entry: MonthEntryDoc): NeedsDecision => {
+      const pending = entry.status === 'pending';
+      const decision = buildPaymentDecision(entry, { valueCents: p.cents, paidOn: p.date });
+      const settled = p.kind === 'income' ? 'recebida' : 'paga';
+      return {
+        index: p.index,
+        date: p.date,
+        description: p.name,
+        amountCents: p.cents,
+        kind: p.kind,
+        entryId: entry.id,
+        name: entry.name,
+        expectedCents: entry.actualCents ?? entry.plannedCents,
+        reason: pending ? 'pending' : decision.reason,
+        question: pending
+          ? `"${p.name}" é a conta "${entry.name}", que ainda está pendente em ${formatMonth(p.monthKey)}?`
+          : decision.question,
+        howToResolve: pending
+          ? `Se for, use mark_entry_status com entryId "${entry.id}", status "done", actualCents ${p.cents} e paidOn "${p.date}" para marcar como ${settled}. Se não for, reenvie o item com confirmedOneOff: true.`
+          : `Duplicidade: reenvie o item com confirmedOneOff: true e note "${DUPLICATE_NOTE}". ` +
+            (entry.source === 'recurring'
+              ? `Adiantamento: register_early_payment com itemId "${entry.sourceId}". `
+              : '') +
+            'Se for outra coisa, reenvie com confirmedOneOff: true.',
+      };
+    };
 
     const classify = async (
       reader: { listCollection: (c: string) => Promise<Array<{ id: string; data: DocRecord }>> },
       reportId: string,
     ) => {
       const months = [...new Set(planned.map((p) => p.monthKey))];
-      const existingByMonth = new Map<number, Array<{ id: string; data: MonthEntryDoc }>>();
+      const base = await this.readBaseItems(reader, ctx.uid, reportId);
+      const existingByMonth = new Map<number, MonthEntryDoc[]>();
       for (const m of months) {
         const rows = await reader.listCollection(this.entriesCol(ctx.uid, reportId, m));
-        existingByMonth.set(m, rows.map((r) => ({ id: r.id, data: r.data as unknown as MonthEntryDoc })));
+        const stored = rows.map((r) => r.data as unknown as MonthEntryDoc);
+        const storedIds = new Set(stored.map((e) => e.id));
+        // Na simulação o mês pode não ter sido gerado ainda.
+        const missing = generateMonthEntries({ monthKey: m, ...base, nowIso: '' }).filter(
+          (e) => !storedIds.has(e.id),
+        );
+        existingByMonth.set(m, [...stored, ...missing]);
       }
       const toImport: Planned[] = [];
       const duplicates: Array<{ date: string; description: string; amountCents: number }> = [];
+      const needsDecision: NeedsDecision[] = [];
+      const valueOf = (e: MonthEntryDoc) => e.actualCents ?? e.plannedCents;
       for (const p of planned) {
-        const rows = existingByMonth.get(p.monthKey) ?? [];
-        const dup = rows.some(
-          (r) =>
-            r.id === p.id ||
-            (r.data.kind === p.kind &&
-              (r.data.actualCents ?? r.data.plannedCents) === p.cents &&
-              slugId(r.data.name) === slugId(p.name)),
+        const entries = existingByMonth.get(p.monthKey) ?? [];
+        const duplicate = () =>
+          duplicates.push({ date: p.date, description: p.name, amountCents: p.cents });
+        if (entries.some((e) => e.id === p.id)) {
+          duplicate();
+          continue;
+        }
+        if (!p.confirmedOneOff) {
+          const fixed = entries.filter(
+            (e) =>
+              isFixedEntry(e) &&
+              e.kind === p.kind &&
+              (e.status !== 'skipped' || !!e.paidInMonthKey) &&
+              looksLikeFixedEntry(p, e),
+          );
+          if (fixed.some((e) => e.status === 'done' && e.paidOn === p.date && valueOf(e) === p.cents)) {
+            duplicate();
+            continue;
+          }
+          const match =
+            fixed.find((e) => e.status === 'pending') ??
+            fixed.find((e) => e.status === 'done') ??
+            fixed[0];
+          if (match) {
+            needsDecision.push(describeDecision(p, match));
+            continue;
+          }
+        }
+        const sameOneOff = entries.some(
+          (e) =>
+            !isFixedEntry(e) &&
+            e.kind === p.kind &&
+            valueOf(e) === p.cents &&
+            slugId(e.name) === slugId(p.name),
         );
-        if (dup) duplicates.push({ date: p.date, description: p.name, amountCents: p.cents });
+        if (sameOneOff) duplicate();
         else toImport.push(p);
       }
-      return { toImport, duplicates };
+      return { toImport, duplicates, needsDecision };
     };
 
-    const summarize = (toImport: Planned[], duplicates: unknown[], dryRun: boolean) => {
+    const summarize = (
+      { toImport, duplicates, needsDecision }: Awaited<ReturnType<typeof classify>>,
+      dryRun: boolean,
+    ) => {
       const sum = (kind: FlowKind) => toImport.filter((p) => p.kind === kind).reduce((a, p) => a + p.cents, 0);
       return {
         dryRun,
         importedCount: toImport.length,
         duplicateCount: duplicates.length,
         skippedCount: skipped.length,
+        needsDecisionCount: needsDecision.length,
         incomeCents: sum('income'),
         expenseCents: sum('expense'),
+        needsDecision,
         duplicates,
         skipped,
       };
@@ -1402,21 +1710,22 @@ export class MutationEngine {
 
     if (input.dryRun) {
       const reportId = await this.resolveReportId(ctx.uid, ctx.reportId);
-      const { toImport, duplicates } = await classify(this.store, reportId);
-      return { reportId, mutation: null, result: summarize(toImport, duplicates, true) };
+      return { reportId, mutation: null, result: summarize(await classify(this.store, reportId), true) };
     }
 
-    return this.applyMutation({
+    type ImportResult = ReturnType<typeof summarize>;
+    return this.applyOrAsk<ImportResult, ImportResult>({
       ctx,
       toolName: 'import_transactions',
-      summary: `Importou ${planned.length} transações do extrato/Open Finance`,
+      summary: (result) => `Importou ${result.importedCount} transações do extrato/Open Finance`,
       entityKey: `import:${randomUUID().slice(0, 8)}`,
       mutate: async ({ tx, rec, reportId, now }) => {
         for (const m of new Set(planned.map((p) => p.monthKey))) {
           await this.reconcileMonthInTx(tx, rec, ctx.uid, reportId, m, now);
         }
-        const { toImport, duplicates } = await classify(tx, reportId);
-        for (const p of toImport) {
+        const classified = await classify(tx, reportId);
+        if (classified.toImport.length === 0) throw new NoWriteResult(summarize(classified, false));
+        for (const p of classified.toImport) {
           const entry: MonthEntryDoc = {
             id: p.id,
             monthKey: p.monthKey,
@@ -1431,14 +1740,14 @@ export class MutationEngine {
             goalCents: null,
             isInvestmentMove: false,
             status: 'done',
-            note: `Importado do extrato (${p.date})`,
+            note: p.note ?? `Importado do extrato (${p.date})`,
             category: p.category,
             paidOn: p.date,
             updatedAt: now,
           };
           await rec.set(`${this.entriesCol(ctx.uid, reportId, p.monthKey)}/${p.id}`, entry as unknown as DocRecord);
         }
-        return summarize(toImport, duplicates, false);
+        return summarize(classified, false);
       },
     });
   }
@@ -1452,31 +1761,28 @@ export class MutationEngine {
       actualCents?: number | null;
       note?: string | null;
       paidOn?: string | null;
+      incomeReference?: IncomeReferenceInput | null;
+      correction?: boolean;
     },
   ) {
     const monthKey = parseMonth(input.month);
 
-    return this.applyMutation({
+    return this.applyOrAsk<MonthEntryDoc, PaymentDecision>({
       ctx,
       toolName: 'mark_entry_status',
       summary: `Marcou "${input.entryId}" em ${formatMonth(monthKey)} como ${
         input.status === 'done' ? 'executado' : input.status === 'skipped' ? 'removido' : 'previsto'
       }`,
       entityKey: `entry:${monthKey}:${input.entryId}`,
-      dependsOnEntities: input.entryId.startsWith('card_')
-        ? [`card:${input.entryId.slice(5)}`]
-        : input.entryId.startsWith('recurring_')
-          ? [`recurring:${input.entryId.slice(10)}`]
-          : input.entryId.startsWith('annual_')
-            ? [`annual:${input.entryId.slice(7)}`]
-            : [],
+      dependsOnEntities: entryDependencies(input.entryId),
       mutate: async ({ tx, rec, reportId, now }) => {
         await this.reconcileMonthInTx(tx, rec, ctx.uid, reportId, monthKey, now);
         const ePath = `${this.entriesCol(ctx.uid, reportId, monthKey)}/${input.entryId}`;
-        const existing = (await rec.readBefore(ePath)) as MonthEntryDoc | null;
+        const existing = (await rec.readNow(ePath)) as MonthEntryDoc | null;
         if (!existing) {
           throw new Error(`Lançamento "${input.entryId}" não encontrado em ${formatMonth(monthKey)}.`);
         }
+        guardRepeatedPayment(existing, input, now);
         const nextActual =
           input.actualCents !== undefined
             ? input.actualCents
@@ -1492,10 +1798,145 @@ export class MutationEngine {
           actualCents: nextActual,
           note: input.note !== undefined ? input.note : existing.note,
           paidOn: resolvePaidOn(input.paidOn, input.status, existing.paidOn, now),
+          ...incomeReferenceField(input.incomeReference, existing.kind, existing.incomeReference),
+          ...(existing.paidInMonthKey && input.status !== 'skipped' ? { paidInMonthKey: null } : {}),
           updatedAt: now,
         };
         await rec.set(ePath, next as unknown as DocRecord);
+        await this.releaseEarlyReference(rec, ctx.uid, reportId, existing, input.status, now);
         return next;
+      },
+    });
+  }
+
+  /**
+   * O pagamento adiantado deixou de valer: a conta volta a ser esperada no mês
+   * a que se referia.
+   */
+  private async releaseEarlyReference(
+    rec: TxOpRecorder,
+    uid: string,
+    reportId: string,
+    entry: MonthEntryDoc,
+    nextStatus: EntryStatus,
+    now: string,
+  ): Promise<void> {
+    if (nextStatus === 'done' || !entry.id.startsWith('early_') || !entry.referenceMonthKey) return;
+    const path = `${this.entriesCol(uid, reportId, entry.referenceMonthKey)}/recurring_${entry.sourceId}`;
+    const reference = (await rec.readNow(path)) as MonthEntryDoc | null;
+    if (reference?.status !== 'skipped' || reference.paidInMonthKey !== entry.monthKey) return;
+    await rec.set(path, {
+      ...reference,
+      status: 'pending',
+      paidInMonthKey: null,
+      updatedAt: now,
+    });
+  }
+
+  /**
+   * Conta fixa de um mês paga antes, em outro. O dinheiro conta no mês em que
+   * saiu; no mês de referência a conta deixa de ser esperada e vale zero.
+   */
+  async registerEarlyPayment(
+    ctx: MutationContext,
+    input: {
+      itemId: string;
+      month: string;
+      amountCents: number;
+      paidOn?: string | null;
+      referenceMonth?: string;
+      note?: string | null;
+    },
+  ) {
+    const itemId = input.itemId.trim().replace(/^recurring_/, '');
+    const paidKey = parseMonth(input.month);
+    const referenceKey = input.referenceMonth
+      ? parseMonth(input.referenceMonth)
+      : nextMonthKey(paidKey);
+    if (paidKey > this.todayKey()) {
+      throw new Error('O mês do pagamento não pode ser futuro.');
+    }
+    if (referenceKey <= paidKey) {
+      throw new Error('referenceMonth precisa ser depois do mês em que foi pago.');
+    }
+    const paidOn = input.paidOn ? parsePaidOn(input.paidOn, this.nowIso()) : null;
+    if (paidOn && !paidOn.startsWith(formatMonth(paidKey))) {
+      throw new Error(`paidOn (${paidOn}) não é do mês do pagamento (${formatMonth(paidKey)}).`);
+    }
+
+    type Registered = { paidEntry: MonthEntryDoc; referenceEntry: MonthEntryDoc };
+    return this.applyOrAsk<
+      Registered,
+      PaymentDecision | (Registered & { alreadyRegistered: true })
+    >({
+      ctx,
+      toolName: 'register_early_payment',
+      summary: ({ paidEntry }) =>
+        `Registrou "${paidEntry.name}" de ${formatMonth(referenceKey)}, adiantada em ${formatMonth(paidKey)} (${formatCents(input.amountCents)})`,
+      // A mesma entidade do mês de referência: quem mexer nele depois entra no Desfazer.
+      entityKey: `entry:${referenceKey}:recurring_${itemId}`,
+      dependsOnEntities: [`recurring:${itemId}`],
+      mutate: async ({ tx, rec, reportId, now }) => {
+        await this.reconcileMonthInTx(tx, rec, ctx.uid, reportId, paidKey, now);
+        await this.reconcileMonthInTx(tx, rec, ctx.uid, reportId, referenceKey, now);
+        const paidPath = `${this.entriesCol(ctx.uid, reportId, paidKey)}/${earlyEntryId(itemId, referenceKey)}`;
+        const refPath = `${this.entriesCol(ctx.uid, reportId, referenceKey)}/recurring_${itemId}`;
+        const reference = (await rec.readNow(refPath)) as MonthEntryDoc | null;
+        if (!reference) {
+          throw new Error(
+            `Item fixo "${itemId}" não encontrado em ${formatMonth(referenceKey)}. Confira o itemId em list_base_month.`,
+          );
+        }
+        const registered = (await rec.readNow(paidPath)) as MonthEntryDoc | null;
+        const alreadyEarly = reference.status === 'skipped' && !!reference.paidInMonthKey;
+        if (
+          alreadyEarly &&
+          registered?.status === 'done' &&
+          registered.actualCents === input.amountCents &&
+          (registered.paidOn ?? null) === paidOn
+        ) {
+          throw new NoWriteResult({
+            alreadyRegistered: true,
+            paidEntry: registered,
+            referenceEntry: reference,
+          });
+        }
+        if (reference.status === 'done' || alreadyEarly) {
+          throw new NoWriteResult(
+            buildPaymentDecision(reference, { valueCents: input.amountCents, paidOn }),
+          );
+        }
+
+        const referenceEntry: MonthEntryDoc = {
+          ...reference,
+          status: 'skipped',
+          actualCents: null,
+          paidOn: null,
+          paidInMonthKey: paidKey,
+          updatedAt: now,
+        };
+        const paidEntry: MonthEntryDoc = {
+          id: earlyEntryId(itemId, referenceKey),
+          monthKey: paidKey,
+          referenceMonthKey: referenceKey,
+          kind: reference.kind,
+          source: 'recurring',
+          sourceId: itemId,
+          name: reference.name,
+          baseCents: 0,
+          plannedCents: input.amountCents,
+          actualCents: input.amountCents,
+          goalCents: null,
+          isInvestmentMove: reference.isInvestmentMove,
+          status: 'done',
+          note: input.note?.trim() || null,
+          category: reference.category ?? null,
+          paidOn,
+          updatedAt: now,
+        };
+        await rec.set(paidPath, paidEntry as unknown as DocRecord);
+        await rec.set(refPath, referenceEntry as unknown as DocRecord);
+        return { paidEntry, referenceEntry };
       },
     });
   }
@@ -1646,20 +2087,10 @@ export class MutationEngine {
           'Para lançar o caixa em lote use `import_transactions` (dryRun primeiro, com deduplicação).',
       },
       methodExplanation: {
-        baseMonth:
-          'Aba Mês base: metas acordadas (cartões com meta e receitas/despesas fixas do caixa; zero dados reais). ' +
-          'Itens anuais não aparecem na aba Mês base do app nem no total do Mês base; entram só no mês em que ocorrem, como previstos.',
-        currentMonth:
-          'Aba Mês atual: realizado × esperado. O esperado vem do Mês base (fixas, anuais do mês e metas dos cartões; se o gasto atual do cartão passa da meta, vale o atual) e aparece mesmo sem ter acontecido. ' +
-          'Realizado é o que a IA marca como done. Saldo atual = receitas realizadas − despesas realizadas. ' +
-          'Quando uma receita/despesa fixa do Mês base acontecer, marque o lançamento que já existe no mês com mark_entry_status (entryId de get_month_details, com actualCents). ' +
-          'NUNCA crie lançamento avulso nem use import_transactions para ela, senão conta duas vezes. Avulso é só o que não estava previsto.',
-        homeComparison:
-          'Aba Início: gasto dos cartões × meta, e a previsão do mês: receitas − despesas fixas − cartões (meta ou atual, se maior) − imprevistos. ' +
-          'O resultado diz se o mês prevê depósito ou saque dos investimentos.',
-        investments:
-          'Aba Investimentos: sempre o valor atual informado pelo usuário, total e por banco (update_investment_balance), nunca calculado a partir de receitas e despesas. ' +
-          'Projeção é separada e nunca deve ser dita como valor investido. O último valor informado em cada mês vira o histórico.',
+        baseMonth: TAB_RULES_PT.baseMonth,
+        currentMonth: TAB_RULES_PT.currentMonth,
+        home: `${TAB_RULES_PT.home} ${TAB_RULES_PT.spendable}`,
+        investments: TAB_RULES_PT.investments,
         fixedExpenseVsVariable:
           'Despesa fixa é conta mensal do caixa (aluguel, luz, internet, Pix/boleto/débito). ' +
           'Gastos avulsos, anuais (IPVA/IPTU) e TUDO que cai no cartão de crédito NÃO são despesas fixas do caixa. ' +
@@ -1670,20 +2101,21 @@ export class MutationEngine {
           'consolidadas em upsert_card + update_card_invoice (ou batch_update_card_invoices / schedule_card_series). ' +
           'Se o usuário curtir categorizar, preencha categoryTotals na fatura sem duplicar em despesas.',
       },
+      controlRules: CONTROL_RULES_PT,
+      personalizationRules: PERSONALIZATION_RULES_PT,
       virtualCardsPattern:
         'Se o usuário usa vários cartões virtuais como envelopes por finalidade (ex.: Feira, Saúde, Assinaturas, Parcelas), ' +
-        'combine com layoutPreset: "cardFocus", showCategoryBreakdown: false e cardColors individuais (evite cores de baixo contraste como #FFFFFF no tema claro).',
+        'informe o mesmo `bank` em todos (uma fatura só), use cardColors individuais (evite #FFFFFF no tema claro) e, se ele não categoriza, esconda o analisador `categories`.',
       postSetupChecklist: [
         'Sempre perguntar sobre despesas anuais (IPVA, IPTU, seguros, matrícula, anuidades) e receitas anuais (13º, restituição, bônus) antes de concluir o setup.',
         'Preencher o campo `note` com resumo curto e útil nas faturas e ajustes (ex.: "App Coders 7/12", "Fatura C6 parcial até 20/12") — ele aparece diretamente nos cartões e lançamentos do app.',
         'Publicar 1 ou 2 insights curtos via `publish_insight` (ex.: sobra mensal prevista, cartões próximos ou acima da meta) para a tela Início.',
       ],
       personalizationQuestions: [
-        'Você prefere categorizar seus gastos por tipo (Moradia, Alimentação, Lazer...) ou prefere ver o cartão como um número fechado + quanto falta para a meta do mês?',
-        'Qual é o seu foco principal ao abrir o app: metas dos cartões, categorias, investimentos/patrimônio, saldo do caixa, simplicidade minimalista, visão detalhada, gráficos, envelopes ou orientações da IA?',
+        'Você prefere categorizar seus gastos por tipo (Moradia, Alimentação, Lazer...) ou posso esconder o analisador de categorias?',
+        'O que você quer ver primeiro no Início: quanto ainda pode gastar, cartões, contas a vencer, receitas, para investir ou os recados da IA?',
         'Quer personalizar as cores das variâncias do mês (sobra/atenção/estouro), dos seus cartões ou das categorias?',
       ],
-      availableLayouts: LAYOUT_PRESET_CATALOG,
     };
   }
 
@@ -1718,11 +2150,12 @@ export class MutationEngine {
       varianceNegativeHex: stored?.varianceNegativeHex ?? null,
       cardColors: stored?.cardColors ?? {},
       categoryColors: stored?.categoryColors ?? {},
+      homeAnalyzers: normalizeHomeAnalyzers(stored?.homeAnalyzers),
       updatedAt: stored?.updatedAt,
     };
     return {
       preferences,
-      availableLayouts: LAYOUT_PRESET_CATALOG,
+      availableAnalyzers: HOME_ANALYZERS,
       availableColorPresets: ['gold', 'emerald', 'sapphire', 'terracotta', 'violet', 'slate'],
     };
   }
@@ -1732,14 +2165,13 @@ export class MutationEngine {
     input: {
       themeMode?: ThemeMode;
       colorPreset?: ColorPreset;
-      layoutPreset?: LayoutPreset;
       density?: UiDensity;
-      showCategoryBreakdown?: boolean;
       variancePositiveHex?: string | null;
       varianceWarningHex?: string | null;
       varianceNegativeHex?: string | null;
       cardColors?: Record<string, string | null>;
       categoryColors?: Record<string, string | null>;
+      homeAnalyzers?: { order?: string[]; hidden?: string[] } | null;
     },
   ) {
     const currentResp = await this.getUiPreferences(ctx.uid);
@@ -1777,15 +2209,24 @@ export class MutationEngine {
       }
     }
 
+    if (input.homeAnalyzers) {
+      assertHomeAnalyzerIds([
+        ...(input.homeAnalyzers.order ?? []),
+        ...(input.homeAnalyzers.hidden ?? []),
+      ]);
+    }
+    const homeAnalyzers = normalizeHomeAnalyzers(
+      input.homeAnalyzers === null
+        ? { dismissed: current.homeAnalyzers?.dismissed }
+        : { ...current.homeAnalyzers, ...input.homeAnalyzers },
+    );
+
     const next: UiPreferencesDoc = {
       themeMode: input.themeMode ?? current.themeMode,
       colorPreset: input.colorPreset ?? current.colorPreset,
-      layoutPreset: input.layoutPreset ?? current.layoutPreset,
+      layoutPreset: current.layoutPreset,
       density: input.density ?? current.density,
-      showCategoryBreakdown:
-        input.showCategoryBreakdown !== undefined
-          ? input.showCategoryBreakdown
-          : (current.showCategoryBreakdown ?? false),
+      showCategoryBreakdown: current.showCategoryBreakdown ?? false,
       variancePositiveHex:
         input.variancePositiveHex === undefined
           ? (current.variancePositiveHex ?? null)
@@ -1806,6 +2247,7 @@ export class MutationEngine {
             : this.validateHexColor(input.varianceNegativeHex, 'varianceNegativeHex'),
       cardColors: nextCardColors,
       categoryColors: nextCategoryColors,
+      homeAnalyzers,
       updatedAt: this.nowIso(),
     };
 
@@ -1921,23 +2363,25 @@ export class MutationEngine {
   async getMonthDetails(uid: string, month: string | undefined, reportId?: string) {
     const resolvedId = await this.resolveReportId(uid, reportId);
     const monthKey = month ? parseMonth(month) : this.todayKey();
-    const [cardRows, recRows, annRows, storedEntries] = await Promise.all([
-      this.store.listCollection(this.cardsCol(uid, resolvedId)),
-      this.store.listCollection(this.recurringCol(uid, resolvedId)),
-      this.store.listCollection(this.annualCol(uid, resolvedId)),
+    const [base, storedEntries] = await Promise.all([
+      this.readBaseItems(this.store, uid, resolvedId),
       this.store.listCollection(this.entriesCol(uid, resolvedId, monthKey)),
     ]);
 
     const isStored = storedEntries.length > 0;
     const entries: MonthEntryDoc[] = isStored
       ? storedEntries.map((r) => r.data as unknown as MonthEntryDoc)
-      : generateMonthEntries({
-          monthKey,
-          recurring: recRows.map((r) => r.data as unknown as RecurringDoc),
-          annual: annRows.map((r) => r.data as unknown as AnnualDoc),
-          cards: cardRows.map((r) => r.data as unknown as CardDoc),
-          nowIso: this.nowIso(),
-        });
+      : generateMonthEntries({ monthKey, ...base, nowIso: this.nowIso() });
+
+    // Só na leitura: o vencimento e o banco moram no item e no cartão.
+    const withDueOn = (e: MonthEntryDoc) => {
+      const dueDay =
+        e.source === 'recurring' && e.referenceMonthKey === null
+          ? base.recurring.find((r) => r.id === e.sourceId)?.dueDay
+          : null;
+      return dueDay ? { ...e, dueOn: dueDateIn(monthKey, dueDay) } : e;
+    };
+    const invoices = entries.filter((e) => e.kind === 'card');
 
     const summary = computeMonthSummary(entries);
     return {
@@ -1945,9 +2389,13 @@ export class MutationEngine {
       month: formatMonth(monthKey),
       isProjection: !isStored,
       summary,
-      cardInvoices: entries.filter((e) => e.kind === 'card'),
-      incomes: entries.filter((e) => e.kind === 'income'),
-      expenses: entries.filter((e) => e.kind === 'expense'),
+      cardInvoices: invoices.map((e) => ({
+        ...e,
+        bank: base.cards.find((c) => c.id === e.sourceId)?.bank ?? null,
+      })),
+      cardInvoicesByBank: groupInvoicesByBank(invoices, base.cards),
+      incomes: entries.filter((e) => e.kind === 'income').map(withDueOn),
+      expenses: entries.filter((e) => e.kind === 'expense').map(withDueOn),
       oneOffExpenses: groupOneOffExpenses(entries),
     };
   }

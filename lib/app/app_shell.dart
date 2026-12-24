@@ -53,15 +53,12 @@ class _AppShellState extends State<AppShell> {
     return Scaffold(
       body: IndexedStack(
         index: _index,
-        children: [
-          HomeScreen(
-            onOpenBase: () => setState(() => _index = 2),
-            onOpenSettings: () => setState(() => _index = 4),
-          ),
-          const MonthScreen(),
-          const BaseScreen(),
-          const InvestmentsScreen(),
-          const SettingsScreen(),
+        children: const [
+          HomeScreen(),
+          MonthScreen(),
+          BaseScreen(),
+          InvestmentsScreen(),
+          SettingsScreen(),
         ],
       ),
       bottomNavigationBar: Container(

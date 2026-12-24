@@ -15,8 +15,8 @@ class CardStatus {
   int get goalCents => entry.goalCents ?? entry.baseCents;
   int? get actualCents => entry.actualCents;
 
-  /// Gasto até agora: o valor atual da fatura ou, se já foi paga, o que ela vale.
-  int get spentCents => entry.isDone ? entry.valueCents : actualCents ?? 0;
+  /// Gasto até agora: só o valor informado da fatura, aberta ou paga.
+  int get spentCents => entry.realCents;
 
   /// Gasto contra a meta.
   GoalProgress get progress =>
@@ -33,7 +33,11 @@ int totalOf(Iterable<MonthEntry> entries) => entries
 
 /// O que estava planejado para o mês: o que vem do mês base (fixas, anuais e
 /// cartões) e o avulso que ainda não aconteceu.
-bool isPlanned(MonthEntry e) => !_isExtra(e) || !e.isDone;
+bool isPlanned(MonthEntry e) => !e.isMoved && (!_isExtra(e) || !e.isDone);
+
+/// Dinheiro que não estava no Mês base deste mês: o avulso e o que é de outro
+/// mês e foi pago ou recebido adiantado neste.
+bool isOutsideBase(MonthEntry e) => _isExtra(e) || e.isMoved;
 
 /// Avulso ou ajuste: não estava no mês base.
 bool _isExtra(MonthEntry e) =>
@@ -64,6 +68,8 @@ class MonthSummary {
     this.fixedExpensesCents = 0,
     this.annualExpensesCents = 0,
     this.unplannedExpensesCents = 0,
+    this.expectedCashExpensesCents = 0,
+    this.earlyExpensesCents = 0,
   });
 
   factory MonthSummary.of(List<MonthEntry> entries) {
@@ -80,7 +86,7 @@ class MonthSummary {
         continue;
       }
       if (e.kind == EntryKind.card) {
-        if (e.isDone) paidInvoices += e.valueCents;
+        if (e.isDone) paidInvoices += e.realCents;
         continue;
       }
       if (e.isCardDetail) {
@@ -98,8 +104,7 @@ class MonthSummary {
     // Depósito e saque do investimento são o próprio resultado da previsão.
     int forecast(EntryKind kind, [bool Function(MonthEntry)? test]) => totalOf(
       active.where(
-        (e) =>
-            e.kind == kind && !e.isInvestmentMove && (test?.call(e) ?? true),
+        (e) => e.kind == kind && !e.isInvestmentMove && (test?.call(e) ?? true),
       ),
     );
 
@@ -124,16 +129,20 @@ class MonthSummary {
       paidInvoicesCents: paidInvoices,
       expectedIncomesCents: expected(incomes: true),
       expectedExpensesCents: expected(incomes: false),
+      expectedCashExpensesCents: active
+          .where((e) => e.kind == EntryKind.expense && isPlanned(e))
+          .fold(0, (sum, e) => sum + e.plannedCents),
       forecastIncomesCents: forecast(EntryKind.income),
-      unplannedIncomesCents: forecast(EntryKind.income, _isExtra),
+      unplannedIncomesCents: forecast(EntryKind.income, isOutsideBase),
       fixedExpensesCents: forecast(
         EntryKind.expense,
-        (e) => !_isExtra(e) && e.source != EntrySource.annual,
+        (e) => !isOutsideBase(e) && e.source != EntrySource.annual,
       ),
       annualExpensesCents: forecast(
         EntryKind.expense,
-        (e) => e.source == EntrySource.annual,
+        (e) => !e.isMoved && e.source == EntrySource.annual,
       ),
+      earlyExpensesCents: forecast(EntryKind.expense, (e) => e.isMoved),
       unplannedExpensesCents: forecast(EntryKind.expense, _isExtra),
     );
   }
@@ -180,8 +189,19 @@ class MonthSummary {
   /// Despesas anuais que caem neste mês.
   final int annualExpensesCents;
 
-  /// Despesas que não estavam no mês base.
+  /// Despesas avulsas: não estavam no mês base.
   final int unplannedExpensesCents;
+
+  /// Despesas planejadas do caixa, sem nada dos cartões.
+  final int expectedCashExpensesCents;
+
+  /// Contas de outro mês pagas adiantado neste.
+  final int earlyExpensesCents;
+
+  /// O esperado na aba Mês atual: as despesas do caixa e o valor real das
+  /// faturas. Nunca inclui a meta de um cartão.
+  int get monthExpectedExpensesCents =>
+      expectedCashExpensesCents + cardsSpentCents;
 
   /// Despesas e faturas efetivamente pagas.
   int get realizedExpensesCents => paidExpensesCents + paidInvoicesCents;
@@ -192,6 +212,7 @@ class MonthSummary {
       forecastIncomesCents -
       fixedExpensesCents -
       annualExpensesCents -
+      earlyExpensesCents -
       unplannedExpensesCents -
       invoicesCents;
 
@@ -199,8 +220,7 @@ class MonthSummary {
   int get cardsSpentCents => cards.fold(0, (sum, c) => sum + c.spentCents);
 
   /// Resultado efetivamente realizado no mês.
-  int get realizedBalanceCents =>
-      receivedIncomesCents - realizedExpensesCents;
+  int get realizedBalanceCents => receivedIncomesCents - realizedExpensesCents;
 
   /// Gasto previsto: despesas e faturas.
   int get forecastSpentCents => expensesCents + invoicesCents;

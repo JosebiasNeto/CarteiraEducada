@@ -9,6 +9,8 @@ import 'package:carteira_educada/data/firebase/firebase_bootstrap.dart';
 import 'package:carteira_educada/data/platform/ai_launcher.dart';
 import 'package:carteira_educada/data/security/app_lock_storage.dart';
 import 'package:carteira_educada/data/security/biometric_auth.dart';
+import 'package:carteira_educada/domain/models/home_analyzers.dart';
+import 'package:carteira_educada/features/shared/widgets/entry_tile.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -62,6 +64,34 @@ Future<void> _abrirAba(WidgetTester tester, String label) async {
   final nav = find.byType(NavigationBar);
   final alvo = find.descendant(of: nav, matching: find.text(label));
   await tester.tap(alvo);
+  await assentar(tester);
+}
+
+/// Abre a página de um analisador a partir do topo do Início.
+Future<void> _abrirAnalisador(WidgetTester tester, HomeAnalyzer a) async {
+  final card = find.byKey(Key('analyzer-card-${a.name}'));
+  final lista = find.descendant(
+    of: find.byKey(const Key('home-analyzers')),
+    matching: find.byType(Scrollable),
+  );
+  await tester.drag(lista, const Offset(0, 4000));
+  await assentar(tester);
+  for (var i = 0; i < 25 && card.evaluate().isEmpty; i++) {
+    await tester.drag(lista, const Offset(0, -200));
+    await assentar(tester, ciclos: 3);
+  }
+  await tester.ensureVisible(card);
+  await assentar(tester, ciclos: 3);
+  await tester.tap(find.descendant(of: card, matching: find.text(a.label)).first);
+  await esperar(
+    tester,
+    () => find.byKey(Key('analyzer-page-${a.name}')).evaluate().isNotEmpty,
+    descricao: 'página do analisador ${a.label}',
+  );
+}
+
+Future<void> _voltar(WidgetTester tester) async {
+  await tester.tap(find.byType(BackButton));
   await assentar(tester);
 }
 
@@ -410,6 +440,7 @@ void main() {
         'actualCents': 60000,
         'status': 'pending',
       });
+      await _abrirAnalisador(tester, HomeAnalyzer.cards);
       final goals = find.byKey(const Key('goals-total'));
       await esperar(
         tester,
@@ -422,8 +453,9 @@ void main() {
             .isNotEmpty,
         descricao: 'barra da meta com R\$ 600,00 de R\$ 1.000,00',
       );
+      await _voltar(tester);
+      await _abrirAnalisador(tester, HomeAnalyzer.toInvest);
       final resumo = find.byKey(const Key('home-month-summary'));
-      await rolarAte(tester, resumo);
       expect(
         find.descendant(of: resumo, matching: find.text('-R\$ 1.000,00')),
         findsWidgets,
@@ -437,6 +469,8 @@ void main() {
         'actualCents': 130000,
         'status': 'pending',
       });
+      await _voltar(tester);
+      await _abrirAnalisador(tester, HomeAnalyzer.cards);
       final goals = find.byKey(const Key('goals-total'));
       await esperar(
         tester,
@@ -449,8 +483,9 @@ void main() {
             .isNotEmpty,
         descricao: 'barra da meta com R\$ 1.300,00 de R\$ 1.000,00',
       );
+      await _voltar(tester);
+      await _abrirAnalisador(tester, HomeAnalyzer.toInvest);
       final resumo = find.byKey(const Key('home-month-summary'));
-      await rolarAte(tester, resumo);
       await esperar(
         tester,
         () => find
@@ -733,6 +768,250 @@ void main() {
       }
 
       expect(await ia.statusToolsList(), 401);
+    });
+  });
+
+  fluxo(12, 'Conta fixa paga de novo: a IA pergunta e registra adiantado', (
+    tester,
+    passo,
+  ) async {
+    late ClienteIa ia;
+    late String itemId;
+    late String entryId;
+    final hoje = MonthKey.current();
+    final proximo = hoje.next;
+
+    Finder linha(String nome) =>
+        find.ancestor(of: find.text(nome), matching: find.byType(FlowTile));
+
+    await passo('Criar a conta fixa e marcar como paga', () async {
+      await _prepararApp(tester);
+      final conta = await _criarContaLogada(tester);
+      ia = await ClienteIa.conectar(conta.idToken);
+      final res = await ia.chamarTool('upsert_recurring_item', <String, dynamic>{
+        'kind': 'expense',
+        'name': 'Internet E2E',
+        'amountCents': 9900,
+        'dueDay': 15,
+        'applyFrom': _mesIso(hoje),
+      });
+      itemId = (res['result'] as Map<String, dynamic>)['id'] as String;
+      final details = await ia.chamarTool('get_month_details', <String, dynamic>{
+        'month': _mesIso(hoje),
+      });
+      entryId =
+          ((details['expenses'] as List<dynamic>).single as Map)['id']
+              as String;
+      await ia.chamarTool('mark_entry_status', <String, dynamic>{
+        'month': _mesIso(hoje),
+        'entryId': entryId,
+        'status': 'done',
+        'actualCents': 9900,
+      });
+    });
+
+    await passo('Pagar de novo não grava nada e devolve a pergunta', () async {
+      final res = await ia.chamarTool('mark_entry_status', <String, dynamic>{
+        'month': _mesIso(hoje),
+        'entryId': entryId,
+        'status': 'done',
+        'actualCents': 10500,
+      });
+      expect(jsonEncode(res), contains('duplicidade'));
+      final details = await ia.chamarTool('get_month_details', <String, dynamic>{
+        'month': _mesIso(hoje),
+      });
+      expect(
+        ((details['expenses'] as List<dynamic>).single as Map)['actualCents'],
+        9900,
+      );
+    });
+
+    await passo('Registrar o pagamento adiantado do mês seguinte', () async {
+      await ia.chamarTool('register_early_payment', <String, dynamic>{
+        'itemId': itemId,
+        'month': _mesIso(hoje),
+        'amountCents': 10500,
+      });
+      await _abrirAba(tester, 'Mês atual');
+      final saldo = find.byKey(const Key('month-current-balance'));
+      await rolarAte(tester, saldo);
+      await esperar(
+        tester,
+        () => find
+            .descendant(of: saldo, matching: find.textContaining('204,00'))
+            .evaluate()
+            .isNotEmpty,
+        descricao: 'os dois pagamentos contando no mês em que saíram',
+      );
+    });
+
+    await passo('No mês seguinte a conta aparece como já paga', () async {
+      await tester.tap(find.byTooltip('Próximo mês').first);
+      await esperar(
+        tester,
+        () => find
+            .descendant(
+              of: linha('Internet E2E'),
+              matching: find.textContaining('Já paga em ${hoje.label}'),
+            )
+            .evaluate()
+            .isNotEmpty,
+        descricao: 'conta já paga em ${hoje.label}',
+      );
+      expect(find.text(proximo.label), findsWidgets);
+      expect(
+        find.descendant(
+          of: linha('Internet E2E'),
+          matching: find.text('R\$ 0,00'),
+        ),
+        findsOneWidget,
+      );
+    });
+  });
+
+  fluxo(13, 'Mês atual mostra a fatura real por banco, sem a meta', (
+    tester,
+    passo,
+  ) async {
+    final hoje = MonthKey.current();
+
+    await passo('Criar dois cartões do mesmo banco com fatura', () async {
+      await _prepararApp(tester);
+      final conta = await _criarContaLogada(tester);
+      final ia = await ClienteIa.conectar(conta.idToken);
+      for (final (nome, meta, gasto) in [
+        ('Cartao Um E2E', 100000, 12000),
+        ('Cartao Dois E2E', 80000, 5000),
+      ]) {
+        final res = await ia.chamarTool('upsert_card', <String, dynamic>{
+          'nickname': nome,
+          'goalCents': meta,
+          'bank': 'Banco E2E',
+          'applyFrom': _mesIso(hoje),
+        });
+        await ia.chamarTool('update_card_invoice', <String, dynamic>{
+          'cardId': (res['result'] as Map<String, dynamic>)['id'],
+          'month': _mesIso(hoje),
+          'actualCents': gasto,
+          'status': 'pending',
+        });
+      }
+    });
+
+    await passo('Conferir uma linha só, com o valor real', () async {
+      await _abrirAba(tester, 'Mês atual');
+      final linha = find.ancestor(
+        of: find.text('Banco E2E'),
+        matching: find.byType(FlowTile),
+      );
+      await esperar(
+        tester,
+        () => find
+            .descendant(of: linha, matching: find.text('R\$ 170,00'))
+            .evaluate()
+            .isNotEmpty,
+        descricao: 'fatura do banco com R\$ 170,00',
+      );
+      expect(find.textContaining('1.800,00'), findsNothing);
+      expect(find.textContaining('1.000,00'), findsNothing);
+      expect(find.textContaining(RegExp('[Mm]eta')), findsNothing);
+    });
+  });
+
+  fluxo(14, 'Analisadores do Início: abrir, esconder e mudar a ordem', (
+    tester,
+    passo,
+  ) async {
+    late String uid;
+    final hoje = MonthKey.current();
+    final spendable = find.byKey(const Key('analyzer-card-spendable'));
+
+    Future<Map<String, dynamic>> prefsGravadas() async {
+      final doc = await FirebaseFirestore.instance
+          .doc('users/$uid/preferences/ui')
+          .get(const GetOptions(source: Source.server));
+      return (doc.data()?['homeAnalyzers'] as Map<String, dynamic>?) ??
+          <String, dynamic>{};
+    }
+
+    await passo('Gravar dados e abrir um analisador', () async {
+      await _prepararApp(tester);
+      final conta = await _criarContaLogada(tester);
+      uid = conta.uid;
+      final ia = await ClienteIa.conectar(conta.idToken);
+      final res = await ia.chamarTool('upsert_card', <String, dynamic>{
+        'nickname': 'Cartao E2E',
+        'goalCents': 100000,
+        'applyFrom': _mesIso(hoje),
+      });
+      await ia.chamarTool('update_card_invoice', <String, dynamic>{
+        'cardId': (res['result'] as Map<String, dynamic>)['id'],
+        'month': _mesIso(hoje),
+        'actualCents': 40000,
+        'status': 'pending',
+      });
+      await esperar(
+        tester,
+        () => find
+            .descendant(of: spendable, matching: find.text('R\$ 600,00'))
+            .evaluate()
+            .isNotEmpty,
+        descricao: 'quanto ainda posso gastar com R\$ 600,00',
+      );
+      await _abrirAnalisador(tester, HomeAnalyzer.spendable);
+      expect(find.byKey(const Key('organize-with-ai')), findsOneWidget);
+      await _voltar(tester);
+    });
+
+    await passo('Esconder pelo card e conferir que ficou gravado', () async {
+      await tester.tap(find.byKey(const Key('hide-spendable')));
+      await esperar(
+        tester,
+        () => spendable.evaluate().isEmpty,
+        descricao: 'card escondido',
+      );
+      await assentar(tester, ciclos: 10);
+      expect((await prefsGravadas())['hidden'], ['spendable']);
+    });
+
+    await passo('Mudar a ordem e restaurar nas Configurações', () async {
+      await _abrirAba(tester, 'Configurações');
+      final abrir = find.byKey(const Key('settings-analyzers'));
+      await rolarAte(tester, abrir);
+      await tester.tap(abrir);
+      await assentar(tester);
+      final alca = find.byKey(const Key('drag-momentQuestion'));
+      final gesto = await tester.startGesture(tester.getCenter(alca));
+      await tester.pump(const Duration(milliseconds: 200));
+      for (var i = 0; i < 10; i++) {
+        await gesto.moveBy(const Offset(0, 14));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await gesto.up();
+      await assentar(tester, ciclos: 10);
+      final order = (await prefsGravadas())['order'] as List<dynamic>;
+      expect(order.first, 'spendable');
+
+      await tester.tap(find.byKey(const Key('restore-analyzers')));
+      await assentar(tester, ciclos: 10);
+      await _voltar(tester);
+      await _abrirAba(tester, 'Início');
+      await esperar(
+        tester,
+        () => spendable.evaluate().isNotEmpty,
+        descricao: 'card de volta ao Início',
+      );
+    });
+
+    await passo('Regras do banco recusam campo desconhecido', () async {
+      final doc = FirebaseFirestore.instance.doc('users/$uid/preferences/ui');
+      await expectLater(
+        doc.update(<String, dynamic>{
+          'homeAnalyzers': <String, dynamic>{'outro': 1},
+        }),
+        throwsA(isA<FirebaseException>()),
+      );
     });
   });
 }

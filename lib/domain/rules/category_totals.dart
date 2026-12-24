@@ -2,16 +2,13 @@ import '../models/models.dart';
 
 /// Soma consolidada de gastos em uma categoria (sem duplicar faturas vs. despesas).
 class CategoryTotal {
-  const CategoryTotal({
-    required this.name,
-    required this.cents,
-  });
+  const CategoryTotal({required this.name, required this.cents});
 
   final String name;
   final int cents;
 }
 
-/// Agrega despesas do caixa (por `category`) + `categoryTotals` das faturas
+/// O que já foi gasto, sem metas nem previsões: agrega despesas do caixa (por `category`) + `categoryTotals` das faturas
 /// de cartão de crédito em ordem decrescente de valor.
 List<CategoryTotal> computeCategoryBreakdown(List<MonthEntry> entries) {
   final totals = <String, int>{};
@@ -25,7 +22,7 @@ List<CategoryTotal> computeCategoryBreakdown(List<MonthEntry> entries) {
   for (final e in entries) {
     if (e.isSkipped || e.isInvestmentMove) continue;
     if (e.kind == EntryKind.expense && !e.isCardDetail) {
-      add(e.category ?? 'Caixa / Sem categoria', e.forecastCents);
+      if (e.isDone) add(e.category ?? 'Caixa / Sem categoria', e.realCents);
     } else if (e.kind == EntryKind.card) {
       if (e.categoryTotals.isNotEmpty) {
         var categorizedSum = 0;
@@ -33,12 +30,12 @@ List<CategoryTotal> computeCategoryBreakdown(List<MonthEntry> entries) {
           add(pair.key, pair.value);
           categorizedSum += pair.value;
         }
-        final rest = e.forecastCents - categorizedSum;
+        final rest = e.realCents - categorizedSum;
         if (rest > 0) {
           add('Cartão (não categorizado)', rest);
         }
       } else {
-        add('Cartão (${e.name})', e.forecastCents);
+        add('Cartão (${e.name})', e.realCents);
       }
     }
   }

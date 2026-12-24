@@ -356,6 +356,7 @@ class FirestoreFinanceDataSource implements FinanceDataSource {
       id: intId,
       nickname: '${d['nickname'] ?? ''}',
       lastDigits: d['lastDigits'] as String?,
+      bank: d['bank'] as String?,
       goalCents: (d['goalCents'] as num?)?.toInt() ?? 0,
       validFrom: _parseMonth(d['validFrom']),
       validTo: _parseMonth(d['validTo']),
@@ -383,6 +384,7 @@ class FirestoreFinanceDataSource implements FinanceDataSource {
     ];
     return RecurringItem(
       id: intId,
+      dueDay: (d['dueDay'] as num?)?.toInt(),
       kind: kind,
       name: '${d['name'] ?? ''}',
       amountCents: (d['amountCents'] as num?)?.toInt() ?? 0,
@@ -469,6 +471,16 @@ class FirestoreFinanceDataSource implements FinanceDataSource {
       category: d['category'] as String?,
       categoryTotals: _parseCategoryTotals(d['categoryTotals']),
       paidOn: parsePaidOn(d['paidOn'], d['note']),
+      paidInMonthKey: _parseMonth(d['paidInMonthKey']),
+      incomeReference: _parseIncomeReference(d['incomeReference']),
+    );
+  }
+
+  IncomeReference? _parseIncomeReference(Object? raw) {
+    if (raw is! Map) return null;
+    return IncomeReference(
+      month: _parseMonth(raw['monthKey']),
+      description: raw['description'] as String?,
     );
   }
 

@@ -24,6 +24,8 @@ rules_version = '2';
 //    - density: string ('comfortable' | 'compact') [obrigatório]
 //    - updatedAt: timestamp (== request.time) [obrigatório]
 //    - showCategoryBreakdown: bool [opcional]
+//    - homeAnalyzers: map | null [opcional]: order e hidden (até 40 ids cada), dismissed (até 20 códigos)
+//      layoutPreset e showCategoryBreakdown seguem aceitos por causa das versões antigas do app, sem efeito nas novas (D45).
 //    - variancePositiveHex: string (^#[0-9A-Fa-f]{6}$) | null [opcional]
 //    - varianceWarningHex: string (^#[0-9A-Fa-f]{6}$) | null [opcional]
 //    - varianceNegativeHex: string (^#[0-9A-Fa-f]{6}$) | null [opcional]
@@ -121,6 +123,18 @@ service cloud.firestore {
     // Validadores de Domínio (Domain Validators)
     // ========================================================================
 
+    // Analisadores do Início: só ordem, escondidos e perguntas dispensadas.
+    function validHomeAnalyzers(home) {
+      return home is map
+          && home.keys().hasOnly(['order', 'hidden', 'dismissed'])
+          && home.get('order', []) is list
+          && home.get('order', []).size() <= 40
+          && home.get('hidden', []) is list
+          && home.get('hidden', []).size() <= 40
+          && home.get('dismissed', []) is list
+          && home.get('dismissed', []).size() <= 20;
+    }
+
     // Valida estritamente o único documento gravável pelo cliente (`preferences/ui`).
     // Aplicado tanto em `create` quanto em `update` para evitar bypass de esquema,
     // poluição de campos, adulteração de tipos ou manipulação de timestamp.
@@ -143,11 +157,15 @@ service cloud.firestore {
         'varianceWarningHex',
         'varianceNegativeHex',
         'cardColors',
-        'categoryColors'
+        'categoryColors',
+        'homeAnalyzers'
       ];
       let data = request.resource.data;
       return hasOnlyAllowedFields(allowedFields)
           && hasRequiredFields(requiredFields)
+          && (!('homeAnalyzers' in data)
+              || data.homeAnalyzers == null
+              || validHomeAnalyzers(data.homeAnalyzers))
           && data.themeMode is string
           && data.themeMode in ['system', 'light', 'dark']
           && data.colorPreset is string

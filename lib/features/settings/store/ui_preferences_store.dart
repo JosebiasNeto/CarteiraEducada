@@ -4,8 +4,9 @@ import 'package:signals/signals_flutter.dart';
 
 import '../../../data/repositories/finance_data_source.dart';
 import '../../../domain/models/ai_models.dart';
+import '../../../domain/models/home_analyzers.dart';
 
-/// Preferências visuais do app (`themeMode`, `colorPreset`, `layoutPreset`, `density`).
+/// Preferências visuais do app: tema, cores, densidade e analisadores do Início.
 /// Único documento que o app cliente grava no Firestore (`users/{uid}/preferences/ui`).
 class UiPreferencesStore {
   UiPreferencesStore({required this.dataSource});
@@ -13,8 +14,8 @@ class UiPreferencesStore {
   FinanceDataSource dataSource;
 
   final _preferences = signal<UiPreferences>(const UiPreferences());
-  late final ReadonlySignal<UiPreferences> preferences =
-      _preferences.readonly();
+  late final ReadonlySignal<UiPreferences> preferences = _preferences
+      .readonly();
 
   StreamSubscription<UiPreferences>? _sub;
   var _isDisposed = false;
@@ -40,14 +41,24 @@ class UiPreferencesStore {
   Future<void> setColorPreset(AppColorPreset preset) =>
       _save(_preferences.value.copyWith(colorPreset: preset));
 
-  Future<void> setLayoutPreset(AppLayoutPreset layout) =>
-      _save(_preferences.value.copyWith(layoutPreset: layout));
+  HomeAnalyzersPrefs get _home => _preferences.value.homeAnalyzers;
+
+  Future<void> _saveHome(HomeAnalyzersPrefs next) =>
+      _save(_preferences.value.copyWith(homeAnalyzers: next));
+
+  Future<void> setAnalyzerHidden(HomeAnalyzer analyzer, {required bool hide}) =>
+      _saveHome(_home.withHidden(analyzer, hide: hide));
+
+  Future<void> moveAnalyzer(HomeAnalyzer analyzer, int to) =>
+      _saveHome(_home.moved(analyzer, to));
+
+  Future<void> restoreAnalyzers() => _saveHome(_home.restored());
+
+  Future<void> dismissQuestion(String questionId) =>
+      _saveHome(_home.withDismissed(questionId));
 
   Future<void> setDensity(AppDensity density) =>
       _save(_preferences.value.copyWith(density: density));
-
-  Future<void> setShowCategoryBreakdown(bool show) =>
-      _save(_preferences.value.copyWith(showCategoryBreakdown: show));
 
   Future<void> setVarianceColors({
     String? positiveHex,
@@ -83,7 +94,9 @@ class UiPreferencesStore {
     } else {
       next[cardKey] = sanitized;
     }
-    return _save(_preferences.value.copyWith(cardColors: Map.unmodifiable(next)));
+    return _save(
+      _preferences.value.copyWith(cardColors: Map.unmodifiable(next)),
+    );
   }
 
   Future<void> setCategoryColor(String category, String? hex) {

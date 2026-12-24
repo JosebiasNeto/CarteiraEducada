@@ -95,19 +95,23 @@ describe('MutationEngine — ciclo completo MCP + Undo em cascata', () => {
     expect(baseAfter.baseTotals.monthlySurplusToInvestCents).toBe(580000);
   });
 
-  it('persiste personalização dos 10 modos, categorizador e cores granulares via MCP', async () => {
+  it('persiste analisadores do Início e cores granulares via MCP, sem perder o que apps antigos gravaram', async () => {
     const store = new InMemoryDataStore();
     const engine = new MutationEngine(store, fixedNow);
     const ctx = { uid: 'user_2', clientName: 'Claude' };
 
     const initial = await engine.getUiPreferences('user_2');
-    expect(Object.keys(initial.availableLayouts)).toHaveLength(10);
-    expect(initial.preferences.layoutPreset).toBe('executive');
-    expect(initial.preferences.showCategoryBreakdown).toBe(false);
+    expect(initial.availableAnalyzers).toHaveLength(14);
+    expect(initial.preferences.homeAnalyzers).toEqual({
+      order: initial.availableAnalyzers.map((a) => a.id),
+      hidden: [],
+    });
+    await store.runTransaction(async (tx) => {
+      tx.set('users/user_2/preferences/ui', { layoutPreset: 'categoryRadar', showCategoryBreakdown: true });
+    });
 
     const updated = await engine.updateUiPreferences(ctx, {
-      layoutPreset: 'categoryRadar',
-      showCategoryBreakdown: true,
+      homeAnalyzers: { order: ['bills', 'cards'], hidden: ['categories'] },
       variancePositiveHex: '#22c55e',
       varianceWarningHex: '#eab308',
       varianceNegativeHex: '#ef4444',
@@ -124,6 +128,21 @@ describe('MutationEngine — ciclo completo MCP + Undo em cascata', () => {
     await expect(
       engine.updateUiPreferences(ctx, { variancePositiveHex: 'verde' }),
     ).rejects.toThrow();
+
+    // Os que a pessoa não citou continuam aparecendo, perto do vizinho padrão.
+    expect(updated.homeAnalyzers?.order).toHaveLength(14);
+    expect(updated.homeAnalyzers?.order.indexOf('bills')).toBeLessThan(
+      updated.homeAnalyzers!.order.indexOf('cards'),
+    );
+    expect(updated.homeAnalyzers?.hidden).toEqual(['categories']);
+
+    const onlyHidden = await engine.updateUiPreferences(ctx, { homeAnalyzers: { hidden: [] } });
+    expect(onlyHidden.homeAnalyzers).toEqual({ order: updated.homeAnalyzers?.order, hidden: [] });
+    await expect(
+      engine.updateUiPreferences(ctx, { homeAnalyzers: { hidden: ['inventado'] } }),
+    ).rejects.toThrow('desconhecido');
+    const restored = await engine.updateUiPreferences(ctx, { homeAnalyzers: null });
+    expect(restored.homeAnalyzers).toEqual(initial.preferences.homeAnalyzers);
   });
 
   it('batchUpdateCardInvoices atualiza vários meses/cartões em 1 transação e desfaz em cascata', async () => {
@@ -219,7 +238,7 @@ describe('MutationEngine — ciclo completo MCP + Undo em cascata', () => {
     expect(status.counts.insights).toBe(0);
     expect(status.missingSteps.some((s) => s.includes('despesas anuais'))).toBe(true);
     expect(status.missingSteps.some((s) => s.includes('publish_insight'))).toBe(true);
-    expect(status.assistantGuidance.virtualCardsPattern).toContain('cardFocus');
+    expect(status.assistantGuidance.virtualCardsPattern).toContain('`bank`');
     expect(status.assistantGuidance.postSetupChecklist.length).toBeGreaterThanOrEqual(3);
 
     const server = createCarteiraMcpServer({ engine, uid: 'user_check', clientName: 'Claude' }) as unknown as {
@@ -661,7 +680,11 @@ describe('Despesas avulsas e dia do pagamento (D39)', () => {
       engine.markEntryStatus(ctx, { month: '2026-12', entryId, status: 'done', ...extra });
 
     expect((await mark({})).result.paidOn).toBeNull();
-    await mark({ paidOn: '2026-12-05' });
+    // Conta já paga: mudar o dia só com correção confirmada.
+    expect(await mark({ paidOn: '2026-12-05' })).toMatchObject({
+      mutation: null, result: { needsDecision: true, reason: 'already_paid' },
+    });
+    await mark({ paidOn: '2026-12-05', correction: true });
     expect((await mark({ note: 'ok' })).result.paidOn).toBe('2026-12-05');
     await expect(mark({ paidOn: '2026-02-30' })).rejects.toThrow('inválido');
     await expect(mark({ paidOn: '05/12/2026' })).rejects.toThrow('inválido');

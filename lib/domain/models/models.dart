@@ -82,6 +82,7 @@ class RecurringItem {
     this.validTo,
     this.sortOrder = 0,
     this.versions = const [],
+    this.dueDay,
   });
 
   final int id;
@@ -106,6 +107,9 @@ class RecurringItem {
   /// Histórico de versões por vigência (D6). Vazio usa os próprios campos.
   final List<RecurringVersion> versions;
 
+  /// Dia do vencimento (1 a 31), se a pessoa informou.
+  final int? dueDay;
+
   List<RecurringVersion> get effectiveVersions => versions.isNotEmpty
       ? versions
       : [
@@ -123,7 +127,9 @@ class RecurringItem {
 
   /// Resolve a versão vigente em `month`, ou `null` se não vigorar.
   RecurringItem? at(MonthKey month) {
-    if (versions.isEmpty) return _inRange(month, validFrom, validTo) ? this : null;
+    if (versions.isEmpty) {
+      return _inRange(month, validFrom, validTo) ? this : null;
+    }
     for (final v in versions) {
       if (v.isActiveIn(month)) {
         return RecurringItem(
@@ -138,6 +144,7 @@ class RecurringItem {
           validTo: v.validTo,
           sortOrder: sortOrder,
           versions: versions,
+          dueDay: dueDay,
         );
       }
     }
@@ -179,6 +186,7 @@ class RecurringItem {
       validTo: v.validTo,
       sortOrder: sortOrder,
       versions: versions,
+      dueDay: dueDay,
     );
   }
 
@@ -293,7 +301,9 @@ class AnnualItem {
         ];
 
   AnnualItem? at(MonthKey month) {
-    if (versions.isEmpty) return _inRange(month, validFrom, validTo) ? this : null;
+    if (versions.isEmpty) {
+      return _inRange(month, validFrom, validTo) ? this : null;
+    }
     for (final v in versions) {
       if (v.isActiveIn(month)) {
         return AnnualItem(
@@ -415,6 +425,7 @@ class CreditCard {
     this.validTo,
     this.sortOrder = 0,
     this.versions = const [],
+    this.bank,
   });
 
   final int id;
@@ -427,6 +438,9 @@ class CreditCard {
   final MonthKey? validTo;
   final int sortOrder;
   final List<CardVersion> versions;
+
+  /// Banco emissor. Cartões do mesmo banco são uma fatura só.
+  final String? bank;
 
   String get label => lastDigits == null || lastDigits!.isEmpty
       ? nickname
@@ -446,7 +460,9 @@ class CreditCard {
         ];
 
   CreditCard? at(MonthKey month) {
-    if (versions.isEmpty) return _inRange(month, validFrom, validTo) ? this : null;
+    if (versions.isEmpty) {
+      return _inRange(month, validFrom, validTo) ? this : null;
+    }
     for (final v in versions) {
       if (v.isActiveIn(month)) {
         return CreditCard(
@@ -458,6 +474,7 @@ class CreditCard {
           validTo: v.validTo,
           sortOrder: sortOrder,
           versions: versions,
+          bank: bank,
         );
       }
     }
@@ -494,6 +511,7 @@ class CreditCard {
       validTo: v.validTo,
       sortOrder: sortOrder,
       versions: versions,
+      bank: bank,
     );
   }
 
@@ -505,6 +523,20 @@ class CreditCard {
           ..sort((a, b) => a.validFrom!.compareTo(b.validFrom!));
     return future.firstOrNull;
   }
+}
+
+/// A que uma receita se refere: o mês, a origem ou os dois.
+class IncomeReference {
+  const IncomeReference({this.month, this.description});
+
+  final MonthKey? month;
+  final String? description;
+
+  /// `novembro de 2026 · Adiantamento`
+  String get label => [
+    ?month?.label,
+    if (description?.trim().isNotEmpty ?? false) description!.trim(),
+  ].join(' · ');
 }
 
 /// Uma linha do mês: receita, despesa ou fatura de cartão.
@@ -528,6 +560,8 @@ class MonthEntry {
     this.category,
     this.categoryTotals = const {},
     this.paidOn,
+    this.paidInMonthKey,
+    this.incomeReference,
   });
 
   /// `null` enquanto o mês é só projeção (não gravado).
@@ -570,6 +604,12 @@ class MonthEntry {
   /// em cálculo nem em alerta.
   final DateTime? paidOn;
 
+  /// Conta deste mês que foi paga antes, em outro. Aqui ela vale zero.
+  final MonthKey? paidInMonthKey;
+
+  /// Só em receita: a que o dinheiro se refere. Não entra em cálculo.
+  final IncomeReference? incomeReference;
+
   /// Mês de referência efetivo (o próprio `monthKey` se não foi movido).
   MonthKey get effectiveReferenceMonth => referenceMonthKey ?? monthKey;
 
@@ -586,6 +626,13 @@ class MonthEntry {
       kind == EntryKind.card && !isDone && valueCents < plannedCents
       ? plannedCents
       : valueCents;
+
+  /// O que de fato aconteceu. Na fatura, só o valor informado: a meta nunca
+  /// vira gasto.
+  int get realCents => kind == EntryKind.card ? actualCents ?? 0 : valueCents;
+
+  /// Já paga (ou recebida) adiantada, em outro mês.
+  bool get isPaidEarly => isSkipped && paidInMonthKey != null;
 
   /// Recebido ou pago.
   bool get isDone => status == EntryStatus.done;
@@ -647,6 +694,8 @@ class MonthEntry {
       category: category != null ? category() : this.category,
       categoryTotals: categoryTotals ?? this.categoryTotals,
       paidOn: paidOn != null ? paidOn() : this.paidOn,
+      paidInMonthKey: paidInMonthKey,
+      incomeReference: incomeReference,
     );
   }
 
