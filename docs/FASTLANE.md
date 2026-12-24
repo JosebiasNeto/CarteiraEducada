@@ -99,6 +99,6 @@ Um patch pode sair de um commit separado da `main` quando ela já tem algo reser
 | Data | Release | Patches | Commit de origem | Fora do patch |
 |---|---|---|---|---|
 | 2026-12-24 | 1.0.1+20 | 7 (Android) e 8 (iOS) | `0c0b46f`, na `main` | nada |
-| 2026-12-24 | 1.0.1+20 | os seguintes ao 8, regras de lançamento | tag `patch-1.0.1-20-regras-lancamento` | boas-vindas de privacidade: saem na 1.0.2 e usam 3 ícones que a fonte da 1.0.1+20 não tem |
+| 2026-12-24 | 1.0.1+20 | 9 (Android) e 10 (iOS) | tag `patch-1.0.1-20-regras-lancamento` | boas-vindas de privacidade: reservadas para a 1.0.2 |
 
-Um patch não leva fonte de ícones: antes de publicar, compare os `Icons.*` do commit com os da release.
+O Shorebird 1.6 envia a fonte de ícones junto do patch ("Uploading patch assets"), mas ainda não conferimos num aparelho se um ícone novo aparece. Até lá, compare os `Icons.*` do commit com os da release antes de publicar.
