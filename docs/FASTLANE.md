@@ -91,3 +91,14 @@ Parâmetros úteis extras nas lanes:
 ## 5. Nota sobre rede e privacidade
 
 Além do botão **"Atualizar Selic"** (que consulta o Banco Central quando tocado pelo usuário), a engine do **Shorebird** faz consultas a `api.shorebird.dev` para verificar e baixar atualizações OTA do código Dart. Nenhuma dessas duas comunicações envia dados pessoais ou financeiros do usuário.
+
+## Origem de cada patch
+
+Um patch pode sair de um commit separado da `main` quando ela já tem algo reservado para a próxima versão da loja. A tag na `origin` guarda o commit exato.
+
+| Data | Release | Patches | Commit de origem | Fora do patch |
+|---|---|---|---|---|
+| 2026-12-24 | 1.0.1+20 | 7 (Android) e 8 (iOS) | `0c0b46f`, na `main` | nada |
+| 2026-12-24 | 1.0.1+20 | os seguintes ao 8, regras de lançamento | tag `patch-1.0.1-20-regras-lancamento` | boas-vindas de privacidade: saem na 1.0.2 e usam 3 ícones que a fonte da 1.0.1+20 não tem |
+
+Um patch não leva fonte de ícones: antes de publicar, compare os `Icons.*` do commit com os da release.
