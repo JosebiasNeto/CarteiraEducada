@@ -11,6 +11,7 @@ import 'package:carteira_educada/data/security/app_lock_storage.dart';
 import 'package:carteira_educada/data/security/biometric_auth.dart';
 import 'package:carteira_educada/domain/models/home_analyzers.dart';
 import 'package:carteira_educada/features/shared/widgets/entry_tile.dart';
+import 'package:carteira_educada/features/welcome/store/welcome_store.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -33,7 +34,10 @@ String _hexAleatorio() {
 String _mesIso(MonthKey mes) =>
     '${mes.year}-${mes.month.toString().padLeft(2, '0')}';
 
-Future<void> _prepararApp(WidgetTester tester) async {
+Future<void> _prepararApp(
+  WidgetTester tester, {
+  bool comBoasVindas = false,
+}) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await getIt.reset();
   if (Firebase.apps.isNotEmpty) {
@@ -50,9 +54,25 @@ Future<void> _prepararApp(WidgetTester tester) async {
     lockStorage: MemoryLockStorage(),
     biometricAuth: const NoOpBiometricAuth(),
     aiLauncher: const NoOpAiLauncher(),
+    welcome: WelcomeStore(initiallySeen: !comBoasVindas),
   );
   expect(getIt<bool>(instanceName: 'firebaseReady'), isTrue);
   await tester.pumpWidget(const CarteiraEducadaApp());
+  if (comBoasVindas) {
+    for (final titulo in const <String>[
+      'Sua IA organiza, o app mostra',
+      'Como cuidamos dos seus dados',
+      'Você no controle',
+    ]) {
+      await esperar(
+        tester,
+        () => find.text(titulo).hitTestable().evaluate().isNotEmpty,
+        descricao: 'boas-vindas: $titulo',
+      );
+      await tester.tap(find.byKey(const Key('welcome-next')));
+      await assentar(tester);
+    }
+  }
   await esperar(
     tester,
     () => find.byKey(const Key('auth-email')).evaluate().isNotEmpty,
@@ -198,8 +218,8 @@ void main() {
     final email = 'e2e+$hex@example.com';
     final senha = 'SenhaE2e!$hex';
 
-    await passo('Abrir app e criar conta pela tela', () async {
-      await _prepararApp(tester);
+    await passo('Ver as boas-vindas e criar conta pela tela', () async {
+      await _prepararApp(tester, comBoasVindas: true);
       await _criarContaPelaTela(tester, email: email, senha: senha);
     });
 
