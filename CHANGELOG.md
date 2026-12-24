@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 ## [1.0.2] - Em preparação
 
 - Versão das lojas com o que a 1.0.1 já recebeu por atualização sem loja (patch 7 no Android e 8 no iPhone): Início com analisadores, Mês atual sem meta, despesas avulsas com detalhamento e leitura dos dados criptografados.
+- Boas-vindas na primeira abertura, explicando como os dados são tratados.
+- Android: a cópia local dos dados não vai para o backup do Google (`allowBackup="false"`).
 
 ## [1.0.1] - 2026-12-20, com atualizações sem loja até 2026-12-24
 
