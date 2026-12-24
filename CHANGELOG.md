@@ -13,12 +13,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ### Alterado
 
+- **Receita recebida em partes** aparece como "Recebido X de Y": só o que entrou conta como realizado, e o resto continua esperado (D47).
 - **Início com analisadores (D45):** sai o seletor de mês e entram 14 cards, cada um com uma leitura curta e a sua página: pergunta do momento, quanto ainda posso gastar, quanto por dia, receitas, cartões, contas, avulsas, categorias, dinheiro a mais, para investir, comparação entre meses, gastos que se repetem, como o mês deve fechar e recados da IA. Todas as páginas têm o botão "Organizar com a IA". Dá para esconder, mudar a ordem e restaurar em Configurações.
 - **Os 10 modos de visualização acabam.** Mês atual, Mês base e Investimentos ficam iguais para todos.
 - **Mês atual sem meta de cartão (D46):** uma linha por banco, com o valor real da fatura, e o que estava previsto no Mês base separado do que não estava.
 
 ### Corrigido
 
+- **Importação de extrato:** Pix de mesmo nome e valor em dias diferentes deixava de entrar, como se fosse repetido (D49).
+- **Cartão, item fixo ou anual com data de fim** não é mais reaberto ao mudar o banco, o apelido ou outro campo (D50).
 - **Fatura paga sem valor informado** vale zero no gasto do mês, e não mais a meta do cartão.
 - **Conta fixa, anual ou cartão novo entra no mês na hora:** ao cadastrar ou alterar um item pela IA, o servidor recalculava o mês sem enxergar a mudança que ainda ia gravar, e o item só aparecia na alteração seguinte. A transação do Firestore agora considera as próprias gravações.
 - **Senha errada** mostra "E-mail ou senha inválidos." também quando o Firebase responde `wrong-password`.
@@ -26,7 +29,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 ### Adicionado
 
 - **Servidor MCP:**
-  - Conta fixa paga de novo no mês não é gravada: a IA pergunta se foi duplicidade ou adiantamento (D40). `import_transactions` devolve em `needsDecision` o que parece conta fixa.
+  - **Regras de lançamento (D47):** `import_transactions` recebe todo o caixa e marca sozinho o item fixo correspondente, soma receita recebida em partes no mesmo item e grava o resto como avulsa ou receita fora do previsto. No dia a dia a IA não pede mais confirmação para gravar.
+  - **Lista fechada de perguntas (D48):** as respostas trazem `questions`, e a nova tool `answer_question` grava o que a pessoa respondeu. Conta fixa paga de novo entra como avulsa até a pessoa dizer se foi duplicada ou adiantada.
   - Nova tool `register_early_payment` para conta paga adiantado (D41).
   - Campos opcionais: dia de vencimento em item fixo (D42), banco do cartão (D43) e a que a receita se refere (D44).
   - `get_ui_preferences` e `update_ui_preferences` leem e gravam os analisadores do Início.

@@ -22,15 +22,17 @@ export const TAB_RULES_PT = {
     'Projeção é separada e nunca deve ser dita como valor investido. O último valor informado em cada mês vira o histórico.',
 } as const;
 
+export const CONFIRMATION_RULE_PT =
+  'Dia a dia: grave direto seguindo as regras, sem pedir confirmação e sem `dryRun`, e mostre no fim um resumo do que foi lançado; o Desfazer cobre erros. ' +
+  'Confirmação antes de gravar SÓ na configuração inicial (mesmo com dados do Open Finance como Cumbuca, Belvo, UPX ou outro) e ao criar/alterar item do Mês base, meta de cartão ou arquivar algo: NUNCA grave essas mudanças sem apresentar um resumo claro e pedir confirmação explícita do usuário.';
+
 export const CONTROL_RULES_PT = [
-  'O produto dá controle, não só mostra: compare o que chegou com o Mês base (`list_base_month`) e com o mês (`get_month_details`) e PERGUNTE quando algo não encaixar. Uma pergunta por vez, a mais importante primeiro, e nunca decida pela pessoa.',
-  'Conta fixa aconteceu: use `mark_entry_status` no lançamento que já existe no mês (`entryId` de `get_month_details`, com `actualCents` e `paidOn`). NUNCA crie avulsa nem use `import_transactions` para ela, senão conta duas vezes.',
-  'Conta fixa paga de novo no mês: o servidor não grava e devolve `needsDecision`. Faça a pergunta que veio em `question` e siga a opção escolhida. Duplicidade: grave como avulsa com a nota "Pagamento em duplicidade". Adiantamento: `register_early_payment`. Só use `correction: true` se a pessoa disser que era para corrigir o que já estava gravado.',
+  CONFIRMATION_RULE_PT,
+  'Envie em `import_transactions` TODAS as transações do CAIXA (fixas inclusive): o servidor casa com o Mês base automaticamente, evita duplicidades e separa o que é novo. Use `mark_entry_status` para o que a pessoa contar na conversa.',
+  'Compras e pagamento de fatura de cartão entram sempre em `update_card_invoice` (ou em lote), nunca como despesa avulsa.',
+  'Lista fechada de perguntas: só pergunte o que vier em `questions` na resposta das tools, tudo junto, uma vez, no fim, com as opções dadas; registre a resposta com `answer_question`. Não invente perguntas fora dessa lista e não repita as de `openQuestions`, a menos que a pessoa peça para vê-las. Sem resposta, nada trava.',
   'Conta adiantada (`register_early_payment`): o dinheiro conta no mês em que FOI PAGO. No mês a que ela se refere, deixa de ser esperada e aparece como já paga, com valor zero.',
-  'Vencimento (`dueDay`): a conta pertence ao mês em que vence. Sugira o dia a partir de quando a pessoa costuma pagar e confirme uma vez. Nunca presuma nem grave sem a resposta.',
-  'Banco do cartão (`bank`): cartões do mesmo banco são uma fatura só. Informe em `upsert_card`; pergunte se não souber.',
-  'Receita fora do Mês base: pergunte a que ela se refere (salário de outro mês, adiantamento, venda, reembolso) e se vai para investimento ou será gasta. Grave a resposta em `incomeReference` (mês de referência e descrição curta). É só um rótulo: o dinheiro conta sempre no mês em que entrou.',
-  'Cartão acima da meta: mostre de qual cartão com folga dá para tirar e pergunte se quer ajustar as metas. A meta só muda com `upsert_card`, depois do sim.',
+  'Cartão acima da meta: apenas mostre no resumo de qual cartão com folga dá para tirar (a meta só muda com confirmação via `upsert_card`).',
 ] as const;
 
 export const PERSONALIZATION_RULES_PT = [

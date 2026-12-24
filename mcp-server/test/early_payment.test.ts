@@ -24,21 +24,27 @@ async function setup() {
 }
 
 describe('Conta fixa paga de novo no mês (D40)', () => {
-  it('não grava, devolve a pergunta e só sobrescreve com correction', async () => {
+  it('novo paidOn vira avulsa + pergunta; outro valor sem data devolve guidance e correction sobrescreve', async () => {
     const t = await setup();
     expect((await t.pay()).result).toMatchObject({ status: 'done' });
     const before = await t.mutations();
 
     const again = await t.pay({ paidOn: '2026-12-15' });
-    expect(again.mutation).toBeNull();
-    expect(again.result).toMatchObject({
-      needsDecision: true, reason: 'already_paid', entryId: t.entryId,
+    expect(again.mutation).not.toBeNull();
+    expect(again.questions).toHaveLength(1);
+    expect(again.questions[0]).toMatchObject({ reason: 'fixed_paid_again', itemId: t.itemId });
+    expect(again.result).toMatchObject({ source: 'oneOff', paidOn: '2026-12-15' });
+
+    const blocked = await t.pay({ actualCents: 210000 });
+    expect(blocked.mutation).toBeNull();
+    expect(blocked.questions).toEqual([]);
+    expect(blocked.result).toMatchObject({
+      written: false,
+      reason: 'already_paid',
       stored: { valueCents: 200000, paidOn: '2026-12-05' },
-      received: { valueCents: 200000, paidOn: '2026-12-15' },
     });
-    expect((again.result as { question: string }).question).toContain('duplicidade');
-    expect(await t.pay({ actualCents: 210000 })).toMatchObject({ mutation: null });
-    expect(await t.mutations()).toBe(before);
+    expect((blocked.result as { guidance: string }).guidance).toContain('correction: true');
+    expect(await t.mutations()).toBe(before + 1);
     expect((await t.find('2026-12'))?.paidOn).toBe('2026-12-05');
 
     expect((await t.pay()).mutation).not.toBeNull(); // idêntica continua valendo
@@ -51,7 +57,7 @@ describe('Conta fixa paga de novo no mês (D40)', () => {
     const base = { month: '2026-12', kind: 'expense' as const, name: 'Aluguel', plannedCents: 200000 };
     expect(
       await t.engine.upsertMonthEntry(t.ctx, { ...base, entryId: t.entryId, status: 'done', actualCents: 5 }),
-    ).toMatchObject({ mutation: null, result: { needsDecision: true } });
+    ).toMatchObject({ mutation: null, result: { written: false, reason: 'already_paid' }, questions: [] });
     await t.engine.upsertMonthEntry(t.ctx, {
       ...base, status: 'done', actualCents: 200000, note: 'Pagamento em duplicidade',
     });
@@ -117,11 +123,11 @@ describe('Pagamento adiantado (D41)', () => {
     const t = await setup();
     await early(t);
     const before = await t.mutations();
-    expect(await early(t)).toMatchObject({ mutation: null, result: { alreadyRegistered: true } });
-    expect(await early(t, { amountCents: 1 })).toMatchObject({ mutation: null, result: { reason: 'paid_early' } });
+    expect(await early(t)).toMatchObject({ mutation: null, result: { written: false, alreadyRegistered: true } });
+    expect(await early(t, { amountCents: 1 })).toMatchObject({ mutation: null, result: { written: false, reason: 'paid_early' } });
     expect(
       await t.engine.markEntryStatus({ ...t.ctx }, { month: '2027-01', entryId: t.entryId, status: 'done' }),
-    ).toMatchObject({ mutation: null, result: { reason: 'paid_early', stored: { paidInMonth: '2026-12' } } });
+    ).toMatchObject({ mutation: null, result: { written: false, reason: 'paid_early', stored: { paidInMonth: '2026-12' } } });
     expect(await t.mutations()).toBe(before);
 
     await t.engine.markEntryStatus(t.ctx, {
@@ -145,26 +151,30 @@ describe('Importação que esbarra em conta fixa (D40)', () => {
     { date: '2026-12-10', description: 'Farmácia', amountCents: 4000, kind: 'expense' as const },
   ];
 
-  it('separa o que precisa de decisão e importa o resto', async () => {
+  it('casa fixa pendente e gera avulsa + pergunta quando fixa já está paga', async () => {
     const t = await setup();
     const dry = await t.engine.importTransactions(t.ctx, { items, dryRun: true });
-    expect(dry.result).toMatchObject({ importedCount: 1, needsDecisionCount: 1 });
-    expect(dry.result.needsDecision[0]).toMatchObject({ index: 0, entryId: t.entryId, reason: 'pending' });
-    expect(dry.result.needsDecision[0].howToResolve).toContain('mark_entry_status');
+    expect(dry.questions).toEqual([]);
+    expect(dry.result).toMatchObject({ importedCount: 1, matchedCount: 1 });
+    expect(dry.result.matched[0]).toMatchObject({
+      entryId: t.entryId, status: 'done', receivedCents: 200000, remainingCents: 0,
+    });
 
     await t.pay();
     const real = await t.engine.importTransactions(t.ctx, { items });
-    expect(real.result).toMatchObject({ importedCount: 1, needsDecisionCount: 1 });
-    expect(real.result.needsDecision[0].reason).toBe('already_paid');
-    expect((await t.month('2026-12')).oneOffExpenses.totalCents).toBe(4000);
+    expect(real.result).toMatchObject({ importedCount: 2, matchedCount: 0 });
+    expect(real.questions).toHaveLength(1);
+    expect(real.questions[0].reason).toBe('fixed_paid_again');
+    expect((await t.month('2026-12')).oneOffExpenses.totalCents).toBe(204000);
   });
 
-  it('o mesmo pagamento já marcado é repetido, não dúvida', async () => {
+  it('o mesmo pagamento já marcado é repetido, não gera pergunta', async () => {
     const t = await setup();
     await t.pay();
     const same = await t.engine.importTransactions(t.ctx, { items: [{ ...items[0], date: '2026-12-05' }] });
     expect(same.mutation).toBeNull();
-    expect(same.result).toMatchObject({ duplicateCount: 1, needsDecisionCount: 0 });
+    expect(same.questions).toEqual([]);
+    expect(same.result).toMatchObject({ duplicateCount: 1, matchedCount: 0, importedCount: 0 });
   });
 
   it('confirmedOneOff grava como avulsa, com a nota', async () => {

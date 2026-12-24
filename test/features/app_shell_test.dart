@@ -51,27 +51,28 @@ Future<void> pumpApp(WidgetTester tester, {AiLauncher? launcher}) async {
 void main() {
   tearDown(() => getIt.reset());
 
-  testWidgets('cinco abas em português no modo demonstração, abrindo no Início', (
-    tester,
-  ) async {
-    await pumpApp(tester);
-    for (final label in [
-      'Início',
-      'Mês atual',
-      'Mês base',
-      'Investimentos',
-      'Configurações',
-    ]) {
-      expect(find.text(label), findsWidgets);
-    }
-    // Início fala de agora: sem mês, sem setas e sem "Hoje".
-    expect(find.text('dezembro de 2026'), findsNothing);
-    expect(find.byTooltip('Próximo mês'), findsNothing);
-    expect(find.byKey(const Key('month-go-today')), findsNothing);
-    // Tag de relatório removida e bolinha dos cartões removida.
-    expect(find.byKey(const Key('active-report')), findsNothing);
-    expect(find.byIcon(Icons.radio_button_unchecked_rounded), findsNothing);
-  });
+  testWidgets(
+    'cinco abas em português no modo demonstração, abrindo no Início',
+    (tester) async {
+      await pumpApp(tester);
+      for (final label in [
+        'Início',
+        'Mês atual',
+        'Mês base',
+        'Investimentos',
+        'Configurações',
+      ]) {
+        expect(find.text(label), findsWidgets);
+      }
+      // Início fala de agora: sem mês, sem setas e sem "Hoje".
+      expect(find.text('dezembro de 2026'), findsNothing);
+      expect(find.byTooltip('Próximo mês'), findsNothing);
+      expect(find.byKey(const Key('month-go-today')), findsNothing);
+      // Tag de relatório removida e bolinha dos cartões removida.
+      expect(find.byKey(const Key('active-report')), findsNothing);
+      expect(find.byIcon(Icons.radio_button_unchecked_rounded), findsNothing);
+    },
+  );
 
   testWidgets('setas navegam entre meses e "Hoje" no AppBar volta', (
     tester,
@@ -133,7 +134,7 @@ void main() {
     expect(find.text('Previsto no Mês base'), findsNWidgets(2));
     expect(find.text('Fora do Mês base'), findsNWidgets(2));
     expect(
-      inside('month-current-balance', find.text(r'R$ 7.185,00')),
+      inside('month-current-balance', find.text(r'R$ 7.485,00')),
       findsOneWidget,
     );
     expect(find.byType(Dismissible), findsNothing);
@@ -277,16 +278,16 @@ void main() {
   ) async {
     await pumpApp(tester);
     const readings = {
-      HomeAnalyzer.momentQuestion: r'Entrou R$ 350,00 fora do Mês base',
+      HomeAnalyzer.momentQuestion: r'Entrou R$ 650,00 fora do Mês base',
       HomeAnalyzer.spendable: r'R$ 1.170,00',
       HomeAnalyzer.dailySpendable: r'R$ 53,18 por dia',
-      HomeAnalyzer.incomes: r'R$ 9.850,00 recebidos',
+      HomeAnalyzer.incomes: r'R$ 10.150,00 recebidos',
       HomeAnalyzer.cards: r'R$ 2.565,00 gastos',
       HomeAnalyzer.bills: 'vence em 10 dias',
       HomeAnalyzer.oneOffs: r'R$ 265,00',
       HomeAnalyzer.categories: 'Moradia',
       HomeAnalyzer.extraIncome: 'Venda da bicicleta',
-      HomeAnalyzer.toInvest: r'R$ 2.435,00',
+      HomeAnalyzer.toInvest: r'R$ 2.735,00',
       HomeAnalyzer.monthComparison: 'a menos',
       HomeAnalyzer.recurringSpends: 'Farmácia',
       HomeAnalyzer.monthPace: 'Faltariam',
@@ -336,7 +337,10 @@ void main() {
     tester,
   ) async {
     final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
+    messenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (_) async => null,
+    );
     addTearDown(
       () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
     );
@@ -527,6 +531,29 @@ void main() {
     expect(find.text(r'R$ 0,00'), findsOneWidget);
   });
 
+  testWidgets('receita recebida em partes mostra o que entrou, sem check', (
+    tester,
+  ) async {
+    const entry = MonthEntry(
+      monthKey: MonthKey(2026, 12),
+      kind: EntryKind.income,
+      source: EntrySource.recurring,
+      sourceId: 1,
+      name: 'Salário',
+      baseCents: 200000,
+      plannedCents: 200000,
+      parts: [EntryPart(cents: 50000), EntryPart(cents: 30000)],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: const Scaffold(body: EntryTile(entry: entry)),
+      ),
+    );
+    expect(find.text(r'Recebido R$ 800,00 de R$ 2.000,00'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
+  });
+
   testWidgets('fatura do banco mostra quando só parte dos cartões está paga', (
     tester,
   ) async {
@@ -569,9 +596,6 @@ void main() {
     expect(find.text('Banco'), findsOneWidget);
     expect(find.text(r'R$ 2.500,00'), findsOneWidget);
     expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
-    expect(
-      find.text('Em aberto · 2 cartões · 1 de 2 pagas'),
-      findsOneWidget,
-    );
+    expect(find.text('Em aberto · 2 cartões · 1 de 2 pagas'), findsOneWidget);
   });
 }

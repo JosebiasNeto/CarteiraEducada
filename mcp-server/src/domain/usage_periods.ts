@@ -44,6 +44,7 @@ export const USAGE_TOOLS: ReadonlySet<string> = new Set([
   'mark_entry_status',
   'register_early_payment',
   'import_transactions',
+  'answer_question',
 ]);
 
 /** Indica se há plano ativo no instante informado. */

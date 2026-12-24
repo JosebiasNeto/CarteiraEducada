@@ -14,6 +14,7 @@ const REPORT_COLLECTIONS = [
   'investmentMoves',
   'investmentSnapshots',
   'insights',
+  'questions',
   'mutations',
 ];
 

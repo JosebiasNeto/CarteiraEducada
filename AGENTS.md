@@ -44,8 +44,9 @@ Em Mês atual e Mês base, cada seção mostra o total no cabeçalho e pode ser 
 - **Todo mês pode ser editado**, inclusive passados e futuros. A pessoa pode programar receitas e despesas futuras; um mês futuro editado passa a ser gravado.
 - **O app é o mais livre possível.** Não crie travas como "mês futuro só leitura".
 - **Conta única:** o app não cria nem troca relatórios. Tudo fica no relatório padrão da conta.
-- **Conta fixa paga de novo** no mês não é gravada: a IA pergunta se foi duplicidade ou adiantamento (D40). **Conta adiantada** conta no mês em que foi paga e aparece como já paga, com valor zero, no mês dela (D41).
-- **A IA pergunta quando algo não encaixa no Mês base**, inclusive a que se refere uma receita não prevista (D44).
+- **Quem decide como lançar é o servidor (D47):** item fixo pendente correspondente é marcado sozinho, receita fixa em partes soma no mesmo item, o resto do caixa é avulsa (ou receita fora do previsto) e cartão nunca vira avulsa. A IA grava direto e resume no fim; confirmação antes só na configuração inicial e em mudanças do Mês base ou das metas.
+- **Conta fixa paga de novo** no mês entra como avulsa e gera a pergunta duplicada ou adiantada. **Conta adiantada** conta no mês em que foi paga e aparece como já paga, com valor zero, no mês dela (D41).
+- **A IA só pergunta o que o servidor listar em `questions` (D48):** conta fixa paga de novo, vencimento (uma vez por conta) e receita fora do previsto relevante. Não crie outras perguntas.
 - **App gratuito.** A cobrança é só do MCP, a partir do 3º período de 30 dias (D38), e o app não menciona a compra.
 
 ### Regras vindas da planilha
@@ -57,7 +58,7 @@ Em Mês atual e Mês base, cada seção mostra o total no cabeçalho e pode ser 
 - O conjunto de cartões (apelido e final) pode mudar durante o ano.
 - O mês aceita itens avulsos **sem alterar o mês base**. **Toda despesa do caixa que não é fixa nem anual é avulsa** (D39); o servidor MCP garante isso ao gravar.
 
-Detalhes, decisões (D1–D46) e escopo: `docs/REORGANIZACAO_0_7.md`, `docs/ESTRATEGIA.md` e `docs/DECISOES.md`.
+Detalhes, decisões (D1–D50) e escopo: `docs/REORGANIZACAO_0_7.md`, `docs/ESTRATEGIA.md` e `docs/DECISOES.md`.
 
 ## Stack
 
