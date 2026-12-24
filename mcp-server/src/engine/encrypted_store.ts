@@ -24,6 +24,7 @@ const CLEAR_FIELDS: Record<string, readonly string[]> = {
   investmentMoves: [],
   investmentSnapshots: [],
   insights: ['dismissed', 'createdAt'],
+  questions: [],
   mutations: ['seq'],
 };
 

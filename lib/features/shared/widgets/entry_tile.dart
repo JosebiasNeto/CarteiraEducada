@@ -115,6 +115,12 @@ class EntryTile extends StatelessWidget {
           : 'Já paga em $month';
     }
     if (entry.isDone) return 'Executado';
+    if (entry.isPartial) {
+      final of =
+          '${formatCents(entry.partsCents)} de '
+          '${formatCents(entry.plannedCents)}';
+      return entry.kind == EntryKind.income ? 'Recebido $of' : 'Pago $of';
+    }
     return entry.kind == EntryKind.income ? 'A receber' : 'A pagar';
   }
 

@@ -1,7 +1,12 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { MutationContext, MutationEngine } from '../engine/mutation_engine.js';
-import { CONTROL_RULES_PT, PERSONALIZATION_RULES_PT, TAB_RULES_PT } from '../guides/assistant_rules.js';
+import {
+  CONFIRMATION_RULE_PT,
+  CONTROL_RULES_PT,
+  PERSONALIZATION_RULES_PT,
+  TAB_RULES_PT,
+} from '../guides/assistant_rules.js';
 import { buildDataImportGuide } from '../guides/data_import.js';
 
 function jsonResult(data: unknown) {
@@ -51,8 +56,8 @@ export function createCarteiraMcpServer(params: {
         '(b) Se NÃO tiver Open Finance, recomende que ele conecte a própria IA a um conector gratuito de Open Finance (Cumbuca, Belvo ou UPX; pode usar mais de um se tiver várias contas) para puxar os 3 últimos extratos automaticamente; ' +
         '(c) Se ele não tiver ou não quiser usar conectores de Open Finance, instrua claramente a enviar os extratos bancários dos últimos 3 meses (PDF/CSV) ' +
         'e a fatura ou prints da tela do cartão de crédito. Se o usuário perguntar COMO conectar um conector de Open Finance ou exportar extratos, chame `get_data_import_guide` (passo a passo com links). ' +
-        'Para lançar o caixa em lote use `import_transactions` (sempre `dryRun: true` primeiro; ele deduplica).\n' +
-        '5. CONFIRMAÇÃO E CHECKLIST FINAL: Mesmo com Open Finance (Cumbuca, Belvo, UPX ou outro), apresente resumo e PEÇA CONFIRMAÇÃO EXPLÍCITA antes de gravar. ' +
+        'Para lançar o caixa em lote use `import_transactions` com TODAS as transações do caixa (fixas inclusive; o servidor casa com o Mês base e deduplica).\n' +
+        `5. CONFIRMAÇÃO E CHECKLIST FINAL: ${CONFIRMATION_RULE_PT} ` +
         'Antes de concluir o setup, pergunte sobre despesas/receitas **anuais** (IPVA, IPTU, seguros, 13º) e publique 1–2 insights curtos via `publish_insight`.\n' +
         `6. CONTROLE: ${CONTROL_RULES_PT.join(' ')}\n` +
         `7. PERSONALIZAÇÃO DO APP: ${PERSONALIZATION_RULES_PT.join(' ')} ` +
@@ -105,7 +110,7 @@ export function createCarteiraMcpServer(params: {
     'get_month_details',
     {
       description:
-        'Lista todas as receitas, despesas do caixa e faturas de cartões de um mês específico (gravado ou projeção). `oneOffExpenses` traz as despesas avulsas somadas como uma só, como no app; elas também estão em `expenses`, então não some as duas.',
+        'Lista todas as receitas, despesas do caixa e faturas de cartões de um mês específico (gravado ou projeção), além de `openQuestions` (perguntas abertas do mês e as `due_day`, apenas para consulta — só as repita se a pessoa pedir). `oneOffExpenses` traz as despesas avulsas somadas como uma só, como no app; elas também estão em `expenses`, então não some as duas.',
       inputSchema: {
         month: z.string().optional().describe('Mês AAAA-MM (padrão: mês atual).'),
         reportId: z.string().optional(),
@@ -221,6 +226,7 @@ export function createCarteiraMcpServer(params: {
         goalCents: z.number().int().min(0).describe('Meta mensal em centavos.'),
         bank: z.string().max(40).nullable().optional().describe('Banco emissor (ex.: "Nubank"). Cartões do mesmo banco são uma fatura só. null apaga.'),
         applyFrom: z.string().optional().describe('Mês AAAA-MM a partir do qual vale (padrão: mês atual).'),
+        reopen: z.boolean().optional().describe('Só true para reabrir ou mudar meta de um cartão já encerrado antes de applyFrom.'),
         reportId: z.string().optional(),
       },
     },
@@ -321,7 +327,8 @@ export function createCarteiraMcpServer(params: {
         applyFrom: z.string().optional().describe('Mês AAAA-MM (padrão: mês atual).'),
         isInvestmentMove: z.boolean().optional(),
         category: z.string().nullable().optional().describe('Categoria opcional (ex.: "Moradia", "Alimentação", "Salário").'),
-        dueDay: z.number().int().min(1).max(31).nullable().optional().describe('Dia do vencimento (1 a 31; em mês curto vale o último dia). Sugira e confirme com a pessoa; nunca presuma. null apaga.'),
+        dueDay: z.number().int().min(1).max(31).nullable().optional().describe('Dia do vencimento (1 a 31; em mês curto vale o último dia). null apaga.'),
+        reopen: z.boolean().optional().describe('Só true para reabrir ou mudar valor de um item já encerrado antes de applyFrom.'),
         reportId: z.string().optional(),
       },
     },
@@ -353,6 +360,7 @@ export function createCarteiraMcpServer(params: {
         amountCents: z.number().int().min(0),
         applyFrom: z.string().optional(),
         isInvestmentMove: z.boolean().optional(),
+        reopen: z.boolean().optional().describe('Só true para reabrir ou mudar valor de um item anual já encerrado antes de applyFrom.'),
         reportId: z.string().optional(),
       },
     },
@@ -376,7 +384,7 @@ export function createCarteiraMcpServer(params: {
     'upsert_month_entry',
     {
       description:
-        'Cria lançamento avulso não previsto (toda despesa nova do caixa entra como despesa avulsa) ou ajusta uma receita/despesa do caixa em um mês específico (AAAA-MM). Se uma receita/despesa fixa do Mês Base aconteceu, NÃO crie avulso: use `mark_entry_status` no lançamento existente para não contar duas vezes. Nunca lance compras de cartão ou pagamento de fatura aqui.',
+        'Cria lançamento avulso não previsto (toda despesa nova do caixa entra como despesa avulsa) ou ajusta uma receita/despesa do caixa em um mês específico (AAAA-MM). Nunca lance compras de cartão ou pagamento de fatura aqui (o servidor recusa). A resposta sempre inclui `questions` com perguntas novas (ou `[]`).',
       inputSchema: {
         entryId: z.string().optional(),
         month: z.string().describe('AAAA-MM'),
@@ -402,7 +410,7 @@ export function createCarteiraMcpServer(params: {
     'mark_entry_status',
     {
       description:
-        'Marca receita, despesa ou fatura de um mês como executado (done), previsto (pending) ou removido (skipped). Use esta tool (com `entryId` de `get_month_details` e `actualCents`) quando uma receita/despesa fixa ou anual do Mês Base acontecer — nunca crie avulso nem use `import_transactions` para ela. Se a conta já estava paga com outro valor ou dia, nada é gravado e a resposta traz `needsDecision` com a pergunta a fazer.',
+        'Marca receita, despesa ou fatura de um mês como executado (done), previsto (pending) ou removido (skipped). Use para o que a pessoa contar na conversa. Em conta fixa já paga, novo `paidOn` cria avulsa e devolve pergunta em `questions`; mesmo dia/sem data com outro valor devolve `{ written: false, reason, stored, guidance }` (sem gravar). A resposta sempre inclui `questions` (`[]` se nada novo).',
       inputSchema: {
         month: z.string().describe('AAAA-MM'),
         entryId: z.string().min(1),
@@ -452,10 +460,27 @@ export function createCarteiraMcpServer(params: {
   );
 
   server.registerTool(
+    'answer_question',
+    {
+      description:
+        'Registra a resposta (ou dispensa) de uma pergunta devolvida pelo servidor em `questions`. Se já foi respondida/dispensada, não grava e devolve `{ written: false, reason: "already_answered" }`.',
+      inputSchema: {
+        questionId: z.string().min(1).describe('ID da pergunta retornada em `questions`.'),
+        answer: z.string().min(1).describe('ID de uma das opções listadas em `options` da pergunta.'),
+        month: z.string().optional().describe('Mês AAAA-MM quando a opção exigir `needs: "month"` ou para adiantamento (padrão: mês seguinte ao pagamento).'),
+        dueDay: z.number().int().min(1).max(31).optional().describe('Dia do vencimento (1 a 31) quando a opção for `other_day`.'),
+        description: z.string().max(120).optional().describe('Descrição curta quando a opção for `other`.'),
+        reportId: z.string().optional(),
+      },
+    },
+    async ({ reportId, ...input }) => jsonResult(await engine.answerQuestion({ ...ctx, reportId }, input)),
+  );
+
+  server.registerTool(
     'import_transactions',
     {
       description:
-        'Importa em lote (até 200) transações AVULSAS NÃO PREVISTAS do CAIXA vindas de extrato ou Open Finance (Cumbuca, Belvo, UPX ou outro conector) como lançamentos executados, com deduplicação automática. NÃO inclua receitas/despesas fixas do Mês Base (use `mark_entry_status` no lançamento existente com `actualCents`, senão conta duas vezes), NÃO inclua compras no cartão nem pagamento de fatura (use update_card_invoice) e não inclua meses futuros. Rode primeiro com dryRun=true, mostre o resumo ao usuário e só grave após a confirmação. O que parecer conta fixa volta em `needsDecision`, sem gravar: pergunte à pessoa e siga `howToResolve`. Os outros itens do lote seguem.',
+        'Importa em lote (até 200) TODAS as transações do CAIXA vindas de extrato ou Open Finance (Cumbuca, Belvo, UPX ou outro conector) — fixas inclusive! O servidor casa automaticamente com o Mês base, evita duplicidades e separa o que é avulso. No dia a dia, grave direto sem `dryRun`. Compras no cartão e pagamento de fatura vão para `skipped` (use update_card_invoice). A resposta sempre traz `questions` com perguntas novas (ou `[]`).',
       inputSchema: {
         items: z
           .array(
@@ -466,13 +491,14 @@ export function createCarteiraMcpServer(params: {
               kind: z.enum(['income', 'expense']),
               category: z.string().nullable().optional(),
               externalId: z.string().nullable().optional().describe('ID da transação na origem (ex.: `cumbuca:123`, prefixado pelo conector), se existir.'),
-              confirmedOneOff: z.boolean().optional().describe('true só depois que a pessoa confirmar que o item listado em `needsDecision` é mesmo avulso.'),
+              confirmedOneOff: z.boolean().optional().describe('true grava direto como avulsa sem tentar casar com fixa nem perguntar (cartão continua em skipped).'),
               note: z.string().max(200).nullable().optional().describe('Nota do lançamento (ex.: "Pagamento em duplicidade").'),
+              isCard: z.boolean().optional().describe('true para marcar compra/pagamento de cartão e enviar para skipped.'),
             }),
           )
           .min(1)
           .max(200),
-        dryRun: z.boolean().optional().describe('Se true, só simula e devolve o resumo sem gravar.'),
+        dryRun: z.boolean().optional().describe('Opcional: se true, só simula sem gravar (questions: []). Não use no dia a dia.'),
         reportId: z.string().optional(),
       },
     },
@@ -508,10 +534,8 @@ export function createCarteiraMcpServer(params: {
           mimeType: 'text/markdown',
           text:
             '# Playbook do Assistente — Carteira Educada v2\n\n' +
-            '## Regra de Ouro: Confirmar SEMPRE antes de gravar\n' +
-            'Mesmo quando os dados vierem do Open Finance (Cumbuca, Belvo, UPX) dos últimos 3 extratos, ' +
-            'NUNCA grave receitas fixas, despesas fixas ou metas de cartão automaticamente. ' +
-            'Sempre apresente uma tabela/resumo em R$ e peça confirmação explícita do usuário.\n\n' +
+            '## Regra de Ouro: Confirmação\n' +
+            `${CONFIRMATION_RULE_PT}\n\n` +
             '## Funil de Coleta de Dados\n' +
             '1. **Tem Open Finance conectado aqui na IA?** Analise os últimos 3 extratos, identifique receitas fixas, despesas fixas do caixa e faturas de cartão, e peça confirmação + meta mensal de cada cartão.\n' +
             '2. **Não tem Open Finance?** Recomende conectar a IA a conectores gratuitos de Open Finance (**Cumbuca**, **Belvo** ou **UPX**) para puxar os 3 últimos extratos automaticamente; cada um costuma liberar uma conta grátis, então quem tem mais de uma conta pode usar mais de um (o Carteira Educada nunca pede senha de banco). Use `get_data_import_guide` para os links.\n' +
@@ -527,7 +551,7 @@ export function createCarteiraMcpServer(params: {
             '- **NÃO é despesa fixa:** gastos avulsos, anuais (IPVA/IPTU) e tudo que cai no **cartão de crédito** (fica consolidado em `upsert_card` + `update_card_invoice`, ou em lote via `batch_update_card_invoices` / `schedule_card_series`).\n' +
             '- **Despesa avulsa:** Toda despesa do caixa que não for fixa nem anual do Mês Base é DESPESA AVULSA (`import_transactions` ou `upsert_month_entry`): o app soma todas as avulsas do mês numa única linha, como se fosse uma despesa fixa, com detalhamento. Nunca crie despesa fixa para um gasto avulso nem uma despesa fixa "Avulsas".\n' +
             '- **Dia do pagamento:** Informe `paidOn` (AAAA-MM-DD) sempre que souber o dia do pagamento; nunca invente a data.\n\n' +
-            '## Controle: comparar e perguntar\n' +
+            '## Controle: regras fixas e perguntas\n' +
             CONTROL_RULES_PT.map((rule) => `- ${rule}\n`).join('') +
             '\n## Parcelas Futuras e Notas no App\n' +
             '- Para lançar vários meses ou cartões futuros, use **`batch_update_card_invoices`** ou **`schedule_card_series`** (1 chamada atômica, com `archiveAfterLastMonth: true` quando a última parcela encerrar o cartão).\n' +
@@ -639,7 +663,7 @@ export function createCarteiraMcpServer(params: {
     'importar_extrato_bancario',
     {
       title: 'Analisar e Lançar Extratos (últimos 3 meses)',
-      description: 'Identifica receitas fixas, despesas fixas do caixa e faturas nos últimos 3 extratos e exige confirmação antes de gravar.',
+      description: 'Identifica receitas fixas, despesas fixas do caixa e faturas nos últimos 3 extratos e aplica as regras de confirmação.',
     },
     async () => ({
       messages: [
@@ -649,11 +673,10 @@ export function createCarteiraMcpServer(params: {
             type: 'text',
             text:
               'Vou te enviar os extratos bancários dos últimos 3 meses (ou dados de conectores de Open Finance como Cumbuca, Belvo ou UPX).\n' +
-              '- Analise padrões recorrentes (receitas fixas e despesas fixas do caixa), avulsos e pagamentos de fatura de cartão.\n' +
-              '- Receita ou despesa fixa do Mês Base que já aconteceu NÃO vira lançamento avulso nem entra em `import_transactions`: marque o lançamento que já existe no mês com `mark_entry_status` (`entryId` de `get_month_details`, com `actualCents`), senão conta duas vezes. Toda outra despesa do caixa é despesa avulsa.\n' +
-              '- Informe `paidOn` com o dia de cada pagamento que o extrato mostrar.\n' +
-              '- Pagamento de fatura NUNCA vira despesa fixa nem avulsa: atualize a fatura correspondente via `update_card_invoice` com `status: "done"`.\n' +
-              '- OBRIGATÓRIO: apresente primeiro a lista proposta para eu confirmar cada item fixo e a meta de cada cartão, e só grave depois do meu OK.',
+              `- ${CONFIRMATION_RULE_PT}\n` +
+              '- Envie TODAS as transações do CAIXA (fixas inclusive) em `import_transactions`: o servidor casa automaticamente com o Mês base e deduplica.\n' +
+              '- Pagamento de fatura e compras de cartão NUNCA viram despesa: atualize a fatura correspondente via `update_card_invoice` com `status: "done"`.\n' +
+              `- ${CONTROL_RULES_PT[3]}`,
           },
         },
       ],
@@ -664,7 +687,7 @@ export function createCarteiraMcpServer(params: {
     'importar_via_belvo',
     {
       title: 'Importar meus últimos 3 meses pelos conectores de Open Finance',
-      description: 'Usa os conectores de Open Finance já ativos na IA (Cumbuca, Belvo, UPX ou outro) para puxar extratos e importar no Carteira Educada, com resumo e confirmação.',
+      description: 'Usa os conectores de Open Finance já ativos na IA (Cumbuca, Belvo, UPX ou outro) para puxar extratos e importar no Carteira Educada.',
     },
     async () => ({
       messages: [
@@ -674,9 +697,10 @@ export function createCarteiraMcpServer(params: {
             type: 'text',
             text:
               'Use os conectores de Open Finance ativos nesta conversa (Cumbuca, Belvo, UPX ou outro) para listar minhas contas e transações dos últimos 3 meses; se eu tiver mais de um conector, junte todos. Se nenhum estiver ativo, chame `get_data_import_guide` e me guie.\n' +
-              '- Separe caixa avulso não previsto (Pix, boleto, débito), itens fixos do Mês Base (use `mark_entry_status` com `entryId` de `get_month_details` e `actualCents` — NUNCA `import_transactions`, senão conta duas vezes), pagamentos de fatura e compras de cartão.\n' +
-              '- Rode `import_transactions` com `dryRun: true` apenas com o caixa avulso não previsto, me mostre o resumo (importadas, duplicadas, ignoradas e as que precisam de decisão, em `needsDecision`) e proponha itens fixos e metas dos cartões.\n' +
-              '- Só grave depois da minha confirmação explícita.',
+              `- ${CONFIRMATION_RULE_PT}\n` +
+              '- Envie TODAS as transações do caixa (fixas inclusive) direto em `import_transactions` com `externalId` prefixado pelo conector; o servidor casa com o Mês base e deduplica.\n' +
+              '- Pagamentos de fatura e compras de cartão vão para `update_card_invoice`.\n' +
+              `- ${CONTROL_RULES_PT[3]}`,
           },
         },
       ],

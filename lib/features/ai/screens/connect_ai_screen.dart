@@ -27,11 +27,11 @@ class ConnectAiScreen extends StatelessWidget {
     ),
     (
       'Processar fatura ou print do cartão',
-      'Analise esta fatura/print do cartão em anexo, identifique a competência e o valor, atualize o cartão correspondente no meu Carteira Educada via MCP (pedindo confirmação antes de gravar) e crie um insight curto.',
+      'Analise esta fatura/print do cartão em anexo, identifique a competência e o valor, atualize o cartão correspondente no meu Carteira Educada via MCP e me mostre um resumo no fim, com um insight curto.',
     ),
     (
       'Processar extratos dos últimos 3 meses',
-      'Analise estes extratos bancários dos últimos 3 meses, sugira receitas fixas, despesas fixas do caixa e faturas de cartão, peça minha confirmação antes de salvar e importe no meu Carteira Educada com `import_transactions` (dryRun primeiro), sem duplicar.',
+      'Analise estes extratos bancários dos últimos 3 meses, sugira receitas fixas, despesas fixas do caixa e faturas de cartão, peça minha confirmação dos itens fixos e das metas e importe todo o caixa no meu Carteira Educada com `import_transactions` (dryRun primeiro), sem duplicar.',
     ),
   ];
 

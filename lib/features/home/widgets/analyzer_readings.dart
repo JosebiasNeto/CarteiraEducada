@@ -74,7 +74,10 @@ AnalyzerReading? readingOf(BuildContext context, HomeAnalyzer analyzer) {
     case HomeAnalyzer.incomes:
       final received = summary.receivedIncomesCents;
       if (received == 0 && summary.expectedIncomesCents == 0) return null;
-      final pending = totalOf(home.month.pendingIncomes.value);
+      final pending = home.month.pendingIncomes.value.fold(
+        0,
+        (sum, e) => sum + e.forecastCents - e.realizedCents,
+      );
       return AnalyzerReading(
         value: '${formatCents(received)} recebidos',
         detail: pending > 0

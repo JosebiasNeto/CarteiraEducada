@@ -97,15 +97,15 @@ String buildOpenFinanceImportPrompt() =>
     'transações dos últimos 3 meses e importe no meu Carteira Educada via MCP. Se eu tiver mais de um conector, junte todos.\n'
     'Se nenhum conector estiver ativo, chame `get_data_import_guide` no Carteira Educada e me guie.\n'
     'Separe caixa (Pix, boleto, débito, salário), pagamentos de fatura e compras de cartão. '
-    'Rode `import_transactions` com `dryRun: true` só com o caixa avulso, me mostre o resumo '
-    '(importadas, duplicadas, ignoradas), proponha itens fixos e metas dos cartões e só grave depois da minha confirmação.';
+    'Rode `import_transactions` com `dryRun: true` com todo o caixa, contas fixas inclusive, me mostre o resumo '
+    '(importadas, duplicadas, ignoradas), proponha itens fixos e metas dos cartões e, depois da minha confirmação, cadastre os itens e importe o caixa.';
 
 /// Prompt para importar extratos e faturas enviados manualmente na conversa.
 String buildStatementsImportPrompt() =>
     'Vou te enviar extratos bancários dos últimos 3 meses e a fatura (ou prints) dos meus cartões. '
     'Se precisar, chame `get_data_import_guide` no Carteira Educada para me explicar como exportar.\n'
     'Separe caixa, pagamentos de fatura e compras de cartão, rode `import_transactions` com `dryRun: true` '
-    'para o caixa avulso, atualize as faturas com `update_card_invoice` e só grave depois da minha confirmação, sem duplicar.';
+    'para todo o caixa, contas fixas inclusive, atualize as faturas com `update_card_invoice` e só grave esta primeira importação depois da minha confirmação, sem duplicar.';
 
 /// Prompt enviado ao Claude para que ele guie o usuário na conexão do MCP.
 String buildClaudeOnboardingPrompt() =>

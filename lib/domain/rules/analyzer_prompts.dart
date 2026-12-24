@@ -12,18 +12,20 @@ String buildAnalyzerPrompt(
   return 'No meu Carteira Educada (via MCP), chame `get_month_details` do mês '
       '$when e `list_base_month`.\n'
       '${request ?? _request(analyzer)}\n'
-      'Faça uma pergunta por vez e só grave depois da minha confirmação.';
+      'Lance pelas regras do Carteira Educada, sem pedir confirmação, e mostre '
+      'um resumo no fim. Confirme comigo antes só para mudar o Mês base, uma '
+      'meta ou arquivar algo.';
 }
 
 String _request(HomeAnalyzer analyzer) => switch (analyzer) {
-  HomeAnalyzer.momentQuestion => 'Compare o mês com o Mês base e me pergunte o que não encaixa, começando pelo mais importante.',
+  HomeAnalyzer.momentQuestion => 'Compare o mês com o Mês base, me mostre o que não encaixa e me faça as perguntas em aberto (`openQuestions`).',
   HomeAnalyzer.spendable || HomeAnalyzer.dailySpendable => 'Me ajude a planejar o que ainda posso gastar até o fim do mês sem mexer no que está previsto para investir.',
-  HomeAnalyzer.incomes => 'Vamos organizar minhas receitas: confira o que era previsto, o que não era e me pergunte a que cada uma se refere.',
+  HomeAnalyzer.incomes => 'Vamos organizar minhas receitas: confira o que era previsto e o que não era, e me faça as perguntas em aberto (`openQuestions`) sobre elas.',
   HomeAnalyzer.cards => 'Vamos revisar meus cartões: atualize as faturas, me diga quais passaram da meta e de qual com folga dá para tirar. Pergunte o banco dos que não têm.',
-  HomeAnalyzer.bills => 'Vamos organizar minhas contas fixas: o que falta pagar, o que paguei adiantado e o dia de vencimento de cada uma. Sugira o dia pelo costume e confirme comigo.',
+  HomeAnalyzer.bills => 'Vamos organizar minhas contas fixas: o que falta pagar, o que paguei adiantado e as perguntas em aberto (`openQuestions`), como o dia do vencimento.',
   HomeAnalyzer.oneOffs => 'Vamos revisar minhas despesas avulsas: confira se alguma é conta fixa, se falta alguma e a categoria de cada uma.',
   HomeAnalyzer.categories => 'Vamos categorizar meus gastos: preencha a categoria das despesas e os totais por categoria das faturas.',
-  HomeAnalyzer.extraIncome => 'Entrou dinheiro fora do Mês base. Me pergunte a que se refere e se vai para investimento ou será gasto.',
+  HomeAnalyzer.extraIncome => 'Entrou dinheiro fora do Mês base. Me faça as perguntas em aberto (`openQuestions`) sobre ele e me ajude a decidir se vai para investimento.',
   HomeAnalyzer.toInvest => 'Vamos ver quanto devo investir ou sacar neste mês e atualizar o valor investido, total e por banco.',
   HomeAnalyzer.monthComparison =>
     'Compare com os meses anteriores e me mostre o que mais mudou.',

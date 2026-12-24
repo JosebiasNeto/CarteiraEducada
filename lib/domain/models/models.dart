@@ -539,6 +539,14 @@ class IncomeReference {
   ].join(' · ');
 }
 
+/// Um depósito (ou pagamento) já feito de um item fixo.
+class EntryPart {
+  const EntryPart({required this.cents, this.paidOn});
+
+  final int cents;
+  final DateTime? paidOn;
+}
+
 /// Uma linha do mês: receita, despesa ou fatura de cartão.
 class MonthEntry {
   const MonthEntry({
@@ -562,6 +570,7 @@ class MonthEntry {
     this.paidOn,
     this.paidInMonthKey,
     this.incomeReference,
+    this.parts = const [],
   });
 
   /// `null` enquanto o mês é só projeção (não gravado).
@@ -610,6 +619,25 @@ class MonthEntry {
   /// Só em receita: a que o dinheiro se refere. Não entra em cálculo.
   final IncomeReference? incomeReference;
 
+  /// Depósitos de um item fixo recebido em partes. Enquanto não completam o
+  /// previsto, o lançamento segue pendente e sem valor real.
+  final List<EntryPart> parts;
+
+  int get partsCents => parts.fold(0, (sum, p) => sum + p.cents);
+
+  /// Já entrou uma parte, e o resto continua esperado.
+  bool get isPartial =>
+      status == EntryStatus.pending &&
+      kind != EntryKind.card &&
+      parts.isNotEmpty;
+
+  /// O que de fato entrou (ou saiu) até agora.
+  int get realizedCents => isDone
+      ? realCents
+      : isPartial
+      ? partsCents
+      : 0;
+
   /// Mês de referência efetivo (o próprio `monthKey` se não foi movido).
   MonthKey get effectiveReferenceMonth => referenceMonthKey ?? monthKey;
 
@@ -625,6 +653,8 @@ class MonthEntry {
   int get forecastCents =>
       kind == EntryKind.card && !isDone && valueCents < plannedCents
       ? plannedCents
+      : isPartial && partsCents > plannedCents
+      ? partsCents
       : valueCents;
 
   /// O que de fato aconteceu. Na fatura, só o valor informado: a meta nunca
@@ -652,6 +682,7 @@ class MonthEntry {
       !isMoved &&
       status == EntryStatus.pending &&
       actualCents == null &&
+      parts.isEmpty &&
       plannedCents == baseCents;
 
   MonthEntry copyWith({
@@ -696,6 +727,7 @@ class MonthEntry {
       paidOn: paidOn != null ? paidOn() : this.paidOn,
       paidInMonthKey: paidInMonthKey,
       incomeReference: incomeReference,
+      parts: parts,
     );
   }
 

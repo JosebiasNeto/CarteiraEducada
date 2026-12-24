@@ -82,7 +82,7 @@ class MonthSummary {
     for (final e in entries) {
       if (e.isSkipped) continue;
       if (e.kind == EntryKind.income) {
-        if (e.isDone) receivedIncomes += e.valueCents;
+        receivedIncomes += e.realizedCents;
         continue;
       }
       if (e.kind == EntryKind.card) {
@@ -161,7 +161,8 @@ class MonthSummary {
   final int spentCents;
   final List<CardStatus> cards;
 
-  /// Receitas efetivamente recebidas (`isDone`).
+  /// Receitas efetivamente recebidas, inclusive a parte que já entrou de uma
+  /// receita ainda incompleta.
   final int receivedIncomesCents;
 
   /// Despesas efetivamente pagas (`isDone`), sem detalhes de cartão.

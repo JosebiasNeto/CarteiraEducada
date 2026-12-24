@@ -312,6 +312,38 @@ export interface IncomeReference {
   description: string | null;
 }
 
+/** Parte (depósito/pagamento importado) que compõe um item fixo. */
+export interface EntryPart {
+  id: string;
+  cents: number;
+  paidOn: string | null;
+  externalId?: string | null;
+}
+
+export type QuestionReason = 'fixed_paid_again' | 'due_day' | 'income_reference';
+export type QuestionStatus = 'open' | 'answered' | 'dismissed';
+
+export interface QuestionOption {
+  id: string;
+  label: string;
+  needs?: string;
+}
+
+export interface QuestionDoc {
+  id: string;
+  reason: QuestionReason;
+  status: QuestionStatus;
+  monthKey: number | null;
+  entryId: string | null;
+  itemId: string | null;
+  question: string;
+  options: QuestionOption[];
+  suggestion?: number | null;
+  answer: string | null;
+  createdAt: string;
+  answeredAt: string | null;
+}
+
 export interface MonthEntryDoc {
   id: string;
   monthKey: number;
@@ -334,6 +366,8 @@ export interface MonthEntryDoc {
   /** Mês em que foi paga adiantada. Só em lançamento `skipped`, que aqui vale zero. */
   paidInMonthKey?: number | null;
   incomeReference?: IncomeReference | null;
+  parts?: EntryPart[] | null;
+  externalId?: string | null;
   updatedAt: string;
 }
 
@@ -376,6 +410,7 @@ export interface MutationDoc {
   summary: string;
   entityKey: string;
   dependsOnEntities: string[];
+  touches?: string[];
   ops: MutationOp[];
   status: MutationStatus;
   undoneAt: string | null;
