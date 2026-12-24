@@ -114,7 +114,7 @@ void fluxo(
     } finally {
       await _notificar('/fim', <String, String>{
         'resultado': resultado,
-        if (erro != null) 'erro': erro,
+        'erro': ?erro,
       });
     }
   });
