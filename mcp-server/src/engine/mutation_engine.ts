@@ -148,6 +148,15 @@ class NoWriteResult extends Error {
 }
 
 const DUPLICATE_NOTE = 'Pagamento em duplicidade';
+const SAME_PAYMENT_OPTION = { id: 'same_payment', label: 'É o mesmo pagamento' };
+
+/** Perguntas gravadas antes da opção `same_payment` também a oferecem. */
+function withCurrentOptions(q: QuestionDoc): QuestionDoc {
+  if (q.reason !== 'fixed_paid_again' || q.options.some((o) => o.id === SAME_PAYMENT_OPTION.id)) {
+    return q;
+  }
+  return { ...q, options: [SAME_PAYMENT_OPTION, ...q.options] };
+}
 const INCOME_REFERENCE_MIN_CENTS = 10000;
 const INCOME_REFERENCE_RATIO_PERCENT = 5;
 const IMPORT_NOTE_DATE_RE = /^Importado do extrato \((\d{4}-\d{2}-\d{2})\)$/;
@@ -264,6 +273,7 @@ function buildFixedPaidAgainQuestion(params: {
   const nextLabel = formatMonth(nextMonthKey(oneOffEntry.monthKey));
   const valueCents = oneOffEntry.actualCents ?? oneOffEntry.plannedCents;
   const options: QuestionDoc['options'] = [
+    SAME_PAYMENT_OPTION,
     { id: 'duplicate', label: 'Pagamento em duplicidade' },
     ...(fixedEntry.source === 'recurring'
       ? [{ id: 'early', label: `Adiantamento de ${nextLabel} (ou outro mês)` }]
@@ -279,9 +289,15 @@ function buildFixedPaidAgainQuestion(params: {
     itemId: fixedEntry.sourceId,
     question:
       `"${fixedEntry.name}" já estava paga em ${monthLabel}. ` +
-      `O novo pagamento de ${formatCents(valueCents)} foi duplicidade` +
-      (fixedEntry.source === 'recurring' ? ' ou adiantamento de outro mês?' : '?'),
+      `O pagamento de ${formatCents(valueCents)}` +
+      (oneOffEntry.paidOn ? ` do dia ${Number(oneOffEntry.paidOn.slice(8, 10))}` : '') +
+      ' é o mesmo' +
+      (fixedEntry.source === 'recurring'
+        ? ', foi duplicidade ou adiantamento de outro mês?'
+        : ' ou foi duplicidade?'),
     options,
+    fixedMonthKey: fixedEntry.monthKey,
+    fixedEntryId: fixedEntry.id,
     answer: null,
     createdAt: now,
     answeredAt: null,
@@ -2327,19 +2343,25 @@ export class MutationEngine {
         }
       }
 
+      // Transações que a pessoa disse serem o mesmo pagamento de uma conta já paga.
+      const absorbed = (await reader.listCollection(this.questionsCol(ctx.uid, reportId))).flatMap(
+        (r) => (r.data as unknown as QuestionDoc).absorbed ?? [],
+      );
+
       const months = [...new Set(cashItems.map((p) => p.monthKey))];
       const storedByMonth = new Map<number, MonthEntryDoc[]>();
       const workingByMonth = new Map<number, MonthEntryDoc[]>();
 
       type ExistingSlot = {
         id: string;
+        name: string;
         externalId: string | null;
         kind: EntryKind;
         cents: number;
         date: string | null;
         isPartOfFixed: boolean;
         isFixedWithoutParts: boolean;
-        entry: MonthEntryDoc;
+        entry: MonthEntryDoc | null;
         consumed: boolean;
       };
       const slotsByMonth = new Map<number, ExistingSlot[]>();
@@ -2364,6 +2386,7 @@ export class MutationEngine {
             for (const part of e.parts!) {
               slots.push({
                 id: part.id,
+                name: e.name,
                 externalId: part.externalId ?? null,
                 kind: e.kind,
                 cents: part.cents,
@@ -2377,6 +2400,7 @@ export class MutationEngine {
           } else if (e.status === 'done' && !isDoneWithoutValue(e)) {
             slots.push({
               id: e.id,
+              name: e.name,
               externalId: e.externalId ?? null,
               kind: e.kind,
               cents: e.actualCents ?? e.plannedCents,
@@ -2387,6 +2411,21 @@ export class MutationEngine {
               consumed: false,
             });
           }
+        }
+        for (const a of absorbed) {
+          if (a.monthKey !== m || slots.some((s) => s.id === a.id)) continue;
+          slots.push({
+            id: a.id,
+            name: a.name,
+            externalId: a.externalId,
+            kind: a.kind,
+            cents: a.cents,
+            date: a.paidOn,
+            isPartOfFixed: false,
+            isFixedWithoutParts: false,
+            entry: null,
+            consumed: false,
+          });
         }
         slotsByMonth.set(m, slots);
       }
@@ -2414,9 +2453,9 @@ export class MutationEngine {
           if (s.kind !== p.kind || s.cents !== p.cents) return false;
           if (p.externalId && s.externalId && p.externalId !== s.externalId) return false;
           if (s.date !== p.date && s.date !== null) return false;
-          if (s.isPartOfFixed) return namesMatchFixed(p.name, s.entry.name);
-          if (s.isFixedWithoutParts) return looksLikeFixedEntry({ name: p.name, cents: p.cents }, s.entry);
-          return slugId(s.entry.name) === slugId(p.name);
+          if (s.isPartOfFixed) return namesMatchFixed(p.name, s.name);
+          if (s.isFixedWithoutParts && s.entry) return looksLikeFixedEntry({ name: p.name, cents: p.cents }, s.entry);
+          return slugId(s.name) === slugId(p.name);
         });
         const slot = candidates.find((s) => s.date === p.date) ?? candidates[0];
         if (slot) {
@@ -2982,16 +3021,20 @@ export class MutationEngine {
     return this.applyOrAsk<Answered, NoWriteGuidance>({
       ctx,
       toolName: 'answer_question',
-      summary: `Respondeu pergunta "${input.questionId}" com "${input.answer}"`,
+      summary: ({ question }) =>
+        question.absorbed
+          ? `Juntou o pagamento de "${question.absorbed.name}" ao que já estava registrado`
+          : `Respondeu pergunta "${input.questionId}" com "${input.answer}"`,
       entityKey: () => dynamicEntityKey,
       dependsOnEntities: () => dynamicDeps,
       touches: () => dynamicTouches,
       mutate: async ({ tx, rec, reportId, now }) => {
         const qPath = `${this.questionsCol(ctx.uid, reportId)}/${input.questionId}`;
-        const q = (await tx.get(qPath)) as QuestionDoc | null;
-        if (!q) {
+        const stored = (await tx.get(qPath)) as QuestionDoc | null;
+        if (!stored) {
           throw new Error(`Pergunta "${input.questionId}" não encontrada.`);
         }
+        const q = withCurrentOptions(stored);
         if (q.status !== 'open') {
           throw new NoWriteResult({
             written: false,
@@ -3030,6 +3073,56 @@ export class MutationEngine {
             await rec.set(qPath, updatedQuestion as unknown as DocRecord);
             dynamicTouches = [`entry:${q.monthKey}:${q.entryId}`];
             return { question: updatedQuestion, updated };
+          }
+          if (input.answer === SAME_PAYMENT_OPTION.id) {
+            const fixedMonthKey = q.fixedMonthKey ?? q.monthKey!;
+            const fixedIds = q.fixedEntryId
+              ? [q.fixedEntryId]
+              : [`recurring_${q.itemId}`, `annual_${q.itemId}`];
+            let fixed: MonthEntryDoc | null = null;
+            for (const id of fixedIds) {
+              fixed ??= (await rec.readNow(
+                `${this.entriesCol(ctx.uid, reportId, fixedMonthKey)}/${id}`,
+              )) as MonthEntryDoc | null;
+            }
+            if (!fixed) {
+              throw new Error(`A conta desta pergunta não está mais em ${formatMonth(fixedMonthKey)}.`);
+            }
+            const cents = oneOff.actualCents ?? oneOff.plannedCents;
+            const paidOn = oneOff.paidOn ?? null;
+            const externalId = oneOff.externalId ?? null;
+            await rec.delete(oneOffPath);
+            // O extrato tem o valor e o dia exatos do que a pessoa só contou.
+            // Conta já casada com o extrato, ou paga adiantado, fica como está.
+            if (fixed.status !== 'skipped' && !hasParts(fixed)) {
+              fixed = {
+                ...fixed,
+                status: 'done',
+                actualCents: cents,
+                paidOn,
+                parts: [{ id: oneOff.id, cents, paidOn, ...(externalId ? { externalId } : {}) }],
+                updatedAt: now,
+              };
+              await rec.set(
+                `${this.entriesCol(ctx.uid, reportId, fixedMonthKey)}/${fixed.id}`,
+                fixed as unknown as DocRecord,
+              );
+            }
+            const answered: QuestionDoc = {
+              ...updatedQuestion,
+              absorbed: {
+                id: oneOff.id,
+                monthKey: oneOff.monthKey,
+                kind: oneOff.kind,
+                name: oneOff.name,
+                cents,
+                paidOn,
+                externalId,
+              },
+            };
+            await rec.set(qPath, answered as unknown as DocRecord);
+            dynamicTouches = [`entry:${q.monthKey}:${q.entryId}`, `entry:${fixedMonthKey}:${fixed.id}`];
+            return { question: answered, updated: fixed };
           }
           // early: na mesma mutação apaga a avulsa e cria o pagamento adiantado preservando id/externalId em parts.
           const paidKey = q.monthKey!;
@@ -3564,7 +3657,7 @@ export class MutationEngine {
       : generateMonthEntries({ monthKey, ...base, nowIso: this.nowIso() });
 
     const openQuestions = questionRows
-      .map((r) => r.data as unknown as QuestionDoc)
+      .map((r) => withCurrentOptions(r.data as unknown as QuestionDoc))
       .filter((q) => q.status === 'open' && (q.monthKey === monthKey || q.reason === 'due_day'))
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
 

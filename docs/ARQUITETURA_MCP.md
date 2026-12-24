@@ -173,6 +173,7 @@ O **Carteira Educada v2** separa radicalmente **entrada/edição de dados** e **
 13. **`users/{uid}/reports/{reportId}/questions/{questionId}`** *(lista fechada de perguntas, D48; só o servidor lê e grava)*
     - `reason: "fixed_paid_again" | "due_day" | "income_reference"`, `status: "open" | "answered" | "dismissed"`
     - `monthKey`, `entryId`, `itemId`, `question`, `options: [{ id, label, needs? }]`, `suggestion`, `answer`, `createdAt`, `answeredAt`
+    - `fixedMonthKey`, `fixedEntryId` (a conta fixa de `fixed_paid_again`) e `absorbed` (a transação que a resposta `same_payment` juntou à conta; a importação a trata como já lançada)
     - O `id` vem do lançamento ou do item, então a mesma pergunta nunca é criada duas vezes.
 
 14. **Coleções internas do OAuth 2.1 (`oauthClients/{id}`, `oauthCodes/{id}`, `oauthTokens/{id}`)**

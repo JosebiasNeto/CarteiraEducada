@@ -30,7 +30,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 - **Servidor MCP:**
   - **Regras de lançamento (D47):** `import_transactions` recebe todo o caixa e marca sozinho o item fixo correspondente, soma receita recebida em partes no mesmo item e grava o resto como avulsa ou receita fora do previsto. No dia a dia a IA não pede mais confirmação para gravar.
-  - **Lista fechada de perguntas (D48):** as respostas trazem `questions`, e a nova tool `answer_question` grava o que a pessoa respondeu. Conta fixa paga de novo entra como avulsa até a pessoa dizer se foi duplicada ou adiantada.
+  - **Lista fechada de perguntas (D48):** as respostas trazem `questions`, e a nova tool `answer_question` grava o que a pessoa respondeu. Conta fixa paga de novo entra como avulsa até a pessoa dizer se é o mesmo pagamento, uma duplicidade ou um adiantamento. "É o mesmo pagamento" apaga a avulsa, e reimportar o extrato não a recria.
   - Nova tool `register_early_payment` para conta paga adiantado (D41).
   - Campos opcionais: dia de vencimento em item fixo (D42), banco do cartão (D43) e a que a receita se refere (D44).
   - `get_ui_preferences` e `update_ui_preferences` leem e gravam os analisadores do Início.

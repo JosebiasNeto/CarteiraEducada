@@ -287,7 +287,7 @@ describe('import_transactions: deduplicação, ordem, cartão e receitas em part
   it('avulsa programada e conta marcada sem valor são completadas pelo extrato, sem duplicar', async () => {
     const { engine } = makeEngine();
     await engine.upsertRecurringItem(ctx, {
-      itemId: 'agua', kind: 'expense', name: 'Água', amountCents: 10000, applyFromMonth: '2026-12',
+      itemId: 'agua', kind: 'expense', name: 'Água', amountCents: 10000, applyFrom: '2026-12',
     });
     await engine.markEntryStatus(ctx, { month: '2026-12', entryId: 'recurring_agua', status: 'done' });
     await engine.upsertMonthEntry(ctx, {
@@ -310,7 +310,7 @@ describe('import_transactions: deduplicação, ordem, cartão e receitas em part
   it('total corrigido é a base do próximo depósito', async () => {
     const { engine } = makeEngine();
     await engine.upsertRecurringItem(ctx, {
-      itemId: 'sal', kind: 'income', name: 'Salário', amountCents: 100000, applyFromMonth: '2026-12',
+      itemId: 'sal', kind: 'income', name: 'Salário', amountCents: 100000, applyFrom: '2026-12',
     });
     const id = { month: '2026-12', entryId: 'recurring_sal', status: 'done' as const };
     await engine.markEntryStatus(ctx, { ...id, actualCents: 30000, paidOn: '2026-12-05' });
@@ -324,7 +324,7 @@ describe('import_transactions: deduplicação, ordem, cartão e receitas em part
   it('editar uma conta já paga, sem valor novo, não é outro pagamento', async () => {
     const { engine } = makeEngine();
     await engine.upsertRecurringItem(ctx, {
-      itemId: 'luz', kind: 'expense', name: 'Luz', amountCents: 10000, applyFromMonth: '2026-12',
+      itemId: 'luz', kind: 'expense', name: 'Luz', amountCents: 10000, applyFrom: '2026-12',
     });
     await engine.markEntryStatus(ctx, {
       month: '2026-12', entryId: 'recurring_luz', status: 'done', actualCents: 12000, paidOn: '2026-12-05',
@@ -794,6 +794,125 @@ describe('validTo e reopen em card, recurring e annual (Seção E)', () => {
   });
 });
 
+describe('fixed_paid_again: "é o mesmo pagamento"', () => {
+  const bill = (date: string, amountCents = 10300, description = 'Luz') => ({
+    date, description, amountCents, kind: 'expense' as const,
+  });
+  const luz = { itemId: 'luz', kind: 'expense' as const, name: 'Luz', amountCents: 10000, applyFrom: '2026-11' };
+  const same = (questionId: string) => ({ questionId, answer: 'same_payment' });
+  const december = async (engine: MutationEngine) => engine.getMonthDetails(ctx.uid, '2026-12');
+
+  async function toldThenImported(engine: MutationEngine) {
+    await engine.upsertRecurringItem(ctx, { ...luz, dueDay: 10 });
+    await engine.markEntryStatus(ctx, {
+      month: '2026-12', entryId: 'recurring_luz', status: 'done', actualCents: 10000, paidOn: '2026-12-08',
+    });
+    const res = await engine.importTransactions(ctx, { items: [bill('2026-12-10')] });
+    expect(res.questions).toHaveLength(1);
+    expect(res.questions[0].options.map((o) => o.id)).toContain('same_payment');
+    expect((await december(engine)).summary.realizedExpensesCents).toBe(20300);
+    return res.questions[0].id;
+  }
+
+  it('conta uma vez, não volta na reimportação e pode ser desfeita', async () => {
+    const { engine } = makeEngine();
+    const id = await toldThenImported(engine);
+    const answered = await engine.answerQuestion(ctx, same(id));
+    expect(answered.mutation?.summary).toBe('Juntou o pagamento de "Luz" ao que já estava registrado');
+
+    const after = await december(engine);
+    expect(after.expenses).toMatchObject([
+      { id: 'recurring_luz', status: 'done', actualCents: 10300, paidOn: '2026-12-10' },
+    ]);
+    expect(after.summary.realizedExpensesCents).toBe(10300);
+    expect(after.openQuestions).toEqual([]);
+
+    const again = await engine.importTransactions(ctx, { items: [bill('2026-12-10')] });
+    expect(again.mutation).toBeNull();
+    expect(again.questions).toEqual([]);
+
+    await engine.undoMutation(ctx.uid, undefined, answered.mutation!.id);
+    const undone = await december(engine);
+    expect(undone.expenses).toHaveLength(2);
+    expect(undone.expenses.find((e) => e.id === 'recurring_luz')).toMatchObject({
+      actualCents: 10000, paidOn: '2026-12-08',
+    });
+    expect(undone.openQuestions.map((q) => q.id)).toEqual([id]);
+
+    await engine.answerQuestion(ctx, same(id));
+    expect((await december(engine)).summary.realizedExpensesCents).toBe(10300);
+  });
+
+  it('outro pagamento real, em outro dia, ainda gera avulsa e pergunta', async () => {
+    const { engine } = makeEngine();
+    await engine.answerQuestion(ctx, same(await toldThenImported(engine)));
+    const res = await engine.importTransactions(ctx, { items: [bill('2026-12-10'), bill('2026-12-18')] });
+    expect(res.result).toMatchObject({ duplicateCount: 1, importedCount: 1 });
+    expect(res.questions).toHaveLength(1);
+  });
+
+  it('conta já casada com o extrato fica como está; o segundo registro não volta', async () => {
+    const { engine } = makeEngine();
+    await engine.upsertRecurringItem(ctx, { ...luz, dueDay: 10 });
+    const items = [bill('2026-12-10'), bill('2026-12-11')];
+    const res = await engine.importTransactions(ctx, { items });
+    await engine.answerQuestion(ctx, same(res.questions[0].id));
+    expect((await december(engine)).expenses).toMatchObject([
+      { id: 'recurring_luz', actualCents: 10300, paidOn: '2026-12-10' },
+    ]);
+    const again = await engine.importTransactions(ctx, { items });
+    expect([again.mutation, again.questions]).toEqual([null, []]);
+  });
+
+  it('vale para item anual e para pergunta gravada antes desta opção', async () => {
+    const { store, engine } = makeEngine();
+    await engine.upsertAnnualItem(ctx, {
+      itemId: 'ipva', kind: 'expense', name: 'IPVA', amountCents: 50000, monthOfYear: 12,
+    });
+    await engine.markEntryStatus(ctx, {
+      month: '2026-12', entryId: 'annual_ipva', status: 'done', paidOn: '2026-12-01',
+    });
+    const items = [bill('2026-12-03', 50000, 'IPVA')];
+    const { questions, reportId } = await engine.importTransactions(ctx, { items });
+    const path = `users/${ctx.uid}/reports/${reportId}/questions/${questions[0].id}`;
+    const { fixedMonthKey: _m, fixedEntryId: _e, ...old } = questions[0];
+    await store.runTransaction(async (tx) => {
+      tx.set(path, { ...old, options: old.options.filter((o) => o.id !== 'same_payment') });
+    });
+    const open = (await december(engine)).openQuestions;
+    expect(open[0].options.map((o) => o.id)).toContain('same_payment');
+    await engine.answerQuestion(ctx, same(open[0].id));
+    expect((await december(engine)).summary.realizedExpensesCents).toBe(50000);
+    expect((await engine.importTransactions(ctx, { items })).mutation).toBeNull();
+  });
+
+  it('conta paga adiantado, ou com o dia em outro mês, também conta uma vez só', async () => {
+    const { engine } = makeEngine();
+    await engine.upsertRecurringItem(ctx, { ...luz, dueDay: 10 });
+    await engine.registerEarlyPayment(ctx, {
+      itemId: 'luz', month: '2026-11', amountCents: 10300, paidOn: '2026-11-30',
+    });
+    const early = await engine.importTransactions(ctx, { items: [bill('2026-12-01')] });
+    await engine.answerQuestion(ctx, same(early.questions[0].id));
+    const dec = await december(engine);
+    expect(dec.summary.realizedExpensesCents).toBe(0);
+    expect(dec.expenses).toMatchObject([{ id: 'recurring_luz', status: 'skipped', paidInMonthKey: 202611 }]);
+    expect((await engine.importTransactions(ctx, { items: [bill('2026-12-01')] })).mutation).toBeNull();
+
+    await engine.markEntryStatus(ctx, {
+      month: '2026-11', entryId: 'recurring_luz', status: 'done', actualCents: 10000, paidOn: '2026-11-10',
+    });
+    const late = await engine.markEntryStatus(ctx, {
+      month: '2026-11', entryId: 'recurring_luz', status: 'done', actualCents: 10000, paidOn: '2026-12-02',
+    });
+    await engine.answerQuestion(ctx, same(late.questions[0].id));
+    expect((await december(engine)).summary.realizedExpensesCents).toBe(0);
+    const nov = await engine.getMonthDetails(ctx.uid, '2026-11');
+    expect(nov.expenses.find((e) => e.id === 'recurring_luz')).toMatchObject({ status: 'done', actualCents: 10000 });
+    expect((await engine.importTransactions(ctx, { items: [bill('2026-12-02', 10000)] })).mutation).toBeNull();
+  });
+});
+
 describe('Criptografia dos campos das regras de lançamento', () => {
   it('grava parts, externalId, touches e perguntas sem nada legível, e lê tudo de volta', async () => {
     const raw = new InMemoryDataStore();
@@ -804,10 +923,10 @@ describe('Criptografia dos campos das regras de lançamento', () => {
     });
     const engine = new MutationEngine(enc, fixedNow);
     await engine.upsertRecurringItem(ctx, {
-      itemId: 'aluguelsecreto', kind: 'expense', name: 'Aluguelsecreto', amountCents: 100000, applyFromMonth: '2026-12',
+      itemId: 'aluguelsecreto', kind: 'expense', name: 'Aluguelsecreto', amountCents: 100000, applyFrom: '2026-12',
     });
     await engine.upsertRecurringItem(ctx, {
-      itemId: 'salariosecreto', kind: 'income', name: 'Salariosecreto', amountCents: 500000, applyFromMonth: '2026-12',
+      itemId: 'salariosecreto', kind: 'income', name: 'Salariosecreto', amountCents: 500000, applyFrom: '2026-12',
     });
     const items = [
       { date: '2026-12-05', description: 'Aluguelsecreto', amountCents: 100000, kind: 'expense' as const, externalId: 'conectorsecreto:1' },
@@ -818,11 +937,11 @@ describe('Criptografia dos campos das regras de lançamento', () => {
     const res = await engine.importTransactions(ctx, { items });
     expect(res.questions.map((q) => q.reason).sort()).toEqual(['due_day', 'fixed_paid_again', 'income_reference']);
 
-    const dump = JSON.stringify(
+    const rawDump = () => JSON.stringify(
       [...((raw as unknown as { docs: Map<string, unknown> }).docs)],
       (_k, v: unknown) => (v instanceof Uint8Array ? Buffer.from(v).toString('latin1') : v),
     );
-    expect(dump).not.toMatch(/secreto|parts|externalId|touches|paid_again|due_|income_/i);
+    expect(rawDump()).not.toMatch(/secreto|parts|externalId|touches|paid_again|due_|income_/i);
 
     const details = await engine.getMonthDetails(ctx.uid, '2026-12');
     expect(details.openQuestions).toHaveLength(3);
@@ -832,5 +951,9 @@ describe('Criptografia dos campos das regras de lançamento', () => {
     expect((await engine.importTransactions(ctx, { items })).mutation).toBeNull();
     await engine.answerQuestion(ctx, { questionId: 'due_aluguelsecreto', answer: 'accept_suggestion' });
     expect((await engine.getMonthDetails(ctx.uid, '2026-12')).openQuestions).toHaveLength(2);
+    const paidAgain = res.questions.find((q) => q.reason === 'fixed_paid_again')!;
+    await engine.answerQuestion(ctx, { questionId: paidAgain.id, answer: 'same_payment' });
+    expect(rawDump()).not.toMatch(/secreto|absorbed|same_payment/i);
+    expect((await engine.importTransactions(ctx, { items })).mutation).toBeNull();
   });
 });

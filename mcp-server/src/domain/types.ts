@@ -340,8 +340,23 @@ export interface QuestionDoc {
   options: QuestionOption[];
   suggestion?: number | null;
   answer: string | null;
+  /** `fixed_paid_again`: a conta fixa que já estava paga. */
+  fixedMonthKey?: number;
+  fixedEntryId?: string;
+  /** Transação que a resposta `same_payment` juntou à conta; a importação a trata como já lançada. */
+  absorbed?: AbsorbedPayment | null;
   createdAt: string;
   answeredAt: string | null;
+}
+
+export interface AbsorbedPayment {
+  id: string;
+  monthKey: number;
+  kind: EntryKind;
+  name: string;
+  cents: number;
+  paidOn: string | null;
+  externalId: string | null;
 }
 
 export interface MonthEntryDoc {
