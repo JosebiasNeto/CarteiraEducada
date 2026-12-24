@@ -2,7 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com [versionamento semântico](https://semver.org/lang/pt-BR/).
 
-## [1.0.1] - Em preparação
+## [1.0.2] - Em preparação
+
+- Versão das lojas com o que a 1.0.1 já recebeu por atualização sem loja (patch 7 no Android e 8 no iPhone): Início com analisadores, Mês atual sem meta, despesas avulsas com detalhamento e leitura dos dados criptografados.
+
+## [1.0.1] - 2026-12-20, com atualizações sem loja até 2026-12-24
 
 ### Segurança
 
