@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_info.dart';
 import '../../../design_system/design_system.dart';
+import '../open_privacy_policy.dart';
+import '../privacy_texts.dart';
 
 /// Sobre v2: versão, ajuda rápida (AI-first via MCP) e política de privacidade.
 class AboutScreen extends StatelessWidget {
@@ -29,17 +33,8 @@ class AboutScreen extends StatelessWidget {
   ];
 
   static const List<(String, String)> _privacy = <(String, String)>[
-    (
-      'Seus dados isolados na sua conta',
-      'Cada usuário possui sua própria conta autenticada no Firebase Auth e '
-          'documentos isolados por UID no Cloud Firestore. Regras de segurança '
-          'impedem alterações financeiras diretas pelo cliente.',
-    ),
-    (
-      'Conexão segura com sua IA (OAuth 2.1)',
-      'O servidor MCP utiliza OAuth 2.1 com PKCE vinculado à sua conta Firebase. '
-          'O aplicativo nunca solicita nem armazena senhas de bancos.',
-    ),
+    ...storagePrivacyTopics,
+    ...controlPrivacyTopics,
     (
       'PIN e biometria locais',
       'O PIN é guardado só no armazenamento seguro do aparelho. A biometria é '
@@ -59,7 +54,10 @@ class AboutScreen extends StatelessWidget {
         key: const Key('about-list'),
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: <Widget>[
-          Text('Carteira Educada', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            'Carteira Educada',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const SizedBox(height: AppSpacing.xs),
           const Text('Versão $appVersion'),
           const SizedBox(height: AppSpacing.lg),
@@ -68,7 +66,11 @@ class AboutScreen extends StatelessWidget {
           const SectionHeader('Política de privacidade'),
           for (final item in _privacy) _block(context, item),
           const SizedBox(height: AppSpacing.sm),
-          const Text('Versão online: $privacyPolicyUrl'),
+          OutlinedButton(
+            key: const Key('about-policy'),
+            onPressed: () => unawaited(openPrivacyPolicy(context)),
+            child: const Text('Ler a política completa'),
+          ),
         ],
       ),
     );

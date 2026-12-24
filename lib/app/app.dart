@@ -9,6 +9,8 @@ import '../features/security/screens/lock_screen.dart';
 import '../features/security/store/app_lock_store.dart';
 import '../features/security/widgets/privacy_shield.dart';
 import '../features/settings/store/ui_preferences_store.dart';
+import '../features/welcome/screens/welcome_screen.dart';
+import '../features/welcome/store/welcome_store.dart';
 import 'app_shell.dart';
 import 'setup.dart';
 
@@ -43,6 +45,7 @@ class _CarteiraEducadaAppState extends State<CarteiraEducadaApp>
     final auth = getIt<AuthStore>();
     final uiPrefs = getIt<UiPreferencesStore>();
     final lock = getIt<AppLockStore>();
+    final welcome = getIt<WelcomeStore>();
 
     return SignalBuilder(
       builder: (context) {
@@ -100,6 +103,7 @@ class _CarteiraEducadaAppState extends State<CarteiraEducadaApp>
           },
           home: SignalBuilder(
             builder: (context) {
+              if (!welcome.seen.value) return const WelcomeScreen();
               return auth.isAuthenticated.value
                   ? const AppShell()
                   : const AuthScreen();

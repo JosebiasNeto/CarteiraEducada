@@ -42,7 +42,7 @@ Código: `mcp-server/src/crypto/`, `mcp-server/src/engine/encrypted_store.ts`, `
 
 ## Ordem de ativação (cada passo precisa do ok do Neto)
 
-Feito em produção: passos 2 e 3, e do passo 1 só a proteção contra exclusão do banco. A chave mestra tem 120 dias de espera antes de qualquer destruição, e a conta de serviço das funções tem o papel `roles/cloudkms.cryptoKeyEncrypterDecrypter` só nessa chave. **Falta** no passo 1 a recuperação de 7 dias. O próximo é o passo 4.
+Feito em produção: passos 2 e 3, e do passo 1 só a proteção contra exclusão do banco. A chave mestra tem 120 dias de espera antes de qualquer destruição, e a conta de serviço das funções tem o papel `roles/cloudkms.cryptoKeyEncrypterDecrypter` só nessa chave. O app que lê os dois formatos (passo 4) saiu em 2026-12-24 como atualização da 1.0.1 (Android, patch 7; iPhone, patch 8). **Falta** no passo 1 a recuperação de 7 dias. O próximo é o passo 5. A política e as boas-vindas foram adiantadas sem citar a chave por pessoa; ela entra nos dois textos depois do passo 6.
 
 `DATA_KEK_NAME=projects/carteiraeducada/locations/us/keyRings/carteira-educada/cryptoKeys/dados-usuarios`
 
@@ -74,7 +74,7 @@ Remova `DATA_ENCRYPTION_WRITE` e **mantenha `DATA_KEK_NAME`**: o servidor contin
 
 **Perder a chave do KMS ou o documento `userKeys/{uid}` torna os dados irrecuperáveis.** Backups antigos também dependem deles.
 
-## Ainda não testado
+## Testado e não testado
 
-- Emulador do Firestore, `getDataKey` com usuário autenticado e o uso da chave pelo servidor publicado (ele só a usa quando a conta já tem chave ou quando a gravação criptografada está ligada). A chave real do Cloud KMS foi testada em 2026-12-22 com dados fictícios e banco em memória; os testes automáticos usam uma chave local.
-- Saída da conta, limpeza e novo login em aparelho Android e iOS.
+- **Testado em 2026-12-24**, no simulador de iPhone, com emuladores, dados fictícios e uma chave mestra local: 13 fluxos do app com a gravação criptografada ligada, incluindo conta com os dois formatos, `getDataKey` com usuário autenticado, saída que apaga a chave, novo login, Desfazer e exclusão da conta. A chave real do Cloud KMS foi testada em 2026-12-22 com dados fictícios e banco em memória.
+- **Não testado:** Android, aparelho real e o uso da chave pelo servidor publicado, que só a usa com a gravação criptografada ligada ou quando a conta já tem chave.

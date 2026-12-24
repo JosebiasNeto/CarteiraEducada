@@ -26,5 +26,11 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Publicidade e terceiros'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('about-policy')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Ler a política completa'), findsOneWidget);
   });
 }

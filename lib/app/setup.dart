@@ -22,6 +22,7 @@ import '../features/investments/store/investment_store.dart';
 import '../features/security/store/app_lock_store.dart';
 import '../features/settings/store/base_store.dart';
 import '../features/settings/store/ui_preferences_store.dart';
+import '../features/welcome/store/welcome_store.dart';
 
 final getIt = GetIt.instance;
 
@@ -118,6 +119,7 @@ Future<void> setupDependencies({
   LockStorage? lockStorage,
   BiometricAuth? biometricAuth,
   AiLauncher? aiLauncher,
+  WelcomeStore? welcome,
 }) async {
   await getIt.reset();
 
@@ -177,6 +179,9 @@ Future<void> setupDependencies({
   );
   await appLock.load();
 
+  final resolvedWelcome = welcome ?? WelcomeStore(initiallySeen: isTestEnv);
+  if (welcome == null && !isTestEnv) await resolvedWelcome.load();
+
   final auth = AuthStore(service: resolvedAuth)..startListening();
   final uiPreferences = UiPreferencesStore(dataSource: resolvedSource)
     ..startListening();
@@ -219,6 +224,10 @@ Future<void> setupDependencies({
       dispose: (s) => s.dispose(),
     )
     ..registerSingleton<AppLockStore>(appLock, dispose: (s) => s.dispose())
+    ..registerSingleton<WelcomeStore>(
+      resolvedWelcome,
+      dispose: (s) => s.dispose(),
+    )
     ..registerSingleton<BaseStore>(base, dispose: (s) => s.dispose())
     ..registerSingleton<InvestmentStore>(
       investment,

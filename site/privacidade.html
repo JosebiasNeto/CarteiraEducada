@@ -1,24 +1,77 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Política de privacidade — Carteira Educada</title>
-<style>body{font:16px/1.6 system-ui,sans-serif;max-width:680px;margin:2rem auto;padding:0 1rem;color:#0D1319}h1{font-size:1.6rem}h2{font-size:1.1rem;margin-top:1.6rem}</style></head>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:680px;margin:2rem auto;padding:0 1rem;color:#0D1319}h1{font-size:1.6rem}h2{font-size:1.1rem;margin-top:1.6rem}a{color:#0D1319;font-weight:600}.box{background:#f5f2ea;border-radius:12px;padding:.2rem 1rem}</style></head>
 <body>
 <h1>Política de privacidade — Carteira Educada</h1>
-<p>Última atualização: 22/12/2026.</p>
-<h2>Conta e armazenamento no Cloud Firestore</h2>
-<p>O Carteira Educada v2 utiliza Firebase Authentication (e-mail e senha) e Cloud Firestore para armazenar seus relatórios financeiros isolados pelo seu identificador único (UID). O aplicativo móvel funciona em modo 100% somente leitura sobre seus dados financeiros.</p>
-<h2>Conexão com sua IA via MCP (OAuth 2.1)</h2>
-<p>Quando você conecta ChatGPT, Claude ou Gemini ao servidor MCP remoto (<code>https://carteiraeducada.web.app/mcp</code>), a autorização é feita por OAuth 2.1 com PKCE vinculada à sua conta Firebase. O aplicativo e o servidor nunca solicitam nem armazenam senhas de bancos.</p>
-<h2>Histórico auditável e Undo</h2>
-<p>Cada escrita realizada pela IA gera um registro no histórico de mutações, permitindo desfazer ações em cascata ordenada.</p>
-<h2>Registro de uso da conexão com a IA</h2>
-<p>Para saber com que frequência a atualização pela IA é usada, o servidor pode registrar quantos períodos de 30 dias você utilizou, as datas de início e fim do período mais recente e a validade do plano. Esse registro não contém valores financeiros nem o conteúdo das suas conversas, não é usado para publicidade e é apagado quando você exclui a conta.</p>
-<h2>Pagamentos</h2>
-<p>Os pagamentos são processados pela Stripe, que recebe os dados de pagamento e o identificador da sua conta. O Carteira Educada não recebe nem armazena número de cartão. Guardamos apenas o plano contratado, o valor, a data e a situação do pagamento. Ao excluir a conta, esse registro é mantido sem o identificador da conta.</p>
-<h2>PIN e biometria locais</h2>
-<p>O PIN é guardado somente no armazenamento seguro do aparelho. A biometria é validada pelo sistema operacional; o app não acessa sua digital nem seu rosto.</p>
-<h2>Publicidade e terceiros</h2>
-<p>Não há anúncios, rastreadores, venda de dados nem SDKs de analytics.</p>
-<h2>Contato</h2>
-<p>Dúvidas: josebiasbsneto@gmail.com</p>
+<p>Última atualização: 24/12/2026.</p>
+<div class="box">
+<p><strong>Em resumo:</strong></p>
+<ul>
+<li>Guardamos o que é preciso para organizar suas finanças, e nada é vendido nem usado para publicidade.</li>
+<li>Os dados viajam criptografados e ficam criptografados no Google Cloud, nos Estados Unidos.</li>
+<li>Quem administra o Carteira Educada tem acesso técnico ao banco de dados.</li>
+<li>Você pode excluir sua conta e seus dados quando quiser.</li>
+</ul>
+</div>
+
+<h2>1. Quem é o responsável</h2>
+<p>O Carteira Educada é desenvolvido e mantido por <strong>Josebias Neto</strong>, que responde pelo tratamento dos seus dados (o "controlador", na Lei Geral de Proteção de Dados, LGPD). Para qualquer assunto sobre seus dados, escreva para <a href="mailto:josebiasbsneto@gmail.com">josebiasbsneto@gmail.com</a>.</p>
+
+<h2>2. Que dados tratamos e para quê</h2>
+<ul>
+<li><strong>Conta:</strong> e-mail, senha (guardada pelo Firebase Authentication em formato que não permite lê-la) e um identificador. Servem para você entrar e para separar seus dados dos de outras pessoas.</li>
+<li><strong>Dados financeiros:</strong> receitas, despesas, cartões (apelido, banco e final, nunca o número completo), faturas, investimentos, notas e recados da IA. São enviados por você, pela IA que você conecta, e servem para mostrar suas finanças no app.</li>
+<li><strong>Histórico da IA:</strong> o que cada alteração mudou, para você conferir e desfazer.</li>
+<li><strong>Conexões com a IA:</strong> nome do aplicativo conectado e os códigos de acesso dele, guardados de forma embaralhada.</li>
+<li><strong>Preferências:</strong> tema, cores e organização do Início.</li>
+<li><strong>Uso da conexão com a IA:</strong> quantos períodos de 30 dias você usou, as datas do período mais recente e a validade do plano. Não inclui valores nem conversas.</li>
+<li><strong>Pagamentos do plano, se houver:</strong> plano, valor, data e situação. O número do cartão vai direto para a Stripe e nunca passa por nós.</li>
+<li><strong>Registros técnicos:</strong> os servidores do Google registram dados de acesso, como endereço IP e horário, para segurança e correção de erros.</li>
+</ul>
+<p>Tratamos esses dados para prestar o serviço que você pediu (execução de contrato), para cumprir obrigações legais, no caso dos pagamentos, e para manter o serviço seguro (legítimo interesse).</p>
+<p>O Carteira Educada <strong>não pede nem guarda senha de banco</strong>.</p>
+
+<h2>3. Como protegemos</h2>
+<ul>
+<li>A comunicação entre o app, a IA, o servidor e o banco de dados é criptografada.</li>
+<li>O banco de dados fica criptografado nos servidores do Google.</li>
+<li>As regras do banco só deixam cada conta ler os próprios dados. O app não altera dados financeiros: quem grava é o servidor, depois de conferir a autorização.</li>
+<li>A IA só se conecta depois que você entra na sua conta e autoriza.</li>
+<li>Ao sair da conta, o app apaga a cópia dos dados que estava no aparelho.</li>
+<li>O PIN do app fica só no cofre do aparelho. A biometria é conferida pelo sistema, e o app não acessa sua digital nem seu rosto.</li>
+</ul>
+<p>Essa proteção <strong>não é de ponta a ponta</strong>. O servidor precisa abrir seus dados para atender a IA, e quem administra o serviço consegue acessar o banco. Esse acesso serve para manter o serviço funcionando, corrigir erros e atender pedidos seus.</p>
+
+<h2>4. Com quem os dados são compartilhados</h2>
+<ul>
+<li><strong>Google (Firebase e Google Cloud):</strong> hospeda a conta, o banco de dados e o servidor.</li>
+<li><strong>A IA que você conectar</strong> (como Claude ou ChatGPT): lê e grava os dados da sua conta a seu pedido. O que você conversa com ela segue a política de privacidade da empresa dela.</li>
+<li><strong>Conectores de Open Finance que você escolher:</strong> são serviços independentes, ligados à sua IA, com política própria.</li>
+<li><strong>Stripe:</strong> processa o pagamento do plano e recebe o identificador da sua conta.</li>
+<li><strong>Shorebird:</strong> entrega atualizações do app. Não recebe seus dados financeiros.</li>
+</ul>
+<p>O app também consulta a taxa Selic no site do Banco Central, sem enviar dados seus. Não há anúncios, rastreadores nem ferramentas de análise de comportamento, e não vendemos dados.</p>
+
+<h2>5. Dados fora do Brasil</h2>
+<p>O banco de dados fica nos Estados Unidos, e o servidor, em São Paulo. A Stripe, a Shorebird e a empresa da sua IA também podem tratar dados fora do Brasil.</p>
+
+<h2>6. Por quanto tempo guardamos</h2>
+<p>Guardamos seus dados enquanto a conta existir. Ao excluir a conta, apagamos a conta, os dados financeiros, o histórico, as preferências e as conexões com a IA. Do pagamento, fica só o registro mínimo (plano, valor, data e situação), sem o identificador da conta. Veja <a href="excluir-conta.html">como excluir</a>.</p>
+
+<h2>7. Seus direitos</h2>
+<p>Pela LGPD, você pode pedir a confirmação de que tratamos seus dados, o acesso a eles, a correção, uma cópia para levar a outro serviço, a exclusão, informações sobre compartilhamento e explicações sobre esta política. Também pode se opor a um tratamento.</p>
+<ul>
+<li><strong>Ver:</strong> no app ou pela IA conectada.</li>
+<li><strong>Corrigir:</strong> pela IA conectada, ou desfazendo no Histórico da IA.</li>
+<li><strong>Excluir:</strong> no app, em Configurações, na opção Excluir conta.</li>
+<li><strong>Desconectar a IA:</strong> remova o conector no aplicativo da IA. Para cancelar o acesso também no nosso servidor, escreva para nós.</li>
+<li><strong>Outros pedidos:</strong> escreva para <a href="mailto:josebiasbsneto@gmail.com">josebiasbsneto@gmail.com</a> a partir do e-mail da conta.</li>
+</ul>
+<p>Se não ficar satisfeito com a resposta, você pode procurar a Autoridade Nacional de Proteção de Dados (ANPD).</p>
+
+<h2>8. Mudanças nesta política</h2>
+<p>Quando algo mudar, atualizamos esta página e a data no topo. Mudanças importantes também serão avisadas no app ou por e-mail.</p>
+
+<p><a href="excluir-conta.html">Exclusão de conta</a> · <a href="termos.html">Termos de uso</a> · <a href="index.html">Página inicial</a></p>
 </body></html>
