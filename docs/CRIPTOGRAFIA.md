@@ -1,6 +1,6 @@
 # Criptografia dos dados do usuário
 
-Estado: **servidor publicado em 2026-12-23, com a gravação criptografada desligada** (D37). Os dados continuam gravados em claro até o passo 5 da ordem de ativação.
+Estado: **gravação criptografada por usuário ativada em produção em 2026-12-28** (D37). Novos dados financeiros gravados pelo servidor usam a chave própria da conta (KMS / AES-256-GCM).
 
 ## O que protege e o que não protege
 
@@ -42,7 +42,7 @@ Código: `mcp-server/src/crypto/`, `mcp-server/src/engine/encrypted_store.ts`, `
 
 ## Ordem de ativação (cada passo precisa do ok do Neto)
 
-Feito em produção: passos 2 e 3, e do passo 1 só a proteção contra exclusão do banco. A chave mestra tem 120 dias de espera antes de qualquer destruição, e a conta de serviço das funções tem o papel `roles/cloudkms.cryptoKeyEncrypterDecrypter` só nessa chave. O app que lê os dois formatos (passo 4) saiu em 2026-12-24 como atualização da 1.0.1 (Android, patch 7; iPhone, patch 8). **Falta** no passo 1 a recuperação de 7 dias. O próximo é o passo 5. A política e as boas-vindas foram adiantadas sem citar a chave por pessoa; ela entra nos dois textos depois do passo 6.
+Feito em produção: passos 1 a 7 concluídos em 2026-12-28. O banco tem proteção contra exclusão e recuperação pontual de 7 dias (`POINT_IN_TIME_RECOVERY_ENABLED`). A chave mestra tem 120 dias de espera antes de qualquer destruição, e a conta de serviço das funções tem o papel `roles/cloudkms.cryptoKeyEncrypterDecrypter` só nessa chave. O app que lê os dois formatos (passo 4) saiu em 2026-12-24 como atualização da 1.0.1 (Android, patch 7; iPhone, patch 8). `DATA_ENCRYPTION_WRITE=true` foi ligado e publicado (passo 5), a simulação de migração confirmou 0 usuários em claro (passo 6) e a política de privacidade, a página de exclusão de conta e os textos de boas-vindas/Sobre foram atualizados (passo 7; o app recebe a atualização de texto na próxima versão, sem patch OTA automático). Falta apenas validar em Android e aparelho real usando a chave publicada do KMS.
 
 `DATA_KEK_NAME=projects/carteiraeducada/locations/us/keyRings/carteira-educada/cryptoKeys/dados-usuarios`
 

@@ -1,6 +1,6 @@
 # Pagamentos do plano (Stripe)
 
-Estado (2026-12-23): **publicado, com a contagem de uso ligada e a cobrança desligada** (D38). As variáveis de produção sem segredo ficam em `mcp-server/.env.carteiraeducada`. Sem as chaves da Stripe, `/billing/config` responde `enabled: false`, as páginas dizem que a cobrança não começou e nada é bloqueado.
+Estado (2026-12-28): **publicado, com a contagem de uso ligada e a cobrança desligada** (D38). A API `secretmanager.googleapis.com` foi habilitada no projeto `carteiraeducada` em 2026-12-28, mas as variáveis/segredos da Stripe ainda não foram cadastrados. As variáveis de produção sem segredo ficam em `mcp-server/.env.carteiraeducada`. Sem as chaves da Stripe, `/billing/config` responde `enabled: false`, as páginas dizem que a cobrança não começou e nada é bloqueado. Os passos restantes dependem da conta real da Stripe (chaves restrita `rk_` e webhook) e dos dados legais do vendedor em `site/termos.html`.
 
 ## Como funciona
 

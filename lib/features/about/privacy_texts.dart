@@ -3,8 +3,9 @@
 const storagePrivacyTopics = <(String, String)>[
   (
     'Onde ficam os dados',
-    'Seus dados viajam criptografados e ficam guardados, também criptografados, '
-        'no Google Cloud, nos Estados Unidos. Cada conta só enxerga os próprios dados.',
+    'Seus dados viajam criptografados e ficam guardados no Google Cloud, nos '
+        'Estados Unidos, com o conteúdo financeiro embaralhado por uma chave '
+        'própria de cada conta. Cada conta só enxerga os próprios dados.',
   ),
   (
     'Quem pode acessar',

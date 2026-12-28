@@ -6,6 +6,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), 
 
 ### Segurança
 
+- **Criptografia por usuário (D37) ativada em produção:** recuperação pontual (PITR) de 7 dias habilitada no Firestore, `DATA_ENCRYPTION_WRITE=true` ligado e publicado no servidor (simulação confirmou 0 usuários em claro para migrar), e `site/excluir-conta.html`, `site/privacidade.html` e `lib/features/about/privacy_texts.dart` atualizados para refletir a chave própria por conta protegida pelo Google Cloud KMS e a expiração em até 7 dias das cópias técnicas de recuperação. API do Secret Manager habilitada no projeto para a etapa de cobrança Stripe.
 - **Servidor MCP:** biblioteca de validação atualizada (zod 4.6) e lista de bancos limitada a 100 por atualização de investimentos.
 - **Criptografia por usuário (D37), servidor publicado com a gravação criptografada ainda desligada:** o servidor passa a saber gravar cada conta com uma chave própria (AES-256-GCM, trancada pelo Cloud KMS), e o app lê os dois formatos, em claro e criptografado. Inclui a função `getDataKey`, o script de migração com simulação e as regras de `userKeys`. Formato e ativação em `docs/CRIPTOGRAFIA.md`.
 - **Saída e exclusão da conta** apagam do aparelho a cópia local dos dados e a chave, com nova tentativa se a limpeza falhar. A exclusão no servidor remove primeiro as conexões de IA.
